@@ -1,0 +1,15 @@
+# Build output
+build/
+out/
+cmake-build-*/
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+CMakeUserPresets.json
+
+# OS
+Thumbs.db
+desktop.ini

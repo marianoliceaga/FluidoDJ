@@ -1,0 +1,68 @@
+#pragma once
+
+#include <juce_data_structures/juce_data_structures.h>
+
+#include "library/MusicalKey.h"
+
+namespace bati
+{
+
+/** User preferences, stored in %APPDATA%\FluidoDJ\FluidoDJ.settings.
+    Sends a change message when a display option (key notation) changes. */
+class Settings : public juce::ChangeBroadcaster
+{
+public:
+    Settings();
+
+    juce::String getLanguage() const;
+    void setLanguage (const juce::String& code);
+
+    /** Saved juce::AudioDeviceManager state, or nullptr on first run. */
+    std::unique_ptr<juce::XmlElement> getAudioDeviceState() const;
+    void setAudioDeviceState (const juce::XmlElement& state);
+
+    /** Stereo pair indices of the active outputs; -1 means "not used". */
+    int getMasterOutputPair() const;
+    int getCueOutputPair() const;
+    void setOutputPairs (int masterPair, int cuePair);
+
+    /** Main window position and size (juce::ResizableWindow state string). */
+    juce::String getWindowState() const;
+    void setWindowState (const juce::String& state);
+
+    /** Keyboard shortcuts (KeyMap XML), or nullptr to use the defaults. */
+    std::unique_ptr<juce::XmlElement> getKeyMap() const;
+    void setKeyMap (const juce::XmlElement&);
+
+    /** Deck time display: remaining (true, default) or elapsed. */
+    bool getShowRemainingTime() const;
+    void setShowRemainingTime (bool);
+
+    /** Recordings: folder (default Music\FluidoDJ) and format (false = WAV, true = MP3). */
+    juce::File getRecordFolder() const;
+    void setRecordFolder (const juce::File&);
+    bool getRecordAsMp3() const;
+    void setRecordAsMp3 (bool);
+
+    /** Interface scale chosen for the screen the window was on (restored before the
+        window position, which is stored in scaled coordinates). */
+    double getInterfaceScale() const;
+    void setInterfaceScale (double);
+
+    /** Hotcue / loop / FX rows of a deck folded away by the user. */
+    bool getDeckRowsFolded (int deck) const;
+    void setDeckRowsFolded (int deck, bool);
+
+    KeyNotation getKeyNotation() const;
+    void setKeyNotation (KeyNotation);
+
+    /** Folder for the app's own files (library database). */
+    static juce::File getDataFolder();
+
+private:
+    juce::PropertiesFile& file() const;
+
+    mutable juce::ApplicationProperties properties;
+};
+
+} // namespace bati

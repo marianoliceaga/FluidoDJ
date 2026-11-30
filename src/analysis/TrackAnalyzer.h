@@ -1,0 +1,50 @@
+#pragma once
+
+#include <juce_audio_formats/juce_audio_formats.h>
+
+#include "library/MusicalKey.h"
+
+#include <atomic>
+
+namespace bati
+{
+
+/** Detects tempo and key from audio.
+
+    BPM: an onset-strength envelope (spectral flux) is measured at the frequency of
+    each candidate tempo (70-180 BPM, the usual DJ range) and its harmonics, with a mild preference for
+    usual dance tempos to pick the right half/double; the exact value is then refined
+    without that preference.
+
+    Key: a chromagram (energy per pitch class, 65 Hz - 2 kHz) summed over the whole
+    track is correlated with the Krumhansl-Kessler major and minor key profiles. */
+namespace TrackAnalyzer
+{
+    struct Result
+    {
+        double bpm = 0.0;        // 0 = not detected
+        double firstBeat = -1.0; // seconds to the first beat of the grid, -1 = unknown
+        MusicalKey key;
+        bool ok = false;
+    };
+
+    struct Tempo
+    {
+        double bpm = 0.0;
+        double firstBeat = -1.0; // position of a beat, 0 .. one beat period (seconds)
+    };
+
+    Tempo detectTempo (const float* mono, int numSamples, double sampleRate);
+
+    /** For inspection: the low-band energy averaged over every beat (one value per
+        millisecond, starting at the detected beat minus `before` seconds). */
+    std::vector<float> foldedBassProfile (const float* mono, int numSamples, double sampleRate,
+                                          double bpm, double firstBeat, double before);
+    double detectBpm (const float* mono, int numSamples, double sampleRate);
+    MusicalKey detectKey (const float* mono, int numSamples, double sampleRate);
+
+    /** Decodes and analyses a file. Stops early (ok = false) if cancel becomes true. */
+    Result analyseFile (const juce::File&, juce::AudioFormatManager&, const std::atomic<bool>* cancel = nullptr);
+}
+
+} // namespace bati

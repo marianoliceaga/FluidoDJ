@@ -1,0 +1,273 @@
+#include "ui/MixerPanel.h"
+
+#include "ui/BatiLookAndFeel.h"
+
+namespace bati
+{
+
+namespace
+{
+    constexpr int padding      = 8;
+    constexpr int labelWidth   = 44;
+    constexpr int killWidth    = 32;
+    constexpr int faderWidth   = 34;
+    constexpr int meterWidth   = 9;
+    constexpr int centreWidth  = 76;
+    constexpr int cueHeight    = 28;
+    constexpr int bottomHeight = 34;
+
+    juce::String formatDb (double db)
+    {
+        if (db <= ChannelStrip::eqMinDb + 0.01)
+            return "-26 dB";
+        return (db > 0 ? "+" : "") + juce::String (db, 1) + " dB";
+    }
+
+    juce::String formatFilter (double value)
+    {
+        if (std::abs (value) < 0.01)
+            return TRANS ("Off");
+        return (value < 0 ? "LP " : "HP ") + juce::String (juce::roundToInt (std::abs (value) * 100.0)) + " %";
+    }
+}
+
+MixerPanel::MixerPanel (AudioEngine& e, Localisation& l)
+    : engine (e),
+      localisation (l)
+{
+    channels[0] = std::make_unique<Channel> ([&e] { return e.takePeak (AudioEngine::meterDeckA); });
+    channels[1] = std::make_unique<Channel> ([&e] { return e.takePeak (AudioEngine::meterDeckB); });
+
+    setupChannel (*channels[0], engine.getChannel (0), Palette::deckA);
+    setupChannel (*channels[1], engine.getChannel (1), Palette::deckB);
+
+    auto& masterParams = engine.getMaster();
+
+    // MIDI learn targets
+    for (int d = 0; d < AudioEngine::numDecks; ++d)
+    {
+        auto& c = *channels[(size_t) d];
+        using R = Channel::Row;
+        setMidiTarget (c.rows[R::gain].knob, "mixer.gain", d);
+        setMidiTarget (c.rows[R::high].knob, "mixer.high", d);
+        setMidiTarget (c.rows[R::mid].knob, "mixer.mid", d);
+        setMidiTarget (c.rows[R::low].knob, "mixer.low", d);
+        setMidiTarget (c.rows[R::filter].knob, "mixer.filter", d);
+        setMidiTarget (*c.rows[R::high].kill, "deck.killHigh", d);
+        setMidiTarget (*c.rows[R::mid].kill, "deck.killMid", d);
+        setMidiTarget (*c.rows[R::low].kill, "deck.killLow", d);
+        setMidiTarget (c.volume, "mixer.volume", d);
+        setMidiTarget (c.cue, "deck.headphoneCue", d);
+    }
+    setMidiTarget (masterVolume.knob, "master.volume");
+    setMidiTarget (cueMix.knob, "master.cueMix");
+    setMidiTarget (phonesVolume.knob, "master.phones");
+    setMidiTarget (crossfader, "master.crossfader");
+
+    for (auto* m : { &masterVolume, &cueMix, &phonesVolume })
+    {
+        m->label.setJustificationType (juce::Justification::centred);
+        m->label.setFont (juce::FontOptions (12.5f));
+        m->label.setColour (juce::Label::textColourId, Palette::textDim);
+        addAndMakeVisible (m->label);
+        addAndMakeVisible (m->knob);
+    }
+
+    const auto percent = [] (double v) { return juce::String (juce::roundToInt (v * 100.0)) + " %"; };
+    setupKnob (masterVolume.knob, 0.0, 1.0, 0.8, percent);
+    setupKnob (cueMix.knob, 0.0, 1.0, 0.0, percent);
+    setupKnob (phonesVolume.knob, 0.0, 1.0, 0.8, percent);
+    sync.bind (masterVolume.knob, masterParams.masterVolume);
+    sync.bind (cueMix.knob, masterParams.cueMix);
+    sync.bind (phonesVolume.knob, masterParams.phonesVolume);
+
+    setupFader (crossfader, juce::Slider::LinearHorizontal, -1.0, 1.0, 0.0);
+    crossfader.textFromValueFunction = [] (double v) { return juce::String (v, 2); };
+    sync.bind (crossfader, masterParams.crossfader);
+    addAndMakeVisible (crossfader);
+
+    localisation.addChangeListener (this);
+    retranslate();
+}
+
+MixerPanel::~MixerPanel()
+{
+    localisation.removeChangeListener (this);
+}
+
+void MixerPanel::setupChannel (Channel& channel, ChannelStrip::Params& params, juce::Colour accent)
+{
+    using R = Channel::Row;
+
+    setupKnob (channel.rows[R::gain].knob, ChannelStrip::gainMinDb, ChannelStrip::gainMaxDb, 0.0, formatDb);
+    sync.bind (channel.rows[R::gain].knob, params.gainDb);
+
+    std::atomic<float>* eqValues[] { &params.highDb, &params.midDb, &params.lowDb };
+    std::atomic<bool>*  eqKills[]  { &params.killHigh, &params.killMid, &params.killLow };
+
+    for (int band = 0; band < 3; ++band)
+    {
+        auto& row = channel.rows[(size_t) (R::high + band)];
+        setupKnob (row.knob, ChannelStrip::eqMinDb, ChannelStrip::eqMaxDb, 0.0, formatDb);
+        sync.bind (row.knob, *eqValues[band]);
+
+        row.kill = std::make_unique<juce::TextButton> ("K");
+        row.kill->setColour (juce::TextButton::buttonOnColourId, Palette::record);
+        sync.bind (*row.kill, *eqKills[band]);
+        addAndMakeVisible (*row.kill);
+    }
+
+    setupKnob (channel.rows[R::filter].knob, -1.0, 1.0, 0.0, formatFilter);
+    sync.bind (channel.rows[R::filter].knob, params.filter);
+
+    for (auto& row : channel.rows)
+    {
+        row.label.setFont (juce::FontOptions (12.5f));
+        row.label.setColour (juce::Label::textColourId, Palette::textDim);
+        row.label.setJustificationType (juce::Justification::centredRight);
+        row.knob.setColour (juce::Slider::rotarySliderFillColourId, accent);
+        addAndMakeVisible (row.label);
+        addAndMakeVisible (row.knob);
+    }
+
+    channel.cue.setIcon (Icons::headphones());
+    channel.cue.setColour (juce::TextButton::buttonOnColourId, accent);
+    sync.bind (channel.cue, params.cue);
+    addAndMakeVisible (channel.cue);
+
+    setupFader (channel.volume, juce::Slider::LinearVertical, 0.0, 1.0, 1.0);
+    channel.volume.setColour (juce::Slider::trackColourId, accent);
+    channel.volume.setColour (juce::Slider::thumbColourId, accent);
+    sync.bind (channel.volume, params.volume);
+    addAndMakeVisible (channel.volume);
+
+    addAndMakeVisible (channel.meter);
+}
+
+void MixerPanel::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    retranslate();
+}
+
+void MixerPanel::retranslate()
+{
+    using R = Channel::Row;
+
+    for (auto& channel : channels)
+    {
+        channel->rows[R::gain].label.setText (TRANS ("Gain"), juce::dontSendNotification);
+        channel->rows[R::high].label.setText (TRANS ("High"), juce::dontSendNotification);
+        channel->rows[R::mid].label.setText (TRANS ("Mid"), juce::dontSendNotification);
+        channel->rows[R::low].label.setText (TRANS ("Low"), juce::dontSendNotification);
+        channel->rows[R::filter].label.setText (TRANS ("Filter"), juce::dontSendNotification);
+        channel->cue.setButtonText ("CUE");
+        channel->cue.setTooltip (TRANS ("Headphone cue") + " (H)");
+        channel->volume.setTooltip (TRANS ("Channel volume"));
+
+        for (auto& row : channel->rows)
+            if (row.kill != nullptr)
+                row.kill->setTooltip (TRANS ("Kill"));
+    }
+
+    masterVolume.label.setText (TRANS ("Master"), juce::dontSendNotification);
+    cueMix.label.setText (TRANS ("Cue mix"), juce::dontSendNotification);
+    phonesVolume.label.setText (TRANS ("Phones"), juce::dontSendNotification);
+    crossfader.setTooltip (TRANS ("Crossfader") + " (Z / X, V)");
+    repaint();
+}
+
+int MixerPanel::getPreferredHeight (bool compact)
+{
+    const auto rowHeight = compact ? 38 : 46;
+    return 2 * padding + Channel::numRows * rowHeight + 4 + cueHeight + 6 + bottomHeight;
+}
+
+int MixerPanel::getMinimumHeight()
+{
+    return 2 * padding + Channel::numRows * 32 + 4 + cueHeight + 6 + bottomHeight;
+}
+
+void MixerPanel::paint (juce::Graphics& g)
+{
+    paintCard (g, getLocalBounds().toFloat());
+
+    // Deck letters at the ends of the crossfader.
+    const auto row = crossfader.getBounds().toFloat();
+    g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
+    g.setColour (Palette::deckA);
+    g.drawText ("A", row.withX (row.getX() - 24.0f).withWidth (20.0f), juce::Justification::centred);
+    g.setColour (Palette::deckB);
+    g.drawText ("B", row.withX (row.getRight() + 4.0f).withWidth (20.0f), juce::Justification::centred);
+
+    // Thin separators around the master column.
+    const auto centreX = (float) getWidth() * 0.5f;
+    const auto top = (float) padding + 4.0f, bottom = (float) crossfader.getY() - 8.0f;
+    g.setColour (Palette::outline.withAlpha (0.7f));
+    g.fillRect (centreX - (float) centreWidth * 0.5f - 1.0f, top, 1.0f, bottom - top);
+    g.fillRect (centreX + (float) centreWidth * 0.5f, top, 1.0f, bottom - top);
+}
+
+void MixerPanel::layoutChannel (Channel& channel, juce::Rectangle<int> area, bool faderOnRight)
+{
+    auto faderArea = faderOnRight ? area.removeFromRight (faderWidth + meterWidth + 4)
+                                  : area.removeFromLeft (faderWidth + meterWidth + 4);
+
+    if (faderOnRight)
+    {
+        channel.meter.setBounds (faderArea.removeFromRight (meterWidth).reduced (0, 10));
+        channel.volume.setBounds (faderArea.removeFromLeft (faderWidth));
+    }
+    else
+    {
+        channel.meter.setBounds (faderArea.removeFromLeft (meterWidth).reduced (0, 10));
+        channel.volume.setBounds (faderArea.removeFromRight (faderWidth));
+    }
+
+    (faderOnRight ? area.removeFromRight (4) : area.removeFromLeft (4));
+
+    channel.cue.setBounds (area.removeFromBottom (cueHeight).reduced (6, 0));
+    area.removeFromBottom (4);
+
+    const auto rowHeight = juce::jmin (56, area.getHeight() / Channel::numRows);
+    const auto knobSize = juce::jmin (rowHeight - 2, 50);
+
+    for (auto& row : channel.rows)
+    {
+        auto r = area.removeFromTop (rowHeight);
+        row.label.setBounds (r.removeFromLeft (labelWidth));
+
+        auto killArea = r.removeFromRight (killWidth);
+        if (row.kill != nullptr)
+            row.kill->setBounds (killArea.withSizeKeepingCentre (killWidth - 4, juce::jmin (26, rowHeight - 10)));
+
+        row.knob.setBounds (r.withSizeKeepingCentre (juce::jmin (r.getWidth(), knobSize), knobSize));
+    }
+}
+
+void MixerPanel::resized()
+{
+    auto area = getLocalBounds().reduced (padding);
+
+    auto bottom = area.removeFromBottom (bottomHeight);
+    crossfader.setBounds (bottom.withSizeKeepingCentre (juce::jmin (bottom.getWidth() - 60, 260), juce::jmin (30, bottom.getHeight())));
+    area.removeFromBottom (6);
+
+    auto centre = area.withSizeKeepingCentre (centreWidth, area.getHeight());
+    const auto sideWidth = (area.getWidth() - centreWidth) / 2 - 6;
+    layoutChannel (*channels[0], area.removeFromLeft (sideWidth), true);
+    layoutChannel (*channels[1], area.removeFromRight (sideWidth), false);
+
+    // Master, cue mix and phones spread over the centre column.
+    const auto slot = juce::jmin (76, centre.getHeight() / 3);
+    const auto knobSize = juce::jlimit (30, 50, slot - 18);
+    auto stack = centre.withSizeKeepingCentre (centre.getWidth(), slot * 3);
+
+    for (auto* m : { &masterVolume, &cueMix, &phonesVolume })
+    {
+        auto cell = stack.removeFromTop (slot);
+        m->label.setBounds (cell.removeFromTop (16));
+        m->knob.setBounds (cell.withSizeKeepingCentre (knobSize, knobSize).withY (cell.getY()));
+    }
+}
+
+} // namespace bati
