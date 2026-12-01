@@ -1,17 +1,20 @@
 # FluidoDJ
 
 Software de DJ para fiestas, para Windows. Tiene dos bandejas para mezclar a mano (con mouse y
-teclado, MIDI Learn, ASIO/WASAPI, sync, key lock, mezcla armónica, efectos y grabación) y,
-próximamente, AlbumWall: un auto-DJ (sin IA) que arma y mezcla la sesión solo, para dejar la
-música sonando sin nadie al lado. Interfaz en español e inglés.
+teclado, MIDI Learn, ASIO/WASAPI, sync, key lock, mezcla armónica, efectos y grabación) y
+AlbumWall: un auto-DJ (sin IA) que arma y mezcla la sesión solo, como tercer canal del mixer,
+para dejar la música sonando sin nadie al lado. Con "Tomar el control" pasás a mezclar a mano
+sin cortar, y con "Volver a AlbumWall" el auto-DJ retoma desde lo que suena. Detecta BPM,
+tonalidad y género, y los escribe en las etiquetas. Interfaz en español e inglés.
 
 **Repositorio privado. Software propietario: Copyright (C) 2026 Mariano Liceaga. Todos los
 derechos reservados.** No publicar ni compartir este código.
 
 - Licencia para usuarios finales: [EULA.md](EULA.md)
 - Componentes de terceros y sus licencias: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
-- Política de privacidad: [PRIVACY.md](PRIVACY.md). Hay que publicarla en una página propia
-  de FluidoDJ (la URL que piden Partner Center y el EULA).
+- Política de privacidad: [PRIVACY.md](PRIVACY.md), publicada en
+  https://ideapixel.com.ar/fluidodj/privacy (repo `ideaPixel`, `src/data/privacy/fluidodj.ts`,
+  generado desde PRIVACY.md: si cambia, hay que regenerarlo).
 - Plan y etapas: [docs/PLAN.md](docs/PLAN.md)
 - Género (familias, Discogs, credenciales): [docs/GENRE.md](docs/GENRE.md)
 

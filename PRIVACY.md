@@ -6,7 +6,7 @@ FluidoDJ is a DJ application for Windows. This policy explains what the app does
 with your information. The short version: **FluidoDJ does not collect personal data and
 has no accounts. Your music, library and settings stay on your computer. The app only goes
 online when you browse or load tracks from a streaming source (Audius or the Internet
-Archive) and to look up the genre of tracks that have none (Discogs), which you can turn
+Archive), when AlbumWall uses those sources, and to look up the genre of tracks that have none (Discogs), which you can turn
 off.**
 
 ## What FluidoDJ does not do
@@ -27,6 +27,10 @@ its tracks. Then:
   as "FluidoDJ"; it sends no account, name or other personal data.
 - A track you load is downloaded to a temporary folder on your PC so it can be mixed. That
   file is deleted when the track leaves the deck and when the app closes. Nothing is uploaded.
+- AlbumWall, the auto-DJ, uses these services only if you tick "Audius" or "Internet
+  Archive" among its sources. Then it searches them by the styles you chose, and downloads
+  the tracks of the plan to a temporary folder on your PC to measure and mix them. Those
+  files are deleted when they leave the plan and when the app closes.
 - What each service receives is covered by its own terms: Audius'
   [privacy policy](https://audius.co/legal/privacy-policy) and
   [API terms](https://audius.co/legal/api-terms), and the Internet Archive's
@@ -44,8 +48,8 @@ receives is covered by its own terms and privacy policy, on its website.
 
 You can turn this off in Preferences > General > "Look up missing genres online (Discogs)".
 
-If you turn the genre lookup off and never use the Streaming section, FluidoDJ does not
-connect to the internet.
+If you turn the genre lookup off, never use the Streaming section and leave Audius and the
+Internet Archive off in AlbumWall, FluidoDJ does not connect to the internet.
 
 ## What FluidoDJ stores on your computer
 
@@ -120,7 +124,7 @@ FluidoDJ es una aplicación para DJ para Windows. Esta política explica qué ha
 la aplicación con tu información. En resumen: **FluidoDJ no recopila datos personales ni
 tiene cuentas. Tu música, tu biblioteca y tu configuración quedan en tu computadora. La
 aplicación solo se conecta a internet cuando explorás o cargás temas de una fuente de
-streaming (Audius o Internet Archive) y para buscar el género de los temas que no lo tienen
+streaming (Audius o Internet Archive), cuando AlbumWall usa esas fuentes, y para buscar el género de los temas que no lo tienen
 (Discogs), algo que podés desactivar.**
 
 ## Lo que FluidoDJ no hace
@@ -141,6 +145,10 @@ sus temas. En ese caso:
   identifica como "FluidoDJ"; no envía cuentas, nombres ni otros datos personales.
 - El tema que cargás se descarga a una carpeta temporal de tu PC para poder mezclarlo. Ese
   archivo se borra cuando el tema sale de la bandeja y al cerrar la aplicación. No se sube nada.
+- AlbumWall, el auto-DJ, usa estos servicios solo si marcás "Audius" o "Internet Archive"
+  entre sus fuentes. Entonces los busca por los estilos que elegiste y descarga los temas del
+  plan a una carpeta temporal de tu PC para medirlos y mezclarlos. Esos archivos se borran
+  cuando salen del plan y al cerrar la aplicación.
 - A lo que recibe cada servicio se aplican sus propios términos: la
   [política de privacidad](https://audius.co/legal/privacy-policy) y los
   [términos de la API](https://audius.co/legal/api-terms) de Audius, y los
@@ -160,8 +168,8 @@ de privacidad, publicados en su sitio.
 Podés desactivarlo en Preferencias > General > "Buscar en internet los géneros que faltan
 (Discogs)".
 
-Si desactivás la búsqueda de género y nunca usás la sección Streaming, FluidoDJ no se conecta
-a internet.
+Si desactivás la búsqueda de género, nunca usás la sección Streaming y dejás Audius e Internet
+Archive sin marcar en AlbumWall, FluidoDJ no se conecta a internet.
 
 ## Lo que FluidoDJ guarda en tu computadora
 
