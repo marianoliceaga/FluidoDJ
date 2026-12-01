@@ -125,6 +125,9 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 
 "Analyse BPM/Key" = "Analizar BPM/Key"
 "Analyse all tracks without BPM/Key" = "Analizar todos los temas sin BPM/Key"
+"Analyse a folder and its subfolders..." = "Analizar una carpeta y sus subcarpetas..."
+"Choose a folder to analyse" = "Elegí una carpeta para analizar"
+"No audio files in that folder" = "No hay archivos de audio en esa carpeta"
 "Cancel analysis" = "Cancelar análisis"
 "Load on deck A" = "Cargar en bandeja A"
 "Load on deck B" = "Cargar en bandeja B"

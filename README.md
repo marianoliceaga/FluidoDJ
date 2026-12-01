@@ -62,6 +62,11 @@ build/FluidoDJTests_artefacts/Release/FluidoDJTests
 Si la red no deja bajar SQLite de `www.sqlite.org`, se puede usar una copia local de la misma
 versión con `-DFETCHCONTENT_SOURCE_DIR_SQLITE=<carpeta con sqlite3.c y sqlite3.h>`.
 
+## Banco de pruebas del análisis
+
+`FluidoDJAnalysisBench` mide cuánto aciertan la detección de BPM y de tonalidad, con temas
+sintéticos o con los tuyos. Ver [docs/ANALYSIS.md](docs/ANALYSIS.md).
+
 ## Releases
 
 El workflow `Release` (a mano desde Actions, o con un tag `1.2.3`) compila en Windows y publica

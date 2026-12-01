@@ -234,6 +234,8 @@ target_sources(FluidoDJTests PRIVATE
     tests/FxTests.cpp
     tests/ImportMidiTests.cpp
     tests/StreamingTests.cpp
+    tests/bench/SyntheticMusic.cpp
+    src/analysis/AnalysisQueue.cpp
     src/streaming/ArchiveProvider.cpp
     src/streaming/AudiusProvider.cpp
     src/control/MidiMapping.cpp
@@ -256,7 +258,7 @@ target_sources(FluidoDJTests PRIVATE
     src/ui/BatiLookAndFeel.cpp
     src/ui/KeyboardPanel.cpp)
 
-target_include_directories(FluidoDJTests PRIVATE src)
+target_include_directories(FluidoDJTests PRIVATE src tests/bench)
 target_compile_definitions(FluidoDJTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=${FLUIDODJ_USE_CURL} JUCE_UNIT_TESTS=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_FLAC=1)
 
 if(MSVC)
@@ -292,6 +294,31 @@ target_link_libraries(FluidoDJ
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+# --- Analysis bench (accuracy of BPM and key detection; see tests/bench) ----------
+juce_add_console_app(FluidoDJAnalysisBench PRODUCT_NAME "FluidoDJAnalysisBench")
+
+target_sources(FluidoDJAnalysisBench PRIVATE
+    tests/bench/AnalysisBench.cpp
+    tests/bench/SyntheticMusic.cpp
+    src/analysis/TrackAnalyzer.cpp
+    src/library/MusicalKey.cpp)
+
+target_include_directories(FluidoDJAnalysisBench PRIVATE src tests/bench)
+target_compile_definitions(FluidoDJAnalysisBench PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_FLAC=1)
+
+if(MSVC)
+    target_compile_options(FluidoDJAnalysisBench PRIVATE /utf-8)
+endif()
+
+target_link_libraries(FluidoDJAnalysisBench
+    PRIVATE
+        juce::juce_audio_formats
+        juce::juce_dsp
+        juce::juce_graphics
+    PUBLIC
+        juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
 
 # The LAME library goes next to each executable, and the executables look for it there.
