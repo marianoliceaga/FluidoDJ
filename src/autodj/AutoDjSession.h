@@ -1,5 +1,6 @@
 #pragma once
 
+#include "autodj/Handoff.h"
 #include "autodj/Music.h"
 #include "autodj/Planner.h"
 
@@ -50,6 +51,14 @@ public:
         removes the failed one for good. False when nothing fits (the player skips it). */
     bool replaceUnplayable (int index);
 
+    /** Back to AlbumWall: `track`, which a deck plays `atSec` into, becomes the entry after
+        `keep`, starting so that it is at `clockSec` of the session now. A track that suits
+        what is heard follows it, and the rest is planned again towards the curve. The
+        tracks played by hand (ids) and this one are not planned again in this session.
+        Returns the new entry's index, or -1 without a session. */
+    int resume (const TrackPtr& track, double atSec, double clockSec, const Heard& heard, int keep,
+                const juce::StringArray& playedByHand = {});
+
     /** Continuous sessions: plans another hour when the end of the plan is near
         `positionSec` (session time). True when it did. */
     bool extendIfNeeded (double positionSec);
@@ -59,6 +68,8 @@ public:
     const MixPlan& getPlan() const              { return plan; }
     const TrackPool& getPool() const            { return pool; }
     const juce::StringArray& getRemoved() const { return removed; }
+    /** Tracks played on the decks during the session (Take Over). */
+    const juce::StringArray& getPlayedByHand() const { return played; }
     const BpmOverrides& getOverrides() const    { return overrides; }
 
     /** The curve the plan aims at, for the panel's chart. */
@@ -75,6 +86,7 @@ private:
     BpmOverrides overrides;
     MixPlan plan;
     juce::StringArray removed;
+    juce::StringArray played;
 
     LiveChanges excludingRemoved() const;
     void refreshPool (int keep);

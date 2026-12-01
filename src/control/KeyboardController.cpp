@@ -209,6 +209,8 @@ void KeyboardController::trigger (Action action, int deckIndex)
         case Action::libraryLoad:      if (onLibraryLoad != nullptr) onLibraryLoad (deckIndex); break;
         case Action::librarySearch:    if (onLibrarySearch != nullptr) onLibrarySearch(); break;
         case Action::recordToggle:     if (onToggleRecording != nullptr) onToggleRecording(); break;
+        case Action::albumWallTakeOver: if (onAlbumWallTakeOver != nullptr) onAlbumWallTakeOver(); break;
+        case Action::albumWallBack:    if (onAlbumWallBack != nullptr) onAlbumWallBack(); break;
         case Action::fxToggle:
         {
             auto& fx = engine.getFx (deckIndex);

@@ -37,6 +37,9 @@ AudioEngine::AudioEngine (Settings& s)
 {
     formatManager.registerBasicFormats();
 
+    for (auto& g : deckHandover)
+        g = 1.0f;
+
     masterPair = settings.getMasterOutputPair();
     cuePair    = settings.getCueOutputPair();
 }
@@ -333,6 +336,11 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
 
     updateSync();
 
+    if (handoverState.load() == 1)
+        beginHandover();
+
+    const auto handing = handoverState.load() == 2 ? handoverDeck.load() : -1;
+
     const auto [xfA, xfB] = crossfaderGains (master.crossfader);
     const float crossfade[] { xfA, xfB };
 
@@ -356,10 +364,11 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
 
         auto& outGain = deckOutGain[d];
         outGain.setTargetValue (ChannelStrip::faderToGain (strip.params.volume) * crossfade[d]);
+        const auto hand = deckHandover[(size_t) d].load();
 
         for (int i = 0; i < numSamples; ++i)
         {
-            const auto g = outGain.getNextValue();
+            const auto g = outGain.getNextValue() * (d == handing ? handoverGainAt (i) : hand);
             left[i]  *= g;
             right[i] *= g;
         }
@@ -415,6 +424,16 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
         masterBus.addFrom (1, 0, right, numSamples);
     }
 
+    if (handing >= 0)
+    {
+        handoverElapsed += numSamples;
+        if (handoverElapsed >= handoverLatency + handoverFade)
+        {
+            deckHandover[(size_t) handing] = handoverDirection.load() == (int) Handover::toDeck ? 1.0f : 0.0f;
+            handoverState = 0;
+        }
+    }
+
     masterGain.setTargetValue (ChannelStrip::faderToGain (master.masterVolume));
     cueMixValue.setTargetValue (master.cueMix);
     phonesGain.setTargetValue (ChannelStrip::faderToGain (master.phonesVolume));
@@ -460,6 +479,52 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
 
     if (cueOut != masterOut)
         writePair (cueOut, cueL, cueR);
+}
+
+//== Handover ====================================================================
+void AudioEngine::startHandover (Handover direction, int deckIndex, int voice)
+{
+    handoverDirection = (int) direction;
+    handoverDeck = juce::jlimit (0, numDecks - 1, deckIndex);
+    handoverVoice = juce::jlimit (0, AlbumWallChannel::numVoices - 1, voice);
+    handoverState = 1;
+}
+
+void AudioEngine::beginHandover() noexcept
+{
+    const auto toDeck = handoverDirection.load() == (int) Handover::toDeck;
+    auto& deck = decks[(size_t) handoverDeck.load()];
+    auto& voice = albumWall.getDeck (handoverVoice.load());
+    const auto rate = currentSampleRate.load();
+
+    handoverLatency = albumWall.getLatency();
+    handoverFade = juce::jmax (1, (int) std::lround (handoverFadeSec * rate));
+    handoverElapsed = 0;
+    // Played at their own speed both sides give the very same audio; time-stretched, not.
+    handoverCurved = ! juce::exactlyEqual (deck.getTempo(), 0.0) || ! juce::exactlyEqual (voice.getTempo(), 0.0)
+                  || deck.getKeyShift() != 0;
+
+    // AlbumWall's channel is heard `latency` samples late (Normalizar's lookahead): the deck
+    // plays that much behind it, and its side of the crossfade starts that much later.
+    if (toDeck)
+    {
+        const auto lead = handoverLatency / rate * (1.0 + voice.getTempo());
+        deck.startPlayingFromAudioThread (juce::jmax (0.0, voice.getAudiblePositionSeconds() - lead));
+    }
+    else
+    {
+        const auto lead = handoverLatency / rate * (1.0 + deck.getTempo());
+        voice.requestSeekSeconds (deck.getAudiblePositionSeconds() + lead);
+    }
+
+    albumWall.handoverRamp (handoverVoice.load(), toDeck ? 0.0 : 1.0, handoverFade, handoverCurved);
+    handoverState = 2;
+}
+
+float AudioEngine::handoverGainAt (int sample) const noexcept
+{
+    const auto p = (double) (handoverElapsed + sample - handoverLatency) / handoverFade;
+    return (float) AlbumWallChannel::handoverShape (p, handoverDirection.load() == (int) Handover::toDeck, handoverCurved);
 }
 
 //== Sync ========================================================================

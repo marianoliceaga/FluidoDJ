@@ -175,6 +175,37 @@ public:
     void setNormalize (bool on);
     bool isNormalizing() const { return normalize; }
 
+    //== Take Over / Back to AlbumWall ===============================================
+    /** The deck Take Over would give the track to, or -1 when it cannot now: AlbumWall is
+        not playing, it is in a transition or a drop, or both decks play. */
+    int takeOverTarget() const;
+    bool canTakeOver() const { return takeOverTarget() >= 0; }
+
+    /** "Tomar el control": the track playing moves to a deck at the same position, tempo
+        and level (the deck gets the strip's EQ, filter and volume, and the crossfader moves
+        if it would hide it), and AlbumWall stops, keeping its plan. False when it cannot. */
+    bool takeOver();
+
+    /** From Take Over until Back to AlbumWall: the DJ mixes by hand. */
+    bool isTakenOver() const { return manual.has_value(); }
+
+    /** The deck Back to AlbumWall would take the track from, or -1 when none plays or
+        AlbumWall is playing. */
+    int backSource() const;
+    bool canGoBack() const { return backSource() >= 0; }
+
+    /** "Volver a AlbumWall": the track playing on a deck moves into AlbumWall at the same
+        position and tempo; AlbumWall follows it with a track that suits it and mixes into
+        it at its end (Skip: now), then plans the rest again towards the session's curve,
+        whose clock kept running. With no session, one is made from the form first. */
+    bool backToAlbumWall();
+
+    /** True while a track moves between AlbumWall and a deck. */
+    bool isHandingOver() const { return handing.has_value(); }
+
+    /** The deck with the keyboard focus, for Take Over when both decks are free. */
+    std::function<int()> focusedDeck;
+
     //== Plan edits ==================================================================
     /** The last entry that started (everything up to it stays), or -1. */
     int keepIndex() const;
@@ -228,6 +259,10 @@ private:
     void streamAnalysed (const juce::String& id, std::optional<autodj::AnalysisSummary>);
     void libraryChanged();
     void tidyDownloads();
+    int playingVoice() const;
+    bool resumeFrom (int deckIndex);
+    void finishHandover();
+    void countPlaysByHand (double seconds);
 
     AudioEngine& engine;
     Library& library;
@@ -264,6 +299,26 @@ private:
     std::set<juce::String> awaitingStreams;  // stream ids being analysed
     std::set<juce::String> knownLibraryIds;  // library tracks already given to the session
     int lastIndex = -1;                      // the entry playing at the last player change
+
+    // Take Over: the session's clock when it happened and the last entry that had started.
+    struct Manual
+    {
+        double sessionSec = 0.0;
+        double sinceMs = 0.0;
+        int keep = -1;
+    };
+    std::optional<Manual> manual;
+    double normalizeDb = 0.0;                // Normalizar's gain when AlbumWall last handed a track over
+
+    struct Handing
+    {
+        AudioEngine::Handover direction = AudioEngine::Handover::toDeck;
+        int deck = 0, voice = 0;
+    };
+    std::optional<Handing> handing;
+    bool pendingBack = false;                // Back to AlbumWall waits for a session to be made
+    std::map<juce::String, double> heardByHand; // seconds each file played on the decks
+    juce::StringArray playedByHand;          // ids of the tracks played long enough by hand
     std::shared_ptr<bool> alive = std::make_shared<bool> (true);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AlbumWallController)

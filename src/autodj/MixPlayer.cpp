@@ -81,6 +81,7 @@ void MixPlayer::load (const MixPlan& plan)
     stop();
     items = mixItems (plan);
     replacements.clear();
+    fixedLevels.clear();
     emit ([this] (PlayerState& s)
     {
         s.status = PlayerState::Status::idle;
@@ -147,6 +148,22 @@ void MixPlayer::play (std::optional<int> index)
 
     emit ([] (PlayerState& s) { s.status = PlayerState::Status::playing; });
     begin (*start, 1.0, 0.0);
+}
+
+void MixPlayer::resumeAt (int index, double atSec, double rate, std::optional<double> fixedLevel)
+{
+    if (index < 0 || index >= (int) items.size())
+        return;
+
+    stopDecks();
+
+    if (fixedLevel)
+        fixedLevels[index] = *fixedLevel;
+    else
+        fixedLevels.erase (index);
+
+    emit ([] (PlayerState& s) { s.status = PlayerState::Status::playing; });
+    begin (index, 1.0, 0.0, StartAt { atSec, rate, false });
 }
 
 void MixPlayer::pause()
@@ -672,6 +689,9 @@ void MixPlayer::begin (int index, double gain, double fadeInSec, std::optional<S
 
 double MixPlayer::levelFor (const MixItem& item) const
 {
+    if (const auto fixed = fixedLevels.find (item.index()); fixed != fixedLevels.end())
+        return fixed->second;
+
     const auto lufs = normalize && beats != nullptr ? beats->loudness (item) : std::nullopt;
     return lufs ? levelGain (*lufs) : 1.0;
 }

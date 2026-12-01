@@ -184,6 +184,9 @@ public:
     void setSyncCorrection (double factor) { syncCorrection = factor; }
     /** Jumps to a position (safe from the audio thread). */
     void requestSeekSeconds (double seconds);
+    /** Starts playing from a position, from the audio thread (no change message: the
+        message thread sends one later). Used to hand a track over without a gap. */
+    void startPlayingFromAudioThread (double seconds) noexcept;
 
     /** True while the user moves the deck by hand (nudge or scratch): sync must not
         fight it. */

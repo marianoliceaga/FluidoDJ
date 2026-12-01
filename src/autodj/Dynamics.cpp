@@ -29,7 +29,8 @@ MasterDynamics::MasterDynamics (double sampleRate, DynamicsOptions o)
       rmsCoef (coefficient (o.rmsSec, sampleRate)),
       attackCoef (coefficient (o.attackSec, sampleRate)),
       releaseCoef (coefficient (o.releaseSec, sampleRate)),
-      limiterReleaseCoef (coefficient (o.limiterReleaseSec, sampleRate))
+      limiterReleaseCoef (coefficient (o.limiterReleaseSec, sampleRate)),
+      averageCoef (coefficient (1.0, sampleRate))
 {
     const auto size = (size_t) delay + 1;
     lineL.assign (size, 0.0f);
@@ -89,12 +90,15 @@ void MasterDynamics::process (float* left, float* right, int numSamples, bool en
         // Out goes the sample from `delay` samples ago.
         const auto outSlot = (size_t) ((n + 1) % size);
         const auto gain = enabled ? envelope : 1.0;
+        averageGain = averageCoef * averageGain + (1.0 - averageCoef) * (enabled ? fromDb (reductionDb) * envelope : 1.0);
         left[i] = (float) (lineL[outSlot] * gain);
         right[i] = (float) (lineR[outSlot] * gain);
         lineL[slot] = (float) l;
         lineR[slot] = (float) r;
         ++n;
     }
+
+    shownGainDb = toDb (averageGain);
 }
 
 } // namespace bati::autodj

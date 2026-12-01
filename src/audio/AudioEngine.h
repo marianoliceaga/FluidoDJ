@@ -59,6 +59,27 @@ public:
     void setAlbumWallAssign (Assign a)               { albumWallAssign = (int) a; }
     juce::AudioFormatManager& getFormatManager()     { return formatManager; }
 
+    //== Handover (Take Over / Back to AlbumWall) ===================================
+    enum class Handover { toDeck = 0, toAlbumWall = 1 };
+
+    /** Crossfade between the two copies of the track. They are aligned to the sample, so
+        it only hides the small differences in level. */
+    static constexpr double handoverFadeSec = 0.05;
+
+    /** Message thread. Moves the sound of a track from one side to the same track loaded
+        on the other, at the same tempo: at the start of the next block the receiving side
+        is put at the giving side's position (allowing for Normalizar's lookahead), then
+        the two crossfade. toDeck: the deck starts playing then (set its handover gain to 0
+        before); toAlbumWall: the voice already plays, silenced with setHandoverGain (0). */
+    void startHandover (Handover, int deckIndex, int voice);
+
+    /** True from startHandover() until the crossfade is over. */
+    bool isHandingOver() const { return handoverState.load() != 0; }
+
+    /** A multiplier on a deck's sound: 0 after handing its track to AlbumWall, until set back. */
+    void setDeckHandoverGain (int deckIndex, float gain) { deckHandover[(size_t) deckIndex] = gain; }
+    float getDeckHandoverGain (int deckIndex) const      { return deckHandover[(size_t) deckIndex].load(); }
+
     //== Recording (message thread) =================================================
     Recorder& getRecorder() { return recorder; }
 
@@ -141,6 +162,8 @@ private:
     void updateSync() noexcept;
     void startLoad (int deckIndex, const juce::File&, std::optional<TrackInfo> info);
     void updatePeak (Meter, const float* left, const float* right, int numSamples) noexcept;
+    void beginHandover() noexcept;
+    float handoverGainAt (int sample) const noexcept;
 
     Settings& settings;
     juce::AudioDeviceManager deviceManager;
@@ -165,6 +188,14 @@ private:
     std::array<std::atomic<bool>, numDecks> snapRequested {};
     std::array<bool, numDecks> wasPlaying {};
     std::array<std::atomic<float>, numMeters> peaks {};
+
+    std::atomic<int> handoverState { 0 }; // 0 idle, 1 asked for, 2 crossfading
+    std::atomic<int> handoverDirection { 0 }, handoverDeck { 0 }, handoverVoice { 0 };
+    std::array<std::atomic<float>, numDecks> deckHandover {};
+    // Audio thread: samples since the handover began, Normalizar's delay, the fade's length.
+    juce::int64 handoverElapsed = 0;
+    int handoverLatency = 0, handoverFade = 1;
+    bool handoverCurved = false;
 
     // Audio thread state
     juce::AudioBuffer<float> deckBuffers[numDecks], albumWallBuffer, masterBus, cueBus;

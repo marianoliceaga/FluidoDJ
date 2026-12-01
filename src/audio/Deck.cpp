@@ -346,6 +346,13 @@ void Deck::requestSeekSeconds (double seconds)
     pendingSeek = juce::jlimit (0.0, juce::jmax (0.0, trackLength.load() - 1.0), seconds * trackRate.load());
 }
 
+void Deck::startPlayingFromAudioThread (double seconds) noexcept
+{
+    requestSeekSeconds (seconds);
+    previewing = false;
+    playing = true;
+}
+
 //== Hotcues, loops, beatjump, grid =============================================
 double Deck::nearestBeat (double seconds) const
 {

@@ -77,6 +77,8 @@ namespace
         { Action::fxAmountDown,     "deck.fxAmountDown",  "FX parameter down",         S::focusedDeck, K::continuous, false },
         { Action::fxAmountUp,       "deck.fxAmountUp",    "FX parameter up",           S::focusedDeck, K::continuous, false },
         { Action::recordToggle,     "global.record",      "Record on/off",             S::global,      K::trigger,    false },
+        { Action::albumWallTakeOver, "global.albumWallTakeOver", "AlbumWall: Take Over", S::global,   K::trigger,    false },
+        { Action::albumWallBack,    "global.albumWallBack", "Back to AlbumWall",       S::global,      K::trigger,    false },
     } };
 }
 

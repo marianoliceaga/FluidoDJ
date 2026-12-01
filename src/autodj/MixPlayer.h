@@ -173,6 +173,12 @@ public:
     /** Starts at `index` (default: the beginning), or resumes when paused and no index is given. */
     void play (std::optional<int> index = {});
     void pause();
+
+    /** Back to AlbumWall: plays entry `index` from `atSec` at `rate` (the tempo a deck had
+        it at, kept until the next transition) and, when given, at a fixed levelling gain
+        instead of the normalised one (the level it had on the deck). */
+    void resumeAt (int index, double atSec, double rate, std::optional<double> fixedLevel = {});
+
     /** Next track now, with a short fade. A next track that was getting ready (silent) is
         brought in instead of skipped. */
     void skip();
@@ -270,6 +276,7 @@ private:
     bool beatSync = true;
     bool normalize = true;
     std::map<MixDeck*, double> levels;
+    std::map<int, double> fixedLevels; // by entry index
     std::optional<InTrackDrop> inTrack;
     std::optional<double> plannedAt;
     Replacer replacer;

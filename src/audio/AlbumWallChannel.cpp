@@ -133,6 +133,12 @@ struct AlbumWallChannel::Voice
 
     // Trim (the levelling)
     double level = 1.0, levelTarget = 1.0, levelStep = 0.0;
+    std::atomic<double> shownLevel { 1.0 };
+
+    // Handover to or from a deck
+    double hand = 1.0, handFrom = 1.0, handTo = 1.0;
+    juce::int64 handPos = 0, handLength = 0;
+    bool handCurved = false;
 
     void render (int n, juce::int64 clock, double rate) noexcept
     {
@@ -224,13 +230,21 @@ struct AlbumWallChannel::Voice
                         level = levelTarget;
                 }
 
-                const auto g = gain * level;
+                if (handPos < handLength)
+                {
+                    const auto p = (double) ++handPos / (double) handLength;
+                    hand = handTo > handFrom ? handFrom + (handTo - handFrom) * handoverShape (p, true, handCurved)
+                                             : handTo + (handFrom - handTo) * handoverShape (p, false, handCurved);
+                }
+
+                const auto g = gain * level * hand;
                 l[i] = (float) (shelf.process (0, highPass.process (0, l[i])) * g);
                 r[i] = (float) (shelf.process (1, highPass.process (1, r[i])) * g);
             }
         }
 
         shownGain = gain;
+        shownLevel = level;
     }
 };
 
@@ -388,6 +402,46 @@ void AlbumWallChannel::prepare (double rate, int maxBlockSize)
     dynamics = std::make_unique<autodj::MasterDynamics> (rate);
 }
 
+double AlbumWallChannel::getLevel (int voice) const
+{
+    return voices[(size_t) juce::jlimit (0, numVoices - 1, voice)]->shownLevel.load();
+}
+
+double AlbumWallChannel::getDynamicsGainDb() const
+{
+    return dynamics != nullptr ? dynamics->getGainDb() : 0.0;
+}
+
+void AlbumWallChannel::setHandoverGain (int voice, double value)
+{
+    Command c;
+    c.type = Command::Type::handover;
+    c.voice = voice;
+    c.value = value;
+    push (c);
+}
+
+void AlbumWallChannel::handoverRamp (int voice, double to, int samples, bool curved) noexcept
+{
+    auto& p = pendingRamps[(size_t) juce::jlimit (0, numVoices - 1, voice)];
+    p.to = to;
+    p.samples = samples;
+    p.curved = curved;
+    p.set = true;
+}
+
+double AlbumWallChannel::handoverShape (double p, bool in, bool curved) noexcept
+{
+    // At the middle each side is at 0.6: -1.4 dB for unrelated audio, +1.6 dB for the same.
+    constexpr double exponent = 1.47;
+    p = juce::jlimit (0.0, 1.0, p);
+    if (! curved)
+        return in ? p : 1.0 - p;
+
+    const auto angle = p * juce::MathConstants<double>::halfPi;
+    return std::pow (in ? std::sin (angle) : std::cos (angle), exponent);
+}
+
 int AlbumWallChannel::getLatency() const
 {
     return dynamics != nullptr ? dynamics->getLatency() : 0;
@@ -443,6 +497,11 @@ void AlbumWallChannel::handle (const Command& c) noexcept
             break;
         }
 
+        case Command::Type::handover:
+            v.hand = v.handFrom = v.handTo = c.value;
+            v.handPos = v.handLength = 0;
+            break;
+
         case Command::Type::cancelRiser:
             if (riserVoice->active)
             {
@@ -459,6 +518,21 @@ void AlbumWallChannel::render (float* left, float* right, int numSamples) noexce
         const auto scope = fifo.read (fifo.getNumReady());
         for (int i = 0; i < scope.blockSize1; ++i) handle (commands[(size_t) (scope.startIndex1 + i)]);
         for (int i = 0; i < scope.blockSize2; ++i) handle (commands[(size_t) (scope.startIndex2 + i)]);
+    }
+
+    for (size_t i = 0; i < pendingRamps.size(); ++i)
+    {
+        auto& p = pendingRamps[i];
+        if (! p.set)
+            continue;
+
+        auto& v = *voices[i];
+        v.handFrom = v.hand;
+        v.handTo = p.to;
+        v.handPos = 0;
+        v.handLength = std::max (1, p.samples);
+        v.handCurved = p.curved;
+        p.set = false;
     }
 
     juce::FloatVectorOperations::clear (left, numSamples);

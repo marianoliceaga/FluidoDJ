@@ -1,8 +1,9 @@
-# AlbumWall in FluidoDJ (stages 5 to 7)
+# AlbumWall in FluidoDJ (stages 5 to 8)
 
 AlbumWall-DJ's auto-DJ logic, rewritten in C++ in `src/autodj/` (namespace `bati::autodj`).
 Stage 5 is the brain: pure calculation, no audio, no UI and no network. Stage 6 plays it on
-the mixer's third channel; stage 7 adds the panel.
+the mixer's third channel; stage 7 adds the panel; stage 8 hands the mix between AlbumWall
+and the DJ (Take Over, Back to AlbumWall).
 
 | File | What it does | Ported from (AlbumWall-DJ) |
 |---|---|---|
@@ -65,6 +66,57 @@ far ahead, are deleted, and the folder goes when the app closes.
 A BPM and key set by hand stay for the session, and for library tracks also in the library
 (not in the file's tags).
 
+## Take Over and Back to AlbumWall (stage 8)
+
+Two buttons on AlbumWall's strip, "Tomar el control" and "Volver a AlbumWall", also global
+keyboard actions (no key by default; set them in the keyboard settings) and MIDI-learnable
+(`global.albumWallTakeOver`, `global.albumWallBack`). Decided with TekTek on 1/12/2026.
+
+| File | What it does |
+|---|---|
+| `autodj/Handoff.h/.cpp` | Which deck gets the track, which deck AlbumWall takes back, the track that follows what the DJ played (`chooseFollower`) |
+| `autodj/AutoDjSession::resume` | Puts the deck's track in the plan on the session's clock, the follower after it, and plans the rest again |
+| `audio/AudioEngine::startHandover` | Moves the sound between a deck and an AlbumWall voice at the start of an audio block, then crossfades |
+| `autodj/AlbumWallController` | `takeOver()`, `backToAlbumWall()`, what the decks inherit, plays by hand |
+
+**Take Over** (enabled while AlbumWall plays one track alone: not during a transition or a
+drop, and not with both decks playing):
+
+- The deck that gets the track is the one not playing; with both free, the focused one.
+- The deck gets the very same decoded track, at AlbumWall's tempo with Key Lock, its FX off
+  and sync off. Its channel gets the AlbumWall strip's EQ, kills, filter and fader; its gain
+  makes up for the track's levelling, Normalizar (its gain over the last second) and the
+  crossfader. A crossfader that hides the deck (under half gain) moves to the deck's side,
+  or to the middle when the other deck plays.
+- AlbumWall stops and keeps its plan; the plan's clock keeps running. The strip says
+  "Estás mezclando a mano". Play on the strip then does Back to AlbumWall.
+
+**Back to AlbumWall** (enabled while a deck plays and AlbumWall does not):
+
+- The deck it takes: the only one playing; with both, the sync master, or else the one
+  heard louder.
+- The deck's track moves into AlbumWall at the same position and tempo (kept until the next
+  transition), with the deck's EQ and filter on the strip and a fixed level that matches
+  what the deck sounded like. The deck stops and is emptied.
+- In the plan the track becomes the entry after the last one AlbumWall played, starting so
+  that it is at the session's clock now (`PlanEntry::resumed`; the playback timeline starts
+  it there). Tracks played by hand for 30 s or more, and this one, are not planned again.
+- The next track suits what is heard: close in tempo (half or double time allowed), a
+  compatible key and the same family of styles, pulled a little towards the curve. Then
+  the planner goes back to the curve: off it, each track may be one DJ step away (6 %, or
+  the tolerance when wider) and closer to the curve; landing on it at once is allowed but
+  costs more, and is what happens when no track lies on the way.
+- AlbumWall mixes into the next track at the end of the deck's track, as with any track;
+  Saltar does it now. With no session, one is made from the form's last values first.
+
+The handover itself: at the start of the next audio block the receiving side is put at the
+giving side's position, allowing for Normalizar's 5 ms lookahead, then the two crossfade
+over 50 ms. A track played at its own speed is the same audio on both sides and lines up to
+the sample (linear crossfade). Time-stretched (the pitch moved, with Key Lock), each side's
+stretcher gives the same music with other phases, so the crossfade is a curve between
+linear and equal power: the level holds within about 2 dB for those 50 ms. AlbumWall's
+tracks are usually back at their own speed a few seconds after each transition.
+
 ## Differences from AlbumWall-DJ
 
 - No plan text (`10m@118, 15m@124>128`): the form builds the segments (decided 1/12/2026).
@@ -104,3 +156,9 @@ styles to Audius searches, internet tracks as AlbumWall's, library tracks to ana
 in `AlbumWallChannelTests.cpp`, the panel's actions on a session made from a scanned
 library folder (Generar without playing, Fijar, Quitar, Recuperar, Otra, a BPM by hand that
 reaches the plan and the library, Play, Pause, a started track that cannot be pinned).
+
+Stage 8 adds `tests/HandoffTests.cpp`: which deck, the follower, the plan after coming back
+(the clock, tracks played by hand left out, the walk back to the curve), the engine's
+handover against an engine that did not hand over (the same audio to -28 dB at its own
+speed; the level within 2 dB time-stretched), and a whole round on a running session: Take
+Over, playing by hand, Back to AlbumWall, never silent and with the level within 1.5 dB.

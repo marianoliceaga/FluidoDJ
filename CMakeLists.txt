@@ -171,6 +171,7 @@ target_sources(FluidoDJ PRIVATE
     src/autodj/AlbumWallForm.cpp
     src/autodj/AutoDjSession.cpp
     src/autodj/Dynamics.cpp
+    src/autodj/Handoff.cpp
     src/autodj/MixAnalysis.cpp
     src/autodj/MixPlayer.cpp
     src/autodj/Music.cpp
@@ -263,6 +264,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/GenreTests.cpp
     tests/AlbumWallChannelTests.cpp
     tests/AlbumWallFormTests.cpp
+    tests/HandoffTests.cpp
     tests/AutoDjTests.cpp
     tests/MixAnalysisTests.cpp
     tests/MixPlayerTests.cpp
@@ -271,6 +273,7 @@ target_sources(FluidoDJTests PRIVATE
     src/autodj/AlbumWallForm.cpp
     src/autodj/AutoDjSession.cpp
     src/autodj/Dynamics.cpp
+    src/autodj/Handoff.cpp
     src/autodj/MixAnalysis.cpp
     src/autodj/MixPlayer.cpp
     src/autodj/Music.cpp

@@ -63,6 +63,8 @@ enum class Action
     fxAmountDown,
     fxAmountUp,
     recordToggle,
+    albumWallTakeOver,
+    albumWallBack,
 
     numActions
 };

@@ -96,6 +96,7 @@ MixerPanel::MixerPanel (AudioEngine& e, Localisation& l, AlbumWallController& a)
 
 MixerPanel::~MixerPanel()
 {
+    stopTimer();
     albumWall.onChange = nullptr;
     albumWall.removeChangeListener (this);
     localisation.removeChangeListener (this);
@@ -112,6 +113,17 @@ void MixerPanel::setupAlbumWall()
     albumWallDrop.onClick = [this] { showDropMenu(); };
     for (auto* b : { &albumWallPlay, &albumWallSkip, &albumWallDrop })
         addAndMakeVisible (b);
+
+    for (auto* b : { &albumWallTakeOver, &albumWallBack })
+    {
+        b->setColour (juce::TextButton::buttonColourId, Palette::albumWall.darker (0.6f));
+        addAndMakeVisible (b);
+    }
+    albumWallTakeOver.onClick = [this] { albumWall.takeOver(); updateHandoverButtons(); };
+    albumWallBack.onClick = [this] { albumWall.backToAlbumWall(); updateHandoverButtons(); };
+    setMidiTarget (albumWallTakeOver, "global.albumWallTakeOver");
+    setMidiTarget (albumWallBack, "global.albumWallBack");
+    startTimerHz (4);
 
     albumWallNow.setFont (juce::FontOptions (12.0f));
     albumWallNow.setColour (juce::Label::textColourId, Palette::textDim);
@@ -157,9 +169,10 @@ void MixerPanel::showAlbumWallState (const autodj::PlayerState& state)
     const auto playing = albumWall.isPlaying();
     albumWallPlay.setButtonText (playing ? TRANS ("Pause") : TRANS ("Play"));
     albumWallPlay.setToggleState (playing, juce::dontSendNotification);
-    albumWallPlay.setEnabled (! albumWall.isSearching());
+    albumWallPlay.setEnabled (! albumWall.isSearching() && ! albumWall.isHandingOver());
     albumWallSkip.setEnabled (albumWall.isRunning());
     albumWallDrop.setEnabled (state.canDrop.next || state.canDrop.here);
+    updateHandoverButtons();
 
     if (state.notice.isNotEmpty())
     {
@@ -176,6 +189,10 @@ void MixerPanel::showAlbumWallState (const autodj::PlayerState& state)
     {
         text = TRANS ("Looking for tracks...");
     }
+    else if (albumWall.isTakenOver())
+    {
+        text = TRANS ("You're mixing by hand");
+    }
     else if (const auto* track = albumWall.getCurrentTrack())
     {
         text = track->title;
@@ -185,6 +202,18 @@ void MixerPanel::showAlbumWallState (const autodj::PlayerState& state)
 
     albumWallNow.setText (text, juce::dontSendNotification);
     albumWallNow.setTooltip (text);
+}
+
+void MixerPanel::updateHandoverButtons()
+{
+    albumWallTakeOver.setEnabled (albumWall.canTakeOver());
+    albumWallBack.setEnabled (albumWall.canGoBack());
+    albumWallPlay.setEnabled (! albumWall.isSearching() && ! albumWall.isHandingOver());
+}
+
+void MixerPanel::timerCallback()
+{
+    updateHandoverButtons();
 }
 
 void MixerPanel::setupChannel (Channel& channel, ChannelStrip::Params& params, juce::Colour accent)
@@ -283,6 +312,10 @@ void MixerPanel::retranslate()
     albumWallDrop.setButtonText (TRANS ("Drop"));
     albumWallPlay.setTooltip (TRANS ("Plays AlbumWall's session; with none yet, makes one from the AlbumWall tab's values"));
     albumWallSkip.setTooltip (TRANS ("Mixes into the next track now"));
+    albumWallTakeOver.setButtonText (TRANS ("Take Over"));
+    albumWallBack.setButtonText (TRANS ("Back to AlbumWall"));
+    albumWallTakeOver.setTooltip (TRANS ("Moves the track playing to a free deck, at the same point and without a cut; AlbumWall stops and keeps its plan"));
+    albumWallBack.setTooltip (TRANS ("AlbumWall takes the track playing on the deck, picks one that suits it and mixes into it at its end"));
     albumWallDrop.setTooltip (TRANS ("A drop on the next beat: build-up, a beat of silence, then the next track or this one again"));
     albumWallNormalize.setButtonText (TRANS ("Normalize"));
     albumWallNormalize.setTooltip (TRANS ("Levels every track to the same loudness and keeps the peaks under -3 dB"));
@@ -377,6 +410,14 @@ void MixerPanel::layoutAlbumWall (juce::Rectangle<int> area, juce::Rectangle<int
         albumWallSkip.setBounds (buttons.removeFromLeft (w));
         buttons.removeFromLeft (4);
         albumWallDrop.setBounds (buttons);
+    }
+    area.removeFromTop (3);
+    {
+        auto buttons = area.removeFromTop (handoverRowHeight).reduced (2, 0);
+        const auto w = (buttons.getWidth() - 4) / 2;
+        albumWallTakeOver.setBounds (buttons.removeFromLeft (w));
+        buttons.removeFromLeft (4);
+        albumWallBack.setBounds (buttons);
     }
     albumWallNow.setBounds (area.removeFromTop (18));
     area.removeFromTop (2);
