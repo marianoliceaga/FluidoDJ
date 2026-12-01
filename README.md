@@ -12,8 +12,9 @@ derechos reservados.** No publicar ni compartir este código.
 
 - Licencia para usuarios finales: [EULA.md](EULA.md)
 - Componentes de terceros y sus licencias: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
-- Política de privacidad: [PRIVACY.md](PRIVACY.md). Hay que publicarla en una página propia
-  de FluidoDJ (la URL que piden Partner Center y el EULA).
+- Política de privacidad: [PRIVACY.md](PRIVACY.md), publicada en
+  https://ideapixel.com.ar/fluidodj/privacy (repo `ideaPixel`, `src/data/privacy/fluidodj.ts`,
+  generado desde PRIVACY.md: si cambia, hay que regenerarlo).
 - Plan y etapas: [docs/PLAN.md](docs/PLAN.md)
 - Género (familias, Discogs, credenciales): [docs/GENRE.md](docs/GENRE.md)
 
