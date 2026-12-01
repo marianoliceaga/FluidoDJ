@@ -410,6 +410,104 @@ public:
 
         controller.stop();
         dir.deleteRecursively();
+
+        panelActions();
+    }
+
+    /** What the AlbumWall tab does: a session from the library, then Fijar, Quitar,
+        Recuperar, Otra, a BPM by hand, Play and Pause. */
+    void panelActions()
+    {
+        beginTest ("the panel's actions on a session made from the library");
+
+        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("fluidodj-albumwall-panel");
+        dir.deleteRecursively();
+        dir.createDirectory();
+        const auto music = dir.getChildFile ("music");
+        music.createDirectory();
+
+        const double bpms[] { 124, 125, 126, 127, 128, 129, 126, 127 };
+        for (int i = 0; i < 8; ++i)
+            writeKickWav (music.getChildFile ("kick" + juce::String (i) + ".wav"), bpms[i], 70);
+
+        Settings settings;
+        AudioEngine engine (settings);
+        Database db (dir.getChildFile ("library.db").getFullPathName());
+        Library library (db);
+        const auto pump = [] (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+
+        library.addFolder (music);
+        for (int i = 0; i < 400 && (library.isScanning() || library.getTracks().size() < 8); ++i)
+            pump (25);
+        expectEquals ((int) library.getTracks().size(), 8);
+
+        for (size_t i = 0; i < library.getTracks().size(); ++i)
+            library.applyAnalysis (library.getTracks()[i].file, bpms[i], MusicalKey::parse ("8A"));
+
+        AlbumWallController controller (engine, library);
+        engine.getAlbumWall().prepare (rate, block);
+
+        autodj::SessionSpec spec;
+        spec.shape = autodj::CurveShape::flat;
+        spec.durationSec = 6 * 60.0;
+        spec.bpmRange = autodj::BpmBand { 120, 132 };
+        spec.crossfadeSec = 8;
+        spec.seed = 3;
+
+        controller.generate (spec, { true, false, false }, false);
+        expect (controller.getLastError().isEmpty(), controller.getLastError());
+        expect (controller.hasSession());
+        expect (! controller.isRunning(), "generating does not play");
+        const auto& session = controller.getSession();
+        const auto count = (int) session.getPlan().entries.size();
+        expectGreaterOrEqual (count, 4);
+
+        controller.togglePin (1);
+        expect (session.getPlan().entries[1].pinned, "Fijar");
+        const auto pinnedId = session.getPlan().entries[1].track->id;
+
+        controller.remove (2);
+        expectEquals (session.getRemoved().size(), 1);
+        expectEquals (session.getPlan().entries[1].track->id, pinnedId, "a pinned track stays");
+
+        controller.restoreRemoved();
+        expect (session.getRemoved().isEmpty(), "Recuperar");
+
+        controller.swap (3);
+        expectEquals (session.getPlan().entries[1].track->id, pinnedId);
+
+        const auto firstId = session.getPlan().entries[0].track->id;
+        controller.setOverride (firstId, 131.0, MusicalKey::parse ("9A"));
+        const auto corrected = std::find_if (session.getPool().begin(), session.getPool().end(),
+                                             [&] (const autodj::TrackPtr& t) { return t->id == firstId; });
+        expect (corrected != session.getPool().end() && (*corrected)->bpm && juce::exactlyEqual ((*corrected)->bpm->bpm, 131.0),
+                "the BPM by hand reaches the pool");
+        const auto inLibrary = std::find_if (library.getTracks().begin(), library.getTracks().end(),
+                                             [&] (const TrackInfo& t) { return "local:" + t.file.getFullPathName() == firstId; });
+        expect (inLibrary != library.getTracks().end() && juce::exactlyEqual (inLibrary->bpm, 131.0), "and the library keeps it");
+
+        controller.playPause();
+        expect (controller.isPlaying(), "Play starts the loaded session");
+        for (int i = 0; i < 20; ++i)
+        {
+            controller.tick();
+            pump (20);
+        }
+        expectEquals (controller.keepIndex(), 0);
+        controller.togglePin (0); // has started: ignored
+        expect (! session.getPlan().entries[0].pinned);
+
+        controller.playPause();
+        expect (controller.getState().status == autodj::PlayerState::Status::paused, "Pause");
+        controller.stop();
+
+        // Play on the strip with no session: the form's last values.
+        controller.setFormValues (spec, { false, false, false });
+        controller.generate (spec, { false, false, false }, false);
+        expect (controller.getLastError().isNotEmpty(), "no sources, no tracks");
+
+        controller.stop();
+        dir.deleteRecursively();
     }
 };
 

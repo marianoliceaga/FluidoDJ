@@ -41,6 +41,12 @@ public:
         (not at all if the service is gone by then). */
     void search (StreamingProvider&, const juce::String& query, int page, ResultsCallback);
     void getTrending (StreamingProvider&, const juce::String& genre, ResultsCallback);
+    void searchStyle (StreamingProvider&, const StreamingProvider::StyleQuery&, ResultsCallback);
+
+    /** Downloads one track to `destination`, trying each of its stream URLs. Blocks: call it
+        from a background thread. False if none worked (or `cancel` became true). */
+    static bool downloadTo (StreamingProvider&, const StreamingTrack&, const juce::File& destination,
+                            const std::atomic<bool>* cancel = nullptr);
 
     /** Downloads the track and loads it on the deck. Replaces any download running
         for that deck. */

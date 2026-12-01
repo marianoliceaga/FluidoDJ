@@ -27,6 +27,22 @@ public:
     virtual StreamingResults search (const juce::String& query, int page) = 0;
     virtual StreamingResults getTrending (const juce::String& genre) = 0;
 
+    /** What AlbumWall asks a service for: tracks of one style (normalised name, empty for
+        any), within a tempo when the service can filter by it (0 = any). */
+    struct StyleQuery
+    {
+        juce::String style;
+        double bpmMin = 0.0, bpmMax = 0.0;
+        int page = 0;
+    };
+
+    /** Tracks for AlbumWall. By default a text search for the style (or the chart when
+        no style is asked for); services with genres and tempos override it. */
+    virtual StreamingResults searchStyle (const StyleQuery& q)
+    {
+        return q.style.isEmpty() ? getTrending ({}) : search (q.style, q.page);
+    }
+
     /** URLs that serve the full track, tried in order until one downloads. */
     virtual juce::StringArray getStreamUrls (const StreamingTrack&) = 0;
 

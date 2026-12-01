@@ -83,6 +83,7 @@ public:
         using Kind = SidebarRow::Kind;
 
         const auto isSelected = (item.kind == Kind::collection && panel.view == View::collection)
+                             || (item.kind == Kind::albumWall && panel.view == View::albumWall)
                              || (item.kind == Kind::trending && panel.view == View::streamTrending && panel.streamProvider == item.provider)
                              || (item.kind == Kind::search && panel.view == View::streamSearch && panel.streamProvider == item.provider)
                              || (item.kind == Kind::session && panel.view == View::session && item.session == panel.selectedSession);
@@ -100,6 +101,12 @@ public:
                 g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
                 g.drawText (TRANS ("Collection") + " (" + juce::String ((int) panel.library.getTracks().size()) + ")",
                             area, juce::Justification::centredLeft);
+                break;
+
+            case Kind::albumWall:
+                g.setColour (Palette::albumWall);
+                g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
+                g.drawText ("AlbumWall", area, juce::Justification::centredLeft);
                 break;
 
             case Kind::heading:
@@ -146,6 +153,7 @@ public:
         switch (item.kind)
         {
             case Kind::collection: panel.showCollection(); break;
+            case Kind::albumWall:  panel.showAlbumWall(); break;
             case Kind::trending:   panel.showStream (*item.provider, View::streamTrending); break;
             case Kind::search:     panel.showStream (*item.provider, View::streamSearch); break;
             case Kind::session:    panel.showSession (item.session); break;
@@ -589,6 +597,14 @@ void LibraryPanel::resized()
     sidebar.setBounds (area.removeFromLeft (sidebarWidth));
     area.removeFromLeft (10);
 
+    if (view == View::albumWall && albumWallPanel != nullptr)
+    {
+        for (auto* c : std::initializer_list<juce::Component*> { &collectionTable, &historyTable, &streamTable })
+            c->setBounds (area);
+        albumWallPanel->setBounds (area);
+        return;
+    }
+
     auto toolbar = area.removeFromTop (toolbarHeight);
     search.setBounds (toolbar.removeFromLeft (juce::jmin (300, toolbar.getWidth() / 3)));
     toolbar.removeFromLeft (8);
@@ -919,7 +935,9 @@ void LibraryPanel::rebuildSidebar()
 {
     using Kind = SidebarRow::Kind;
     sidebarRows.clear();
-    sidebarRows.push_back ({ Kind::collection });
+    sidebarRows.push_back ({ Kind::collection, {} });
+    if (albumWallPanel != nullptr)
+        sidebarRows.push_back ({ Kind::albumWall, {} });
 
     if (! streaming.getProviders().empty())
     {
@@ -950,12 +968,18 @@ void LibraryPanel::refreshSessions()
 /** Shows the components of the current view and lays them out. */
 void LibraryPanel::updateView()
 {
+    const auto wall = view == View::albumWall;
+    if (albumWallPanel != nullptr)
+        albumWallPanel->setVisible (wall);
+    for (auto* c : std::initializer_list<juce::Component*> { &search, &status })
+        c->setVisible (! wall);
+
     collectionTable.setVisible (view == View::collection);
     historyTable.setVisible (view == View::session);
     streamTable.setVisible (showingStream());
 
     search.setEnabled (view != View::session);
-    compatibleButton.setVisible (view != View::session);
+    compatibleButton.setVisible (view != View::session && ! wall);
     exportTextButton.setVisible (view == View::session);
     exportCsvButton.setVisible (view == View::session);
     genreBox.setVisible (view == View::streamTrending);
@@ -993,10 +1017,31 @@ void LibraryPanel::showSession (juce::int64 session)
     updateView();
 }
 
+void LibraryPanel::setAlbumWallPanel (juce::Component* panel)
+{
+    albumWallPanel = panel;
+    if (panel != nullptr)
+        addChildComponent (panel);
+    rebuildSidebar();
+    updateView();
+}
+
+void LibraryPanel::showAlbumWall()
+{
+    if (albumWallPanel == nullptr)
+        return;
+
+    savedSearch[view] = search.getText();
+    view = View::albumWall;
+    stopTimer();
+    updateView();
+}
+
 juce::TableListBox& LibraryPanel::currentTable()
 {
     switch (view)
     {
+        case View::albumWall:      break;
         case View::session:        return historyTable;
         case View::streamTrending:
         case View::streamSearch:   return streamTable;
@@ -1330,7 +1375,7 @@ void LibraryPanel::timerCallback()
 //== Keyboard ====================================================================
 void LibraryPanel::focusSearch()
 {
-    if (view == View::session)
+    if (view == View::session || view == View::albumWall)
         showCollection();
 
     search.grabKeyboardFocus();
@@ -1339,6 +1384,9 @@ void LibraryPanel::focusSearch()
 
 void LibraryPanel::moveSelection (int delta)
 {
+    if (view == View::albumWall)
+        return;
+
     auto& table = currentTable();
     const auto rows = table.getNumRows();
 
@@ -1352,6 +1400,9 @@ void LibraryPanel::moveSelection (int delta)
 
 void LibraryPanel::loadSelected (int deck)
 {
+    if (view == View::albumWall)
+        return;
+
     if (showingStream())
     {
         if (const auto* track = getSelectedStreamTrack())
@@ -1387,7 +1438,8 @@ void LibraryPanel::textEditorTextChanged (juce::TextEditor&)
         case View::collection:     refilter(); break;
         case View::streamTrending: refilterStream(); break;
         case View::streamSearch:   startTimer (searchDelayMs); break;
-        case View::session:        break;
+        case View::session:
+        case View::albumWall:      break;
     }
 }
 

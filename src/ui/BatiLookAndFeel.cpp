@@ -401,7 +401,15 @@ void BatiLookAndFeel::drawTableHeaderColumn (juce::Graphics& g, juce::TableHeade
 
     g.setColour (sorted ? Palette::text : Palette::textDim);
     g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
-    g.drawFittedText (columnName.toUpperCase(), area, juce::Justification::centredLeft, 1);
+    // toUpperCase leaves accented letters as they are on some systems ("TRANSICIóN").
+    auto upper = columnName.toUpperCase();
+    for (const auto* pair : { "\xc3\xa1\xc3\x81", "\xc3\xa9\xc3\x89", "\xc3\xad\xc3\x8d", "\xc3\xb3\xc3\x93",
+                              "\xc3\xba\xc3\x9a", "\xc3\xb1\xc3\x91", "\xc3\xbc\xc3\x9c" })
+    {
+        const juce::String both = juce::String::fromUTF8 (pair);
+        upper = upper.replace (both.substring (0, 1), both.substring (1, 2));
+    }
+    g.drawFittedText (upper, area, juce::Justification::centredLeft, 1);
 }
 
 void BatiLookAndFeel::drawPopupMenuBackground (juce::Graphics& g, int width, int height)

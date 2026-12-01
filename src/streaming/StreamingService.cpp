@@ -224,6 +224,11 @@ void StreamingService::getTrending (StreamingProvider& provider, const juce::Str
     run ([&provider, genre] { return provider.getTrending (genre); }, std::move (callback));
 }
 
+void StreamingService::searchStyle (StreamingProvider& provider, const StreamingProvider::StyleQuery& query, ResultsCallback callback)
+{
+    run ([&provider, query] { return provider.searchStyle (query); }, std::move (callback));
+}
+
 void StreamingService::run (std::function<StreamingResults()> request, ResultsCallback callback)
 {
     requests.addJob ([weak = juce::WeakReference<StreamingService> (this), request = std::move (request), callback = std::move (callback)]
@@ -354,6 +359,59 @@ void StreamingService::deleteUnusedFiles()
         if (! used)
             f.deleteFile();
     }
+}
+
+bool StreamingService::downloadTo (StreamingProvider& provider, const StreamingTrack& track, const juce::File& destination,
+                                   const std::atomic<bool>* cancel)
+{
+    const auto cancelled = [cancel] { return cancel != nullptr && cancel->load(); };
+
+    for (const auto& url : provider.getStreamUrls (track))
+    {
+        if (cancelled())
+            break;
+
+        int status = 0;
+        auto stream = juce::URL (url).createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
+                                                             .withConnectionTimeoutMs (connectTimeoutMs)
+                                                             .withNumRedirectsToFollow (5)
+                                                             .withExtraHeaders ("User-Agent: FluidoDJ")
+                                                             .withStatusCode (&status));
+        if (stream == nullptr || (status != 200 && status != 206))
+            continue;
+
+        destination.deleteFile();
+        juce::int64 received = 0;
+        const auto total = stream->getTotalLength();
+
+        {
+            std::unique_ptr<juce::FileOutputStream> out (destination.createOutputStream());
+            if (out == nullptr || ! out->openedOk())
+                return false;
+
+            juce::HeapBlock<char> buffer (64 * 1024);
+
+            while (! cancelled())
+            {
+                const auto n = stream->read (buffer, 64 * 1024);
+                if (n <= 0)
+                    break;
+
+                if (! out->write (buffer, (size_t) n))
+                    return false;
+
+                received += n;
+            }
+        }
+
+        if (! cancelled() && received > 0 && (total <= 0 || received >= total))
+            return true;
+
+        destination.deleteFile();
+    }
+
+    destination.deleteFile();
+    return false;
 }
 
 } // namespace bati

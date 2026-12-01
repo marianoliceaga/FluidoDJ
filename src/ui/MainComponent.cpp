@@ -82,8 +82,12 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
       deckB (e, 1, l, s, deckFocus, streaming),
       albumWall (e, lib),
       mixer (e, l, albumWall),
-      libraryPanel (lib, history, e, deckFocus, s, l, analysis, streaming)
+      libraryPanel (lib, history, e, deckFocus, s, l, analysis, streaming),
+      albumWallPanel (albumWall, s, l)
 {
+    albumWall.setServices (&streaming, &analysis);
+    libraryPanel.setAlbumWallPanel (&albumWallPanel);
+
     if (auto saved = settings.getKeyMap())
         keyMap.loadFromXml (*saved);
 

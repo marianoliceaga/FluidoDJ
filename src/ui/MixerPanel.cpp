@@ -90,12 +90,14 @@ MixerPanel::MixerPanel (AudioEngine& e, Localisation& l, AlbumWallController& a)
     setupAlbumWall();
 
     localisation.addChangeListener (this);
+    albumWall.addChangeListener (this);
     retranslate();
 }
 
 MixerPanel::~MixerPanel()
 {
     albumWall.onChange = nullptr;
+    albumWall.removeChangeListener (this);
     localisation.removeChangeListener (this);
 }
 
@@ -104,9 +106,12 @@ void MixerPanel::setupAlbumWall()
     albumWallChannel = std::make_unique<Channel> ([this] { return engine.takePeak (AudioEngine::meterAlbumWall); });
     setupChannel (*albumWallChannel, engine.getAlbumWallStrip(), Palette::albumWall);
 
-    albumWallStart.setColour (juce::TextButton::buttonOnColourId, Palette::albumWall.darker (0.3f));
-    albumWallStart.onClick = [this] { toggleAlbumWall(); };
-    addAndMakeVisible (albumWallStart);
+    albumWallPlay.setColour (juce::TextButton::buttonOnColourId, Palette::albumWall.darker (0.3f));
+    albumWallPlay.onClick = [this] { albumWall.playPause(); showAlbumWallState (albumWall.getState()); };
+    albumWallSkip.onClick = [this] { albumWall.skip(); };
+    albumWallDrop.onClick = [this] { showDropMenu(); };
+    for (auto* b : { &albumWallPlay, &albumWallSkip, &albumWallDrop })
+        addAndMakeVisible (b);
 
     albumWallNow.setFont (juce::FontOptions (12.0f));
     albumWallNow.setColour (juce::Label::textColourId, Palette::textDim);
@@ -133,24 +138,28 @@ void MixerPanel::setupAlbumWall()
     albumWall.onChange = [this] (const autodj::PlayerState& state) { showAlbumWallState (state); };
 }
 
-void MixerPanel::toggleAlbumWall()
+void MixerPanel::showDropMenu()
 {
-    if (albumWall.isRunning())
-        albumWall.stop();
-    else if (! albumWall.startFixedSession())
-    {
-        albumWallNotice = albumWall.getLastError();
-        albumWallNoticeAt = juce::Time::getMillisecondCounter();
-    }
-
-    showAlbumWallState (albumWall.getState());
+    const auto can = albumWall.getState().canDrop;
+    juce::PopupMenu menu;
+    menu.addItem (1, TRANS ("Drop into the next track"), can.next);
+    menu.addItem (2, TRANS ("Drop this track again"), can.here);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (albumWallDrop),
+                        [safe = juce::Component::SafePointer<MixerPanel> (this)] (int result)
+                        {
+                            if (safe != nullptr && result > 0)
+                                safe->albumWall.drop (result == 1 ? autodj::DropMode::next : autodj::DropMode::here);
+                        });
 }
 
 void MixerPanel::showAlbumWallState (const autodj::PlayerState& state)
 {
-    const auto running = albumWall.isRunning();
-    albumWallStart.setButtonText (running ? TRANS ("Stop AlbumWall") : TRANS ("Start AlbumWall"));
-    albumWallStart.setToggleState (running, juce::dontSendNotification);
+    const auto playing = albumWall.isPlaying();
+    albumWallPlay.setButtonText (playing ? TRANS ("Pause") : TRANS ("Play"));
+    albumWallPlay.setToggleState (playing, juce::dontSendNotification);
+    albumWallPlay.setEnabled (! albumWall.isSearching());
+    albumWallSkip.setEnabled (albumWall.isRunning());
+    albumWallDrop.setEnabled (state.canDrop.next || state.canDrop.here);
 
     if (state.notice.isNotEmpty())
     {
@@ -162,6 +171,10 @@ void MixerPanel::showAlbumWallState (const autodj::PlayerState& state)
     if (albumWallNotice.isNotEmpty() && juce::Time::getMillisecondCounter() - albumWallNoticeAt < 6000)
     {
         text = albumWallNotice;
+    }
+    else if (albumWall.isSearching())
+    {
+        text = TRANS ("Looking for tracks...");
     }
     else if (const auto* track = albumWall.getCurrentTrack())
     {
@@ -223,8 +236,21 @@ void MixerPanel::setupChannel (Channel& channel, ChannelStrip::Params& params, j
     addAndMakeVisible (channel.meter);
 }
 
-void MixerPanel::changeListenerCallback (juce::ChangeBroadcaster*)
+void MixerPanel::changeListenerCallback (juce::ChangeBroadcaster* source)
 {
+    if (source == &albumWall)
+    {
+        if (const auto error = albumWall.getLastError(); error.isNotEmpty() && error != albumWallShownError)
+        {
+            albumWallNotice = error;
+            albumWallNoticeAt = juce::Time::getMillisecondCounter();
+        }
+
+        albumWallShownError = albumWall.getLastError();
+        showAlbumWallState (albumWall.getState());
+        return;
+    }
+
     retranslate();
 }
 
@@ -253,6 +279,11 @@ void MixerPanel::retranslate()
     phonesVolume.label.setText (TRANS ("Phones"), juce::dontSendNotification);
     crossfader.setTooltip (TRANS ("Crossfader") + " (Z / X, V)");
 
+    albumWallSkip.setButtonText (TRANS ("Skip"));
+    albumWallDrop.setButtonText (TRANS ("Drop"));
+    albumWallPlay.setTooltip (TRANS ("Plays AlbumWall's session; with none yet, makes one from the AlbumWall tab's values"));
+    albumWallSkip.setTooltip (TRANS ("Mixes into the next track now"));
+    albumWallDrop.setTooltip (TRANS ("A drop on the next beat: build-up, a beat of silence, then the next track or this one again"));
     albumWallNormalize.setButtonText (TRANS ("Normalize"));
     albumWallNormalize.setTooltip (TRANS ("Levels every track to the same loudness and keeps the peaks under -3 dB"));
     albumWallAssign.setTooltip (TRANS ("Crossfader side of the AlbumWall channel (none: straight to the master)"));
@@ -338,7 +369,15 @@ void MixerPanel::layoutChannel (Channel& channel, juce::Rectangle<int> area, boo
 void MixerPanel::layoutAlbumWall (juce::Rectangle<int> area, juce::Rectangle<int> bottom)
 {
     area.removeFromTop (4);
-    albumWallStart.setBounds (area.removeFromTop (26).reduced (2, 0));
+    {
+        auto buttons = area.removeFromTop (26).reduced (2, 0);
+        const auto w = (buttons.getWidth() - 8) / 3;
+        albumWallPlay.setBounds (buttons.removeFromLeft (w));
+        buttons.removeFromLeft (4);
+        albumWallSkip.setBounds (buttons.removeFromLeft (w));
+        buttons.removeFromLeft (4);
+        albumWallDrop.setBounds (buttons);
+    }
     albumWallNow.setBounds (area.removeFromTop (18));
     area.removeFromTop (2);
     layoutChannel (*albumWallChannel, area, true);

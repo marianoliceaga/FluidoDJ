@@ -27,6 +27,10 @@ public:
     void setOutputPairs (int masterPair, int cuePair);
 
     /** Main window position and size (juce::ResizableWindow state string). */
+    /** AlbumWall's form, as JSON (empty: the defaults). */
+    juce::String getAlbumWallForm() const;
+    void setAlbumWallForm (const juce::String& json);
+
     juce::String getWindowState() const;
     void setWindowState (const juce::String& state);
 
