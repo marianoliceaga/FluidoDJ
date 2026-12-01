@@ -19,6 +19,7 @@ atiende. Las decisiones heredadas de BatidoMix siguen en [BATIDOMIX-PLAN.md](BAT
 | Fuentes | Carpeta de música, biblioteca, Audius, Internet Archive y, más adelante, Beatport (cuando haya acuerdo de partner) |
 | Tomar el control | Botón "Take Over": la pista que suena en AlbumWall pasa a una bandeja libre, en la misma posición, sin que se note; AlbumWall se pausa |
 | Volver a AlbumWall | Botón "Back to AlbumWall": AlbumWall elige una pista que encaje con lo que suena (BPM, tonalidad, género), la cuadra y hace la transición sola |
+| Take Over y Volver (01/12/2026) | Bandeja: la que no suena; si las dos están libres, la que tiene el foco; con las dos sonando o en una transición, el botón se desactiva. La bandeja recibe EQ, filtro, volumen y nivel de la tira, y el crossfader se mueve si la tapaba. Al volver: la bandeja que suena (con dos, la master de sync o la que más se oye); su pista entra a AlbumWall en el mismo punto y AlbumWall mezcla al final de esa pista (Saltar: ya). La pista que sigue sale de las fuentes de la sesión, sin repetir lo que sonó, ni lo pasado a mano. El reloj de la curva sigue corriendo y lo que queda se replanifica hacia la curva. Sin BPM: fundido. Play en la tira mientras mezclás a mano = Volver |
 | Género | Primero la etiqueta, después el género de la fuente, después una búsqueda en internet y, sin conexión, un modelo propio dentro de la app. Tiene que funcionar sin internet |
 | Modelo de género | Entrenado con temas Creative Commons (CC BY, BY-SA, CC0) |
 | Lista de géneros | Las familias de estilos de AlbumWall |
@@ -35,8 +36,6 @@ atiende. Las decisiones heredadas de BatidoMix siguen en [BATIDOMIX-PLAN.md](BAT
 | Género con poca confianza | No se escribe en el archivo; se muestra con "?" en la biblioteca |
 | AlbumWall y el crossfader | El canal de AlbumWall no pasa por el crossfader (opción para asignarlo a A o B) |
 | Normalizar | Solo en el canal de AlbumWall |
-| Bandeja de "Take Over" | La que no suena; si las dos están libres, la que tiene el foco; con las dos sonando, el botón se desactiva |
-| Plan después de volver | Se replanifica lo que queda desde la pista nueva hacia la curva original |
 | Identidad en la Store | Hay que reservar el nombre FluidoDJ en Partner Center |
 | Política de privacidad | Hay que publicarla en una página propia de FluidoDJ |
 
@@ -51,6 +50,6 @@ Cada etapa termina en un pull request.
 5. **El cerebro de AlbumWall.** Planificador, curva, elección de transiciones y replanificación en C++, con los tests de TypeScript portados. Ver [AUTODJ.md](AUTODJ.md).
 6. **El canal de AlbumWall.** Tercera fuente del mixer, sus reproductores internos, las cuatro transiciones, cuadrar golpes, Drop y Normalizar. Ver [AUTODJ.md](AUTODJ.md).
 7. **El panel de AlbumWall.** Pestaña "AlbumWall" en la biblioteca: formulario con tramos, gráfica, lista del plan, Fijar, Otra, Quitar, Recuperar y correcciones de BPM/tono. Fuentes: biblioteca (las pistas sin BPM se analizan y se suman solas), Audius e Internet Archive por estilo. La tira queda con Play/Pausa, Saltar, Drop y Normalizar; Play sin sesión usa los últimos valores del formulario. Ver [AUTODJ.md](AUTODJ.md).
-8. **Take Over y Back to AlbumWall.**
+8. **Take Over y Back to AlbumWall.** Botones "Tomar el control" y "Volver a AlbumWall" en la tira, con teclado y MIDI. Ver [AUTODJ.md](AUTODJ.md).
 9. **Beatport**, cuando haya acuerdo de partner.
 10. **Release** con la identidad propia de FluidoDJ en la Store.

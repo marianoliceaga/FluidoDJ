@@ -298,6 +298,12 @@ std::vector<TimelineItem> playbackTimeline (const MixPlan& plan)
     {
         const auto& entry = plan.entries[i];
         const auto length = entry.cueOutSec - entry.cueInSec;
+        if (entry.resumed)
+        {
+            start = entry.startSec;
+            fadeIn = 0.0;
+        }
+
         const auto hasNext = i + 1 < plan.entries.size();
         auto fadeOut = std::min (plan.crossfadeSec, length / 2.0);
         if (hasNext)

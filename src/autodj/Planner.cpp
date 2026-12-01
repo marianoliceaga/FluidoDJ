@@ -182,6 +182,10 @@ namespace
         juce::StringArray styles;  // normalised
     };
 
+    /** Largest tempo step between tracks on the way back to the curve after mixing by hand,
+        as a DJ would ride the pitch fader (the tolerance, when wider). */
+    constexpr double approachStepPct = 6.0;
+
     struct Node
     {
         std::shared_ptr<const Node> parent;
@@ -470,10 +474,12 @@ namespace
 
             std::set<juce::String> used, recentArtists;
             const PlanEntry* prev = nullptr;
+            bool afterResume = false;
             int depth = 0;
             for (auto n = node.get(); n != nullptr && n->entry.has_value(); n = n->parent.get())
             {
                 used.insert (n->entry->track->id);
+                afterResume = afterResume || n->entry->resumed;
                 if (prev == nullptr)
                     prev = &*n->entry;
                 if (depth++ < level.artistGap)
@@ -487,8 +493,20 @@ namespace
                 PlanEntry entry;
             };
 
-            const auto [windowLo, windowHi] = bandHull (t + minHalfSec, std::min (total, t + maxHalfSec));
+            auto [windowLo, windowHi] = bandHull (t + minHalfSec, std::min (total, t + maxHalfSec));
             std::vector<Candidate> scored;
+
+            // Back from mixing by hand (a resumed entry, "Back to AlbumWall"), the track
+            // before may be off the curve: the plan walks back to it in steps a DJ would take,
+            // or lands on it straight away when no track is on the way.
+            const auto approachStep = std::max (tol, approachStepPct);
+            const auto approaching = afterResume && prev != nullptr && prev->effectiveBpm > 0.0
+                                  && bandDeviationPct (prev->effectiveBpm, curve.at (std::min (t, total - 1e-6))) > tol;
+            if (approaching)
+            {
+                windowLo = std::min (windowLo, prev->effectiveBpm * (1.0 - approachStep / 100.0));
+                windowHi = std::max (windowHi, prev->effectiveBpm * (1.0 + approachStep / 100.0));
+            }
 
             for (auto i = lowerBound (windowLo); i < options.size(); ++i)
             {
@@ -513,16 +531,34 @@ namespace
                     continue;
 
                 const auto bandDev = bandDeviationPct (o.effectiveBpm, target);
-                if (bandDev > tol)
+                const auto prevBandDev = approaching ? bandDeviationPct (prev->effectiveBpm, target) : 0.0;
+                const auto stepPct = prev != nullptr && prev->effectiveBpm > 0.0
+                                   ? std::abs (o.effectiveBpm - prev->effectiveBpm) / prev->effectiveBpm * 100.0 : 0.0;
+                // On the way back to the curve: off it, but closer than the track before and
+                // on the same side, one DJ's step away.
+                const auto onTheWay = approaching && bandDev > tol && bandDev < prevBandDev && stepPct <= approachStep
+                                   && (o.effectiveBpm - prev->effectiveBpm) * (target.ideal - prev->effectiveBpm) > 0.0;
+                if (bandDev > tol && ! onTheWay)
                     continue;
 
                 const auto idealDev = idealDeviationPct (o.effectiveBpm, target);
-                auto cost = w.bpm * std::pow (bandDev / tol, 2.0)
+                auto cost = (onTheWay ? w.bpm * bandDev / tol : w.bpm * std::pow (bandDev / tol, 2.0))
                           + w.ideal * std::pow (idealDev / tol, 2.0)
                           + w.style * style
                           + w.confidence * (1.0 - o.track->bpm->confidence);
 
-                if (prev != nullptr)
+                if (prev != nullptr && approaching)
+                {
+                    // Landing on the curve in one go is allowed (with no track on the way there is
+                    // no other choice), but a jump bigger than a DJ's step costs four times more.
+                    if (! onTheWay)
+                        cost += w.jump * std::pow (stepPct / tol, 2.0) * (stepPct > approachStep ? 4.0 : 1.0);
+
+                    const auto& prevBpmInfo = prev->track->bpm;
+                    if (prevBpmInfo.has_value() && prevBpmInfo->key.isValid() && o.track->bpm->key.isValid())
+                        cost += w.key * keyTransitionCost (prevBpmInfo->key, o.track->bpm->key);
+                }
+                else if (prev != nullptr && prev->effectiveBpm > 0.0)
                 {
                     const auto prevBpm = prev->effectiveBpm;
                     const auto rawJumpPct = std::abs (o.effectiveBpm - prevBpm) / prevBpm * 100.0;

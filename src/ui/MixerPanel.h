@@ -14,7 +14,8 @@ namespace bati
     cue mix, headphone volume and crossfader. A third strip on the right is AlbumWall's
     channel, with its start button, Normalizar and its crossfader side. */
 class MixerPanel : public juce::Component,
-                   private juce::ChangeListener
+                   private juce::ChangeListener,
+                   private juce::Timer
 {
 public:
     MixerPanel (AudioEngine&, Localisation&, AlbumWallController&);
@@ -28,6 +29,9 @@ public:
 
     /** The least height in which the mixer is still usable. */
     static int getMinimumHeight();
+
+    /** Height of AlbumWall's Take Over / Back to AlbumWall row. */
+    static constexpr int handoverRowHeight = 24;
 
     /** Width of AlbumWall's strip, on top of the classic mixer. */
     static constexpr int albumWallWidth = 170;
@@ -58,6 +62,9 @@ private:
     };
 
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    /** Take Over and Back to AlbumWall also depend on the decks: checked a few times a second. */
+    void timerCallback() override;
+    void updateHandoverButtons();
     void retranslate();
     void setupChannel (Channel&, ChannelStrip::Params&, juce::Colour accent);
     void layoutChannel (Channel&, juce::Rectangle<int> area, bool faderOnRight);
@@ -79,6 +86,7 @@ private:
     std::unique_ptr<Channel> albumWallChannel;
     juce::Label albumWallNow;
     juce::TextButton albumWallPlay, albumWallSkip, albumWallDrop, albumWallNormalize;
+    juce::TextButton albumWallTakeOver, albumWallBack;
     juce::ComboBox albumWallAssign;
     juce::String albumWallNotice, albumWallShownError;
     juce::uint32 albumWallNoticeAt = 0;

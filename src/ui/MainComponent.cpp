@@ -96,6 +96,9 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     keyboard.onLibraryLoad       = [this] (int deck) { libraryPanel.loadSelected (deck); };
     keyboard.onLibrarySearch     = [this] { libraryPanel.focusSearch(); };
     keyboard.onToggleLibraryMode = [this] { toggleLibraryMode(); };
+    keyboard.onAlbumWallTakeOver = [this] { albumWall.takeOver(); };
+    keyboard.onAlbumWallBack     = [this] { albumWall.backToAlbumWall(); };
+    albumWall.focusedDeck        = [this] { return deckFocus.get(); };
     libraryPanel.onReturnFocus   = [this] { grabKeyboardFocus(); };
 
     logo = juce::ImageCache::getFromMemory (BinaryData::FluidoDJ64_png, BinaryData::FluidoDJ64_pngSize);

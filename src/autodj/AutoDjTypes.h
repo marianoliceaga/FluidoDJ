@@ -153,6 +153,9 @@ struct PlanEntry
     double deviationPct = 0.0;
     int segmentIndex = 0;
     bool pinned = false;
+    /** Played from a deck after the DJ mixed by hand ("Back to AlbumWall"): it starts at
+        startSec, whatever the entries before it last, and nothing fades into it. */
+    bool resumed = false;
 
     const CandidateTrack& getTrack() const { return *track; }
 
@@ -162,7 +165,7 @@ struct PlanEntry
         const auto eq = [] (double a, double b) { return juce::exactlyEqual (a, b); };
         return sameTrack && eq (startSec, other.startSec) && eq (cueInSec, other.cueInSec) && eq (cueOutSec, other.cueOutSec)
             && eq (effectiveBpm, other.effectiveBpm) && eq (tempoFactor, other.tempoFactor) && eq (targetBpm, other.targetBpm)
-            && eq (deviationPct, other.deviationPct) && segmentIndex == other.segmentIndex && pinned == other.pinned;
+            && eq (deviationPct, other.deviationPct) && segmentIndex == other.segmentIndex && pinned == other.pinned && resumed == other.resumed;
     }
 };
 

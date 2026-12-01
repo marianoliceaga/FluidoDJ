@@ -1,5 +1,7 @@
 #include "autodj/AutoDjSession.h"
 
+#include <algorithm>
+
 namespace bati::autodj
 {
 
@@ -7,6 +9,7 @@ LiveChanges AutoDjSession::excludingRemoved() const
 {
     LiveChanges changes;
     changes.excludeIds = removed;
+    changes.excludeIds.addArray (played);
     return changes;
 }
 
@@ -18,6 +21,7 @@ void AutoDjSession::start (const SessionSpec& newSpec, const TrackPool& tracks)
     rawPool = tracks;
     pool = std::move (newPool);
     removed.clear();
+    played.clear();
     started = true;
 }
 
@@ -73,7 +77,7 @@ void AutoDjSession::restoreRemoved (int keep)
         return;
 
     removed.clear();
-    plan = replanAfter (spec, pool, plan, keep);
+    plan = replanAfter (spec, pool, plan, keep, excludingRemoved());
 }
 
 void AutoDjSession::refreshPool (int keep)
@@ -159,6 +163,76 @@ bool AutoDjSession::extendIfNeeded (double positionSec)
 
     plan = extendPlan (spec, pool, plan, extendBySec, excludingRemoved());
     return true;
+}
+
+int AutoDjSession::resume (const TrackPtr& track, double atSec, double clockSec, const Heard& heard, int keep,
+                          const juce::StringArray& playedByHand)
+{
+    if (! started || track == nullptr)
+        return -1;
+
+    for (const auto& id : playedByHand)
+        played.addIfNotAlreadyThere (id);
+    played.addIfNotAlreadyThere (track->id);
+
+    auto next = plan;
+    const auto split = (size_t) std::clamp (keep + 1, 0, (int) plan.entries.size());
+    next.entries.resize (split);
+
+    auto startSec = clockSec - atSec;
+    if (! next.entries.empty())
+        startSec = std::max (startSec, next.entries.back().startSec);
+
+    const auto length = std::max (1.0, track->durationSec);
+    const auto horizon = std::max (plan.durationSec, startSec + length + extendBySec);
+    const auto curve = sessionCurve (spec, pool, spec.infinite ? std::optional<double> (horizon) : std::nullopt);
+    const auto clamped = [&curve] (double t) { return std::clamp (t, 0.0, std::max (0.0, curve.durationSec - 1e-6)); };
+
+    PlanEntry entry;
+    entry.track = track;
+    entry.startSec = startSec;
+    entry.cueOutSec = length;
+    entry.effectiveBpm = heard.bpm > 0.0 ? heard.bpm : track->bpm ? track->bpm->bpm : 0.0;
+    const auto now = curve.at (clamped (clockSec));
+    entry.targetBpm = round2 (now.ideal);
+    entry.deviationPct = entry.effectiveBpm > 0.0 ? round2 (idealDeviationPct (entry.effectiveBpm, now)) : 0.0;
+    entry.segmentIndex = curve.segmentAt (clamped (clockSec));
+    entry.resumed = true;
+    next.entries.push_back (entry);
+
+    // The follower: what suits the track heard, chosen here rather than by the curve alone.
+    std::set<juce::String> exclude (removed.begin(), removed.end());
+    exclude.insert (played.begin(), played.end());
+    for (const auto& e : next.entries)
+        exclude.insert (e.track->id);
+
+    const auto slotEnd = entrySlotEnd (entry, spec.crossfadeSec);
+    const auto then = curve.at (clamped (slotEnd));
+    const auto follower = chooseFollower (pool, heard, then, exclude, spec.allowHalfDouble);
+
+    if (follower != nullptr)
+    {
+        PlanEntry f;
+        f.track = follower;
+        f.startSec = slotEnd;
+        f.cueOutSec = follower->durationSec;
+        f.tempoFactor = closestTempoFactor (follower->bpm->bpm, heard.bpm > 0.0 ? heard.bpm : then.ideal, spec.allowHalfDouble);
+        f.effectiveBpm = follower->bpm->bpm * f.tempoFactor;
+        f.pinned = true;
+        next.entries.push_back (f);
+    }
+
+    auto changes = excludingRemoved();
+    if (spec.infinite)
+        changes.horizonSec = horizon;
+
+    plan = replanAfter (spec, pool, next, (int) split, changes);
+
+    // The follower stays in place as an anchor, but is not a pin the user made.
+    if (follower != nullptr && plan.entries.size() > split + 1 && plan.entries[split + 1].track->id == follower->id)
+        plan.entries[split + 1].pinned = false;
+
+    return (int) split;
 }
 
 TargetCurve AutoDjSession::getCurve() const

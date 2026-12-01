@@ -808,11 +808,26 @@ void AlbumWallController::searchFinished()
             engine.getAlbumWall().setNormalize (normalize);
             player->load (session.getPlan());
 
-            if (current.play)
+            // A new session while mixing by hand: its clock starts now.
+            if (manual)
+                manual = Manual { 0.0, juce::Time::getMillisecondCounterHiRes(), -1 };
+
+            if (pendingBack)
             {
+                pendingBack = false;
+                if (const auto d = backSource(); d >= 0)
+                    resumeFrom (d);
+            }
+            else if (current.play)
+            {
+                manual.reset();
                 player->play();
                 startTimer (100);
             }
+        }
+        else
+        {
+            pendingBack = false;
         }
     }
     else
@@ -987,6 +1002,25 @@ void AlbumWallController::tidyDownloads()
 //== Transport ===================================================================
 void AlbumWallController::playPause()
 {
+    if (handing)
+        return;
+
+    if (manual)
+    {
+        // Play while mixing by hand is Back to AlbumWall; with no deck playing, AlbumWall
+        // simply goes on with its plan after the track it handed over.
+        if (! backToAlbumWall())
+        {
+            const auto next = manual->keep + 1;
+            manual.reset();
+            if (next < (int) session.getPlan().entries.size())
+                playFrom (next);
+            else
+                sendChangeMessage();
+        }
+        return;
+    }
+
     const auto status = player->snapshot().status;
 
     if (status == PlayerState::Status::playing)
@@ -1038,6 +1072,8 @@ bool AlbumWallController::drop (DropMode mode)
 void AlbumWallController::stop()
 {
     stopTimer();
+    manual.reset();
+    pendingBack = false;
     player->stop();
 }
 
@@ -1062,6 +1098,9 @@ void AlbumWallController::setNormalize (bool on)
 //== Plan edits ==================================================================
 int AlbumWallController::keepIndex() const
 {
+    if (manual)
+        return manual->keep;
+
     return isRunning() ? player->snapshot().index : -1;
 }
 
@@ -1126,6 +1165,349 @@ void AlbumWallController::setOverride (const juce::String& trackId, double bpm, 
     planChanged();
 }
 
+//== Take Over / Back to AlbumWall ===============================================
+namespace
+{
+    /** The smallest tempo fader range that holds `tempo`. */
+    double rangeFor (double tempo)
+    {
+        for (const auto r : Deck::tempoRanges)
+            if (std::abs (tempo) <= r)
+                return r;
+        return Deck::tempoRanges[std::size (Deck::tempoRanges) - 1];
+    }
+
+    double toDb (double gain) { return 20.0 * std::log10 (std::max (gain, 1e-6)); }
+
+    /** EQ, kills and filter of one mixer channel onto another. */
+    void copySound (const ChannelStrip::Params& from, ChannelStrip::Params& to)
+    {
+        to.highDb = from.highDb.load();
+        to.midDb = from.midDb.load();
+        to.lowDb = from.lowDb.load();
+        to.killHigh = from.killHigh.load();
+        to.killMid = from.killMid.load();
+        to.killLow = from.killLow.load();
+        to.filter = from.filter.load();
+    }
+}
+
+int AlbumWallController::playingVoice() const
+{
+    auto& channel = engine.getAlbumWall();
+    int found = -1;
+
+    for (int v = 0; v < AlbumWallChannel::numVoices; ++v)
+    {
+        auto& deck = channel.getDeck (v);
+        if (deck.hasTrack() && deck.isPlaying())
+        {
+            if (found >= 0)
+                return -1; // both: a transition
+            found = v;
+        }
+    }
+
+    return found;
+}
+
+int AlbumWallController::takeOverTarget() const
+{
+    if (handing || manual || ! isPlaying())
+        return -1;
+
+    const auto& state = player->snapshot();
+    if (state.transition || state.drop || playingVoice() < 0)
+        return -1;
+
+    return takeOverDeck (engine.getDeck (0).isPlaying(), engine.getDeck (1).isPlaying(),
+                         focusedDeck != nullptr ? focusedDeck() : 0);
+}
+
+bool AlbumWallController::takeOver()
+{
+    const auto target = takeOverTarget();
+    const auto voice = playingVoice();
+    if (target < 0 || voice < 0)
+        return false;
+
+    auto& channel = engine.getAlbumWall();
+    auto& from = channel.getDeck (voice);
+    auto track = from.getTrack();
+    if (track == nullptr)
+        return false;
+
+    // What the deck shows: the session's details and the beat grid AlbumWall measured.
+    const auto& state = player->snapshot();
+    const auto& entries = session.getPlan().entries;
+    if (juce::isPositiveAndBelow (state.index, (int) entries.size()))
+    {
+        const auto& candidate = *entries[(size_t) state.index].track;
+        auto& info = track->info;
+        if (info.title.isEmpty())  info.title = candidate.title;
+        if (info.artist.isEmpty()) info.artist = candidate.artists.joinIntoString (", ");
+        if (candidate.bpm)
+        {
+            if (info.bpm <= 0.0)          info.bpm = candidate.bpm->bpm;
+            if (! info.key.isValid())     info.key = candidate.bpm->key;
+        }
+
+        const auto items = mixItems (session.getPlan());
+        if (juce::isPositiveAndBelow (state.index, (int) items.size()))
+            for (const auto out : { false, true })
+                if (const auto grid = beats.grid (items[(size_t) state.index], out); grid && grid->bpm > 0.0)
+                {
+                    info.bpm = grid->bpm;
+                    info.firstBeat = grid->beatSec;
+                    break;
+                }
+    }
+
+    const auto tempo = from.getTempo();
+    auto& deck = engine.getDeck (target);
+    deck.setTrack (track);
+    deck.setSync (false);
+    deck.setKeyLock (true);
+    deck.setKeyShift (0);
+    if (deck.getTempoRange() < std::abs (tempo))
+        deck.setTempoRange (rangeFor (tempo));
+    deck.setTempo (tempo);
+    engine.getFx (target).on = false;
+
+    // The deck's channel sounds like AlbumWall's: same EQ, filter and fader, and the gain
+    // makes up for the levelling, Normalizar and the crossfader.
+    auto& master = engine.getMaster();
+    const auto& strip = engine.getAlbumWallStrip();
+    auto& channelStrip = engine.getChannel (target);
+    const auto [xfA, xfB] = AudioEngine::crossfaderGains (master.crossfader);
+    const auto assign = engine.getAlbumWallAssign();
+    const auto side = assign == AudioEngine::Assign::a ? xfA : assign == AudioEngine::Assign::b ? xfB : 1.0f;
+
+    auto have = target == 0 ? xfA : xfB;
+    if (have < 0.5f)
+    {
+        // The crossfader hides this deck: to its side, or the middle if the other one plays.
+        master.crossfader = engine.getDeck (1 - target).isPlaying() ? 0.0f : (target == 0 ? -1.0f : 1.0f);
+        const auto [a, b] = AudioEngine::crossfaderGains (master.crossfader);
+        have = target == 0 ? a : b;
+    }
+
+    copySound (strip, channelStrip);
+    channelStrip.volume = strip.volume.load();
+    normalizeDb = channel.getDynamicsGainDb();
+    const auto gainDb = strip.gainDb.load() + toDb (channel.getLevel (voice)) + normalizeDb
+                      + toDb (side / std::max (have, 1e-3f));
+    channelStrip.gainDb = (float) juce::jlimit ((double) ChannelStrip::gainMinDb, (double) ChannelStrip::gainMaxDb, gainDb);
+
+    if (engine.onTrackLoaded != nullptr)
+        engine.onTrackLoaded (target);
+
+    manual = Manual { state.sessionSec, juce::Time::getMillisecondCounterHiRes(), state.index };
+    heardByHand.clear();
+    playedByHand.clear();
+
+    engine.setDeckHandoverGain (target, 0.0f);
+    engine.startHandover (AudioEngine::Handover::toDeck, target, voice);
+    handing = Handing { AudioEngine::Handover::toDeck, target, voice };
+
+    startTimer (100);
+    sendChangeMessage();
+    return true;
+}
+
+int AlbumWallController::backSource() const
+{
+    if (handing || isSearching() || isPlaying())
+        return -1;
+
+    const auto [xfA, xfB] = AudioEngine::crossfaderGains (engine.getMaster().crossfader);
+    auto& e = const_cast<AudioEngine&> (engine);
+    const auto heard = [&] (int d, float xf)
+    {
+        return e.getDeck (d).hasTrack() ? ChannelStrip::faderToGain (e.getChannel (d).volume) * xf : 0.0f;
+    };
+
+    return backSourceDeck (e.getDeck (0).isPlaying() && e.getDeck (0).hasTrack(),
+                           e.getDeck (1).isPlaying() && e.getDeck (1).hasTrack(),
+                           e.getMasterDeck(), heard (0, xfA), heard (1, xfB));
+}
+
+bool AlbumWallController::backToAlbumWall()
+{
+    const auto source = backSource();
+    if (source < 0)
+        return false;
+
+    const auto ended = player->snapshot().status == PlayerState::Status::ended;
+    if (! hasSession() || (ended && ! manual))
+    {
+        // No session to go back to: one from the form's values, then back.
+        pendingBack = true;
+        generate (formSpec, formSources, false);
+        return true;
+    }
+
+    return resumeFrom (source);
+}
+
+bool AlbumWallController::resumeFrom (int deckIndex)
+{
+    auto& deck = engine.getDeck (deckIndex);
+    const auto track = deck.getTrack();
+    if (track == nullptr)
+        return false;
+
+    // The deck's track as one of AlbumWall's.
+    const auto& info = track->info;
+    const auto path = track->file.getFullPathName();
+    auto candidate = std::make_shared<CandidateTrack>();
+    candidate->id = "local:" + path;
+    candidate->provider = info.isStreamed() ? info.source : juce::String ("library");
+    candidate->location = path;
+    candidate->title = info.getTitleOrFileName();
+    if (info.artist.isNotEmpty())
+        candidate->artists.add (info.artist);
+    candidate->durationSec = track->getLengthSeconds();
+    candidate->styles = stylesOfGenre (info.genre);
+
+    const auto tempo = deck.getTempo();
+    if (deck.getBpm() > 0.0)
+    {
+        BpmInfo bpm;
+        bpm.bpm = deck.getBpm();
+        bpm.key = info.key;
+        bpm.source = "deck";
+        bpm.confidence = 0.85;
+        candidate->bpm = bpm;
+    }
+
+    Heard heard;
+    heard.bpm = deck.getBpm() > 0.0 ? deck.getBpm() * (1.0 + tempo) : 0.0;
+    heard.key = deck.getEffectiveKey();
+    heard.styles = candidate->styles;
+
+    // The session's clock kept running while the DJ mixed by hand.
+    const auto position = deck.getPositionSeconds();
+    const auto& state = player->snapshot();
+    double clock = position;
+    int keep = -1;
+
+    if (manual)
+    {
+        countPlaysByHand (0.0);
+        clock = manual->sessionSec + (juce::Time::getMillisecondCounterHiRes() - manual->sinceMs) / 1000.0;
+        keep = manual->keep;
+    }
+    else if (state.status == PlayerState::Status::paused)
+    {
+        clock = state.sessionSec;
+        keep = state.index;
+    }
+
+    const auto index = session.resume (candidate, position, clock, heard, keep, playedByHand);
+    if (index < 0)
+        return false;
+
+    cache.add (candidate->location, track);
+
+    // The deck's level on AlbumWall's channel: its gain, fader and crossfader against
+    // AlbumWall's own, so that the handover cannot be heard. Its EQ and filter come along.
+    auto& channel = engine.getAlbumWall();
+    auto& strip = engine.getAlbumWallStrip();
+    const auto& deckStrip = engine.getChannel (deckIndex);
+    const auto [xfA, xfB] = AudioEngine::crossfaderGains (engine.getMaster().crossfader);
+    const auto assign = engine.getAlbumWallAssign();
+    const auto side = assign == AudioEngine::Assign::a ? xfA : assign == AudioEngine::Assign::b ? xfB : 1.0f;
+
+    if (strip.volume.load() < 0.1f)
+        strip.volume = deckStrip.volume.load();
+
+    copySound (deckStrip, strip);
+    const auto deckGain = ChannelStrip::faderToGain (deckStrip.volume) * (deckIndex == 0 ? xfA : xfB)
+                        * std::pow (10.0, deckStrip.gainDb.load() / 20.0);
+    const auto ownGain = ChannelStrip::faderToGain (strip.volume) * side * std::pow (10.0, strip.gainDb.load() / 20.0);
+    // Normalizar will turn it down about as much as it did before the Take Over.
+    const auto makeUp = normalize ? std::pow (10.0, -normalizeDb / 20.0) : 1.0;
+    const auto level = juce::jlimit (0.05, 4.0, deckGain / std::max (ownGain, 1e-3) * makeUp);
+
+    for (int v = 0; v < AlbumWallChannel::numVoices; ++v)
+        channel.setHandoverGain (v, 0.0);
+
+    manual.reset();
+    pendingBack = false;
+    player->setNormalize (normalize);
+    channel.setNormalize (normalize);
+    player->load (session.getPlan());
+    player->resumeAt (index, position, 1.0 + tempo, level);
+
+    int voice = -1;
+    for (int v = 0; v < AlbumWallChannel::numVoices; ++v)
+        if (channel.getDeck (v).getTrack() == track)
+            voice = v;
+
+    if (voice >= 0)
+    {
+        engine.startHandover (AudioEngine::Handover::toAlbumWall, deckIndex, voice);
+        handing = Handing { AudioEngine::Handover::toAlbumWall, deckIndex, voice };
+    }
+    else
+    {
+        // Not ready at once (it should be): no seamless handover, AlbumWall just takes over.
+        for (int v = 0; v < AlbumWallChannel::numVoices; ++v)
+            channel.setHandoverGain (v, 1.0);
+        deck.setPlaying (false);
+    }
+
+    startTimer (100);
+    sendChangeMessage();
+    return true;
+}
+
+void AlbumWallController::finishHandover()
+{
+    const auto h = *handing;
+    handing.reset();
+    auto& channel = engine.getAlbumWall();
+    auto& deck = engine.getDeck (h.deck);
+
+    if (h.direction == AudioEngine::Handover::toDeck)
+    {
+        // AlbumWall lets go of the track (the deck has it) and keeps its plan.
+        player->stop();
+        deck.sendChangeMessage();
+    }
+    else
+    {
+        // The deck is free again.
+        deck.setPlaying (false);
+        deck.setTrack (nullptr);
+        engine.setDeckHandoverGain (h.deck, 1.0f);
+    }
+
+    for (int v = 0; v < AlbumWallChannel::numVoices; ++v)
+        channel.setHandoverGain (v, 1.0);
+
+    sendChangeMessage();
+}
+
+void AlbumWallController::countPlaysByHand (double seconds)
+{
+    // A track counts as played once it has sounded for half a minute, like the history.
+    constexpr double playedAfterSec = 30.0;
+
+    for (int d = 0; d < AudioEngine::numDecks; ++d)
+    {
+        auto& deck = engine.getDeck (d);
+        const auto track = deck.getTrack();
+        if (track == nullptr || ! deck.isPlaying() || ! engine.isAudibleOnMaster (d))
+            continue;
+
+        const auto id = "local:" + track->file.getFullPathName();
+        if ((heardByHand[id] += seconds) >= playedAfterSec)
+            playedByHand.addIfNotAlreadyThere (id);
+    }
+}
+
 const CandidateTrack* AlbumWallController::getCurrentTrack() const
 {
     if (! isRunning())
@@ -1138,6 +1520,21 @@ const CandidateTrack* AlbumWallController::getCurrentTrack() const
 
 void AlbumWallController::tick()
 {
+    if (handing)
+    {
+        // The player waits until the sound has moved.
+        if (engine.isHandingOver())
+            return;
+
+        finishHandover();
+    }
+
+    if (manual)
+    {
+        countPlaysByHand (0.1);
+        return;
+    }
+
     player->tick();
 
     const auto& state = player->snapshot();
@@ -1156,7 +1553,7 @@ void AlbumWallController::tick()
 
 void AlbumWallController::changed (const PlayerState& state)
 {
-    if (state.status == PlayerState::Status::ended || state.status == PlayerState::Status::idle)
+    if ((state.status == PlayerState::Status::ended || state.status == PlayerState::Status::idle) && ! manual && ! handing)
         stopTimer();
 
     if (state.index != lastIndex)

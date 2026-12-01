@@ -53,6 +53,23 @@ public:
 
     /** Gain a voice is at, as last seen by the audio thread (for the panel and tests). */
     double getGain (int voice) const;
+    /** A voice's levelling gain (setLevel), as last seen by the audio thread. */
+    double getLevel (int voice) const;
+    /** Gain Normalizar's compressor and limiter apply right now, in dB (0 when off). */
+    double getDynamicsGainDb() const;
+
+    /** Handover (Take Over / Back to AlbumWall): a multiplier on a voice, apart from its
+        fades, set at once from the message thread... */
+    void setHandoverGain (int voice, double value);
+    /** ...or ramped linearly over `samples` from the audio thread, from the start of the
+        next render (after the message thread's changes). */
+    void handoverRamp (int voice, double to, int samples, bool curved) noexcept;
+
+    /** The handover's crossfade shape at progress p (0..1), rising (in) or falling. Two
+        copies of a track played at its own speed are the same audio: linear. Time-
+        stretched, their phases differ, and a curve between linear and equal power keeps
+        the level within about 1.5 dB however alike they are. */
+    static double handoverShape (double p, bool in, bool curved) noexcept;
 
     //== Audio thread ===============================================================
     void prepare (double sampleRate, int maxBlockSize);
@@ -66,7 +83,7 @@ public:
 private:
     struct Command
     {
-        enum class Type { gain, fade, ramp, lowCut, level, highPass, riser, cancelRiser };
+        enum class Type { gain, fade, ramp, lowCut, level, highPass, riser, cancelRiser, handover };
         Type type = Type::gain;
         int voice = 0;
         double value = 0.0, durationSec = 0.0, delaySec = 0.0;
@@ -87,6 +104,9 @@ private:
     std::unique_ptr<Riser> riserVoice;
     std::unique_ptr<autodj::MasterDynamics> dynamics;
     std::atomic<bool> normalize { true };
+
+    struct PendingRamp { bool set = false; double to = 1.0; int samples = 1; bool curved = false; };
+    std::array<PendingRamp, numVoices> pendingRamps {};
 
     double sampleRate = 44100.0;
     juce::int64 clock = 0; // samples rendered

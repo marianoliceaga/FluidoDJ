@@ -30,6 +30,7 @@ public:
     std::function<void (int delta)> onLibraryMove;
     std::function<void (int deck)> onLibraryLoad;
     std::function<void()> onLibrarySearch, onToggleLibraryMode, onToggleRecording;
+    std::function<void()> onAlbumWallTakeOver, onAlbumWallBack;
 
     /** Returns true if the key was used. */
     bool keyPressed (const juce::KeyPress&);

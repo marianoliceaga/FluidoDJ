@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <vector>
 
 /** AlbumWall's "Normalizar" master: a gentle glue compressor followed by a lookahead limiter
@@ -40,6 +41,10 @@ public:
         with the same delay, so that switching never makes it jump. */
     void process (float* left, float* right, int numSamples, bool enabled) noexcept;
 
+    /** Gain the compressor and the limiter applied over about the last second, in dB
+        (0 or less; 0 when disabled). Any thread. */
+    double getGainDb() const { return shownGainDb.load(); }
+
 private:
     DynamicsOptions options;
     double ceiling;
@@ -54,6 +59,8 @@ private:
     double minSum;
     double envelope = 1.0;
     long long n = 0;
+    double averageCoef = 0.0, averageGain = 1.0;
+    std::atomic<double> shownGainDb { 0.0 };
 };
 
 } // namespace bati::autodj
