@@ -1,6 +1,9 @@
 #include <juce_core/juce_core.h>
 
 #include "genre/Discogs.h"
+#include "genre/GenreFeatures.h"
+#include "genre/GenreModel.h"
+#include "SyntheticMusic.h"
 #include "genre/StyleCatalog.h"
 
 namespace bati
@@ -236,5 +239,83 @@ public:
 };
 
 static DiscogsTests discogsTests;
+
+/** The offline model's features and network (the trained weights are tested by the
+    training report, not here). */
+class GenreModelTests final : public juce::UnitTest
+{
+public:
+    GenreModelTests() : juce::UnitTest ("Genre model", "FluidoDJ") {}
+
+    void runTest() override
+    {
+        bench::TrackSpec spec;
+        spec.style = bench::Style::techno;
+        spec.bpm = 132.0;
+        const auto audio = bench::render (spec, 44100.0);
+
+        beginTest ("features: complete, finite and repeatable");
+        const auto f = genre::extract (audio.data(), (int) audio.size(), 44100.0);
+        expectEquals ((int) f.size(), genre::numFeatures());
+        expectEquals (genre::featureNames().size(), genre::numFeatures());
+        expect (std::all_of (f.begin(), f.end(), [] (float v) { return std::isfinite (v); }));
+        expect (genre::extract (audio.data(), (int) audio.size(), 44100.0) == f);
+
+        beginTest ("features: the tempo feature hears the beat");
+        const auto tempo = f[(size_t) genre::featureNames().indexOf ("tempo")];
+        expectWithinAbsoluteError (tempo, (float) std::log2 (132.0 / 120.0), 0.01f);
+
+        beginTest ("features: the spectral shape does not depend on the volume");
+        {
+            auto quiet = audio;
+            for (auto& v : quiet) v *= 0.25f;
+            const auto g = genre::extract (quiet.data(), (int) quiet.size(), 44100.0);
+            for (int i = 0; i < 32; ++i)
+                expectWithinAbsoluteError (g[(size_t) i], f[(size_t) i], 0.02f, genre::featureNames()[i]);
+        }
+
+        beginTest ("features: too short is nothing");
+        expect (genre::extract (audio.data(), 44100 * 5, 44100.0).empty());
+
+        beginTest ("network: standardise, hidden layer, softmax");
+        {
+            const auto n = genre::numFeatures();
+            genre::ModelData m { genre::featureVersion, false, "test", { "House", "Techno" },
+                                 std::vector<float> ((size_t) n, 0.0f), std::vector<float> ((size_t) n, 1.0f),
+                                 1, std::vector<float> ((size_t) n, 0.0f), { 0.0f }, { 1.0f, -1.0f }, { 0.0f, 0.0f }, 0.7f };
+            m.w1[0] = 1.0f; // the hidden unit follows feature 0
+
+            std::vector<float> x ((size_t) n, 0.0f);
+            x[0] = 2.0f; // logits 2 and -2
+            auto p = genre::predict (x, m);
+            expectEquals (p.family, juce::String ("House"));
+            expectWithinAbsoluteError (p.confidence, 1.0 / (1.0 + std::exp (-4.0)), 1e-6);
+            expect (p.sure);
+
+            x[0] = -2.0f; // ReLU: logits 0 and 0
+            p = genre::predict (x, m);
+            expectWithinAbsoluteError (p.confidence, 0.5, 1e-9);
+            expect (! p.sure);
+
+            expect (genre::predict (std::vector<float> (3, 0.0f), m).family.isEmpty(), "wrong size");
+        }
+
+        beginTest ("tag text maps back to its family");
+        for (const auto& family : styles::families())
+        {
+            const auto text = genre::tagTextForFamily (family);
+            if (family == styles::otherFamily)
+                expect (text.isEmpty());
+            else
+                expectEquals (styles::genreFamily (text), family, text);
+        }
+
+        beginTest ("the app only uses a model trained on real music");
+        expect (genre::isModelAvailable() == (genre::modelData().realMusic
+                                               && genre::modelData().featureVersion == genre::featureVersion));
+    }
+};
+
+static GenreModelTests genreModelTests;
 
 } // namespace bati

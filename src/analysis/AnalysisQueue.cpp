@@ -1,6 +1,7 @@
 #include "analysis/AnalysisQueue.h"
 
 #include "analysis/TrackAnalyzer.h"
+#include "genre/GenreFeatures.h"
 #include "library/TagReader.h"
 
 namespace bati
@@ -10,6 +11,10 @@ AnalysisQueue::AnalysisQueue (Library& l, AudioEngine& e)
     : juce::Thread ("Track analysis"), library (l), engine (e)
 {
     onlineAllowed = [] { return discogs::isAvailable(); };
+    genreModel = [] (const std::vector<float>& features)
+    {
+        return genre::isModelAvailable() ? genre::predict (features) : genre::Prediction {};
+    };
     genreLookup = [] (const juce::String& artist, const juce::String& title)
     {
         juce::String error;
@@ -65,6 +70,47 @@ void AnalysisQueue::setOnlineGenreLookup (std::function<bool()> allowed)
 {
     const juce::ScopedLock sl (lock);
     onlineAllowed = std::move (allowed);
+}
+
+void AnalysisQueue::setGenreModel (GenreModel model)
+{
+    const juce::ScopedLock sl (lock);
+    genreModel = std::move (model);
+}
+
+AnalysisQueue::GenreGuess AnalysisQueue::resolveGenre (const TrackInfo& info, const juce::File& file,
+                                                     const std::function<std::vector<float>()>& features)
+{
+    GenreGuess guess;
+
+    if (info.genre.isNotEmpty())
+    {
+        guess.genre = info.genre;
+    }
+    else if (const auto found = findGenreOnline (info, file); found.isConfident())
+    {
+        guess = { found.genre, "Discogs", found.pageUrl, true, {} };
+    }
+    else
+    {
+        GenreModel model;
+        {
+            const juce::ScopedLock sl (lock);
+            model = genreModel;
+        }
+
+        if (model != nullptr)
+        {
+            const auto prediction = model (features());
+            if (const auto text = prediction.tagText(); text.isNotEmpty())
+                guess = { text, prediction.sure ? "FluidoDJ" : "FluidoDJ?", {}, prediction.sure, {} };
+        }
+    }
+
+    // A guess is not trusted with the tempo either.
+    if (! guess.source.endsWithChar ('?'))
+        guess.ranges = styles::tempoRanges (guess.genre);
+    return guess;
 }
 
 void AnalysisQueue::setGenreLookup (GenreLookup lookup)
@@ -207,25 +253,6 @@ void AnalysisQueue::run()
             }
         }
 
-        if (loaded != nullptr && genreOnly)
-        {
-            const auto found = findGenreOnline (loaded->info, loaded->file);
-            if (found.isConfident())
-            {
-                const auto local = ! loaded->info.isStreamed() && loaded->file.existsAsFile();
-                if (local && TagReader::read (loaded->file).genre.isEmpty())
-                    TagReader::writeTags (loaded->file, 0.0, {}, found.genre);
-
-                const auto file = loaded->file;
-                juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, found]
-                {
-                    if (auto* queue = weak.get())
-                        queue->library.applyGenre (file, found.genre, "Discogs", found.pageUrl);
-                });
-            }
-            continue;
-        }
-
         if (loaded != nullptr)
         {
             std::vector<float> mono ((size_t) loaded->length);
@@ -236,12 +263,30 @@ void AnalysisQueue::run()
 
             // The genre first: its tempo range settles half or double readings.
             const auto local = ! loaded->info.isStreamed() && loaded->file.existsAsFile();
-            const auto found = findGenreOnline (loaded->info, loaded->file);
-            const auto genre = loaded->info.genre.isNotEmpty() ? loaded->info.genre
-                             : found.isConfident()             ? found.genre : juce::String();
+            const auto guess = resolveGenre (loaded->info, loaded->file, [&]
+            {
+                return genre::extract (mono.data(), (int) mono.size(), loaded->sampleRate);
+            });
+            const auto genreToWrite = guess.writeTag ? guess.genre : juce::String();
 
-            const auto tempo = TrackAnalyzer::detectTempo (mono.data(), (int) mono.size(), loaded->sampleRate,
-                                                           styles::tempoRanges (genre));
+            const auto file = loaded->file;
+            const auto weak = juce::WeakReference<AnalysisQueue> (this);
+
+            if (genreOnly)
+            {
+                if (local && genreToWrite.isNotEmpty() && TagReader::read (file).genre.isEmpty())
+                    TagReader::writeTags (file, 0.0, {}, genreToWrite);
+
+                if (guess.source.isNotEmpty())
+                    juce::MessageManager::callAsync ([weak, file, guess]
+                    {
+                        if (auto* queue = weak.get())
+                            queue->library.applyGenre (file, guess.genre, guess.source, guess.url);
+                    });
+                continue;
+            }
+
+            const auto tempo = TrackAnalyzer::detectTempo (mono.data(), (int) mono.size(), loaded->sampleRate, guess.ranges);
             const auto key = loaded->info.key.isValid() ? loaded->info.key
                                                         : TrackAnalyzer::detectKey (mono.data(), (int) mono.size(), loaded->sampleRate);
 
@@ -253,26 +298,24 @@ void AnalysisQueue::run()
             const auto first = merged.firstBeat;
 
             // A local file also gets the BPM, key and genre its own tags lack.
-            const auto newGenre = found.isConfident() ? found : discogs::GenreMatch {};
             if (local)
             {
-                const auto tags = TagReader::read (loaded->file);
-                const auto genreToWrite = tags.genre.isEmpty() ? newGenre.genre : juce::String();
-                if (! hasBpmAndKey (tags) || genreToWrite.isNotEmpty())
+                const auto tags = TagReader::read (file);
+                const auto genreForFile = tags.genre.isEmpty() ? genreToWrite : juce::String();
+                if (! hasBpmAndKey (tags) || genreForFile.isNotEmpty())
                 {
                     const auto fill = merge (tags, tempo.bpm, tempo.firstBeat, key);
-                    TagReader::writeTags (loaded->file, fill.bpmToWrite, fill.keyToWrite, genreToWrite);
+                    TagReader::writeTags (file, fill.bpmToWrite, fill.keyToWrite, genreForFile);
                 }
             }
 
-            const auto file = loaded->file;
-            juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, bpm, key, first, newGenre]
+            juce::MessageManager::callAsync ([weak, file, bpm, key, first, guess]
             {
                 if (auto* queue = weak.get())
                 {
                     queue->library.applyAnalysis (file, bpm, key, first);
-                    if (newGenre.genre.isNotEmpty())
-                        queue->library.applyGenre (file, newGenre.genre, "Discogs", newGenre.pageUrl);
+                    if (guess.source.isNotEmpty())
+                        queue->library.applyGenre (file, guess.genre, guess.source, guess.url);
                     queue->engine.updateTrackInfo (file, bpm, key, first);
                 }
             });
@@ -300,12 +343,11 @@ void AnalysisQueue::run()
             continue;
         }
 
-        // Filling in: files whose tags already have both are not decoded (but may still
+        // Filling in: files whose tags already have both are not analysed (but may still
         // get a genre). Either way the genre tells the analyser the tempo to expect.
         auto tags = TagReader::read (file);
-        const auto found = findGenreOnline (tags, file);
-        const auto newGenre = found.isConfident() ? found : discogs::GenreMatch {};
-        const auto genre = tags.genre.isNotEmpty() ? tags.genre : newGenre.genre;
+        const auto guess = resolveGenre (tags, file, [&] { return genre::extractFromFile (file, formats); });
+        const auto genreToWrite = guess.writeTag ? guess.genre : juce::String();
 
         if (mode == Mode::replace)
         {
@@ -315,18 +357,18 @@ void AnalysisQueue::run()
 
         const auto skip = mode == Mode::fillMissing && hasBpmAndKey (tags);
         const auto result = skip ? TrackAnalyzer::Result {}
-                                 : TrackAnalyzer::analyseFile (file, formats, &cancelCurrent, styles::tempoRanges (genre));
+                                 : TrackAnalyzer::analyseFile (file, formats, &cancelCurrent, guess.ranges);
 
-        if ((result.ok || newGenre.genre.isNotEmpty()) && ! cancelCurrent && ! threadShouldExit())
+        if ((result.ok || guess.source.isNotEmpty()) && ! cancelCurrent && ! threadShouldExit())
         {
             // In replace mode the tags' BPM and key were cleared above: both are written.
             const auto merged = result.ok ? merge (tags, result.bpm, result.firstBeat, result.key) : Merged {};
 
-            if ((merged.bpmToWrite > 0.0 || merged.keyToWrite.isValid() || newGenre.genre.isNotEmpty())
-                 && ! TagReader::writeTags (file, merged.bpmToWrite, merged.keyToWrite, newGenre.genre))
+            if ((merged.bpmToWrite > 0.0 || merged.keyToWrite.isValid() || genreToWrite.isNotEmpty())
+                 && ! TagReader::writeTags (file, merged.bpmToWrite, merged.keyToWrite, genreToWrite))
                 ++writeFailures;
 
-            juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, merged, ok = result.ok, newGenre]
+            juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, merged, ok = result.ok, guess]
             {
                 if (auto* queue = weak.get())
                 {
@@ -336,8 +378,8 @@ void AnalysisQueue::run()
                         queue->engine.updateTrackInfo (file, merged.bpm, merged.key, merged.firstBeat);
                     }
 
-                    if (newGenre.genre.isNotEmpty())
-                        queue->library.applyGenre (file, newGenre.genre, "Discogs", newGenre.pageUrl);
+                    if (guess.source.isNotEmpty())
+                        queue->library.applyGenre (file, guess.genre, guess.source, guess.url);
                 }
             });
         }

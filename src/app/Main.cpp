@@ -231,9 +231,12 @@ public:
             // A track with no genre gets one looked up even when its grid is known.
             if (! deck.hasBeatGrid())
                 analysis->analyseLoaded (track);
-            else if (track->info.genre.isEmpty() && (track->info.isStreamed() || library->findTrack (track->file) == nullptr
-                                                     || library->findTrack (track->file)->genre.isEmpty()))
-                analysis->findGenreOfLoaded (track);
+            else if (track->info.genre.isEmpty())
+            {
+                const auto* known = track->info.isStreamed() ? nullptr : library->findTrack (track->file);
+                if (known == nullptr || known->genre.isEmpty() || known->isGenreGuess())
+                    analysis->findGenreOfLoaded (track);
+            }
         };
 
         // Hotcues and grid edits are stored per file in the library.

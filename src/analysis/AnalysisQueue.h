@@ -5,6 +5,8 @@
 
 #include "audio/AudioEngine.h"
 #include "genre/Discogs.h"
+#include "genre/GenreModel.h"
+#include "genre/StyleCatalog.h"
 #include "library/Library.h"
 
 #include <deque>
@@ -22,9 +24,10 @@ namespace bati
     file's tags is never overwritten.
 
     Genre: the file's own, else the one its streaming service gives, else (when the
-    online lookup is on) Discogs'. A genre found online is written to the tags only when
-    Discogs is sure enough (see discogs::GenreMatch); a genre is never overwritten. The
-    genre's typical tempo settles half or double BPM readings. */
+    online lookup is on) Discogs', else the offline model's (genre::predict). A genre
+    found online or by the model is written to the tags only when it is sure enough;
+    the model's other guesses stay in the library, shown with "?". A genre is never
+    overwritten. The genre's typical tempo settles half or double BPM readings. */
 class AnalysisQueue : public juce::ChangeBroadcaster,
                       private juce::Thread
 {
@@ -71,12 +74,29 @@ public:
     using GenreLookup = std::function<discogs::GenreMatch (const juce::String& artist, const juce::String& title)>;
     void setGenreLookup (GenreLookup);
 
+    /** Replaces the offline model (tests). Default: the built-in one, when it was
+        trained on real music. */
+    using GenreModel = std::function<genre::Prediction (const std::vector<float>& features)>;
+    void setGenreModel (GenreModel);
+
 private:
     void run() override;
 
     /** A genre for a track whose tags have none, from Discogs: once per artist and
         title per session, and only with the lookup on. Analysis thread only. */
     discogs::GenreMatch findGenreOnline (const TrackInfo&, const juce::File&);
+
+    /** The genre to use for a track, and what to do with it. */
+    struct GenreGuess
+    {
+        juce::String genre;           // empty = unknown
+        juce::String source, url;     // set when the app found it (store it in the library)
+        bool writeTag = false;        // sure enough for the file's tags
+        std::vector<styles::BpmRange> ranges; // tempo to expect
+    };
+
+    /** Tags, then Discogs, then the offline model (features computed only if needed). */
+    GenreGuess resolveGenre (const TrackInfo&, const juce::File&, const std::function<std::vector<float>()>& features);
 
     Library& library;
     AudioEngine& engine;
@@ -94,6 +114,7 @@ private:
 
     std::function<bool()> onlineAllowed; // guarded by lock
     GenreLookup genreLookup;             // guarded by lock
+    GenreModel genreModel;               // guarded by lock
     juce::StringArray triedOnline;    // analysis thread only
 
     JUCE_DECLARE_WEAK_REFERENCEABLE (AnalysisQueue)
