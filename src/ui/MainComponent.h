@@ -8,6 +8,7 @@
 #include "control/KeyMap.h"
 #include "control/KeyboardController.h"
 #include "i18n/Localisation.h"
+#include "ui/AlbumWallPanel.h"
 #include "ui/DeckPanel.h"
 #include "ui/LibraryPanel.h"
 #include "ui/MidiLearnOverlay.h"
@@ -87,6 +88,7 @@ private:
     AlbumWallController albumWall;
     MixerPanel mixer;
     LibraryPanel libraryPanel;
+    AlbumWallPanel albumWallPanel;
 
     MidiController midi { engine, keyboard };
     IconButton learnButton;

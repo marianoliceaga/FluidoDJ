@@ -122,6 +122,17 @@ void Settings::setShowRemainingTime (bool remaining)
     file().saveIfNeeded();
 }
 
+juce::String Settings::getAlbumWallForm() const
+{
+    return file().getValue ("albumWallForm");
+}
+
+void Settings::setAlbumWallForm (const juce::String& json)
+{
+    file().setValue ("albumWallForm", json);
+    file().saveIfNeeded();
+}
+
 juce::String Settings::getWindowState() const
 {
     return file().getValue (keys::window);

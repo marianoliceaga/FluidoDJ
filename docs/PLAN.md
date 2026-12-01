@@ -49,8 +49,8 @@ Cada etapa termina en un pull request.
 3. **Género con conexión.** Columna de género, familias de estilos, género de la fuente y búsqueda en internet. Con el género, corregir el BPM al rango típico del estilo (mitad o doble), como hace AlbumWall-DJ. Detalles en [GENRE.md](GENRE.md).
 4. **Género sin conexión.** El modelo dentro de la app y cómo se entrena (en GitHub Actions, con temas CC del Free Music Archive). Ver [GENRE.md](GENRE.md).
 5. **El cerebro de AlbumWall.** Planificador, curva, elección de transiciones y replanificación en C++, con los tests de TypeScript portados. Ver [AUTODJ.md](AUTODJ.md).
-6. **El canal de AlbumWall.** Tercera fuente del mixer, sus reproductores internos, las cuatro transiciones, cuadrar golpes, Drop y Normalizar. Por ahora con un botón provisorio "Arrancar AlbumWall" (sesión infinita fija sobre la biblioteca). Ver [AUTODJ.md](AUTODJ.md).
-7. **El panel de AlbumWall.** Formulario, gráfica, lista del plan, Fijar, Otra, Quitar y correcciones.
+6. **El canal de AlbumWall.** Tercera fuente del mixer, sus reproductores internos, las cuatro transiciones, cuadrar golpes, Drop y Normalizar. Ver [AUTODJ.md](AUTODJ.md).
+7. **El panel de AlbumWall.** Pestaña "AlbumWall" en la biblioteca: formulario con tramos, gráfica, lista del plan, Fijar, Otra, Quitar, Recuperar y correcciones de BPM/tono. Fuentes: biblioteca (las pistas sin BPM se analizan y se suman solas), Audius e Internet Archive por estilo. La tira queda con Play/Pausa, Saltar, Drop y Normalizar; Play sin sesión usa los últimos valores del formulario. Ver [AUTODJ.md](AUTODJ.md).
 8. **Take Over y Back to AlbumWall.**
 9. **Beatport**, cuando haya acuerdo de partner.
 10. **Release** con la identidad propia de FluidoDJ en la Store.

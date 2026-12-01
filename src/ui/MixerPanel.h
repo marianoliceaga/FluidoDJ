@@ -63,7 +63,7 @@ private:
     void layoutChannel (Channel&, juce::Rectangle<int> area, bool faderOnRight);
     void setupAlbumWall();
     void layoutAlbumWall (juce::Rectangle<int> area, juce::Rectangle<int> bottom);
-    void toggleAlbumWall();
+    void showDropMenu();
     void showAlbumWallState (const autodj::PlayerState&);
 
     AudioEngine& engine;
@@ -78,9 +78,9 @@ private:
     // AlbumWall's strip
     std::unique_ptr<Channel> albumWallChannel;
     juce::Label albumWallNow;
-    juce::TextButton albumWallStart, albumWallNormalize;
+    juce::TextButton albumWallPlay, albumWallSkip, albumWallDrop, albumWallNormalize;
     juce::ComboBox albumWallAssign;
-    juce::String albumWallNotice;
+    juce::String albumWallNotice, albumWallShownError;
     juce::uint32 albumWallNoticeAt = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MixerPanel)

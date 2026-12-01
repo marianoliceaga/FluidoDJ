@@ -26,6 +26,15 @@ public:
 
     StreamingResults search (const juce::String& query, int page) override;
     StreamingResults getTrending (const juce::String& genre) override;
+    StreamingResults searchStyle (const StyleQuery&) override;
+
+    /** How to look a style up on Audius: its own genre, a parent genre plus words, or words
+        alone (from AlbumWall-DJ packages/sources/src/audius/genres.ts). */
+    struct Query
+    {
+        juce::String genre, text;
+    };
+    static Query queryForStyle (const juce::String& style);
     juce::StringArray getStreamUrls (const StreamingTrack&) override;
 
     juce::String getLicenceNotice() const override;

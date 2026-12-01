@@ -1,6 +1,9 @@
 #include "streaming/AudiusProvider.h"
 
 #include "streaming/StreamingHttp.h"
+#include "genre/StyleCatalog.h"
+
+#include <map>
 
 namespace bati
 {
@@ -65,6 +68,71 @@ StreamingResults AudiusProvider::search (const juce::String& query, int page)
     parameters.set ("query", query);
     parameters.set ("limit", juce::String (pageSize));
     parameters.set ("offset", juce::String (juce::jmax (0, page) * pageSize));
+
+    const auto json = get ("/v1/tracks/search", parameters, results.error);
+    results.tracks = parseTracks (json);
+    results.hasMore = (int) results.tracks.size() >= pageSize;
+    return results;
+}
+
+AudiusProvider::Query AudiusProvider::queryForStyle (const juce::String& style)
+{
+    // Genre values the Audius API accepts.
+    static const juce::StringArray genres { "Electronic", "Rock", "Metal", "Alternative", "Hip-Hop/Rap", "Experimental",
+        "Punk", "Folk", "Pop", "Ambient", "Soundtrack", "World", "Jazz", "Acoustic", "Funk", "R&B/Soul", "Devotional",
+        "Classical", "Reggae", "Country", "Blues", "Latin", "Lo-Fi", "Hyperpop", "Dancehall", "Techno", "Trap", "House",
+        "Tech House", "Deep House", "Disco", "Electro", "Jungle", "Progressive House", "Hardstyle", "Glitch Hop", "Trance",
+        "Future Bass", "Future House", "Tropical House", "Downtempo", "Drum & Bass", "Dubstep", "Jersey Club",
+        "Vaporwave", "Moombahton" };
+
+    // Styles with no Audius genre of their own.
+    static const std::map<juce::String, Query> substyles {
+        { "hip hop", { "Hip-Hop/Rap", {} } },        { "rap", { "Hip-Hop/Rap", {} } },
+        { "r and b", { "R&B/Soul", {} } },           { "rnb", { "R&B/Soul", {} } },
+        { "soul", { "R&B/Soul", {} } },              { "lofi", { "Lo-Fi", {} } },
+        { "nu disco", { "Disco", "nu disco" } },     { "minimal", { "Techno", "minimal" } },
+        { "minimal techno", { "Techno", "minimal" } }, { "melodic techno", { "Techno", "melodic" } },
+        { "hypnotic techno", { "Techno", "hypnotic" } }, { "acid techno", { "Techno", "acid" } },
+        { "dark techno", { "Techno", "dark" } },     { "afro house", { "House", "afro" } },
+        { "tribal house", { "House", "tribal" } },   { "acid house", { "House", "acid" } },
+        { "breakbeat", { "Electronic", "breakbeat" } }, { "breaks", { "Electronic", "breaks" } },
+        { "tango electronico", { "Electronic", "tango" } },
+        { "reggaeton", { "Latin", "reggaeton" } },   { "dembow", { "Latin", "dembow" } },
+        { "cumbia", { "Latin", "cumbia" } },         { "cumbia villera", { "Latin", "cumbia" } },
+        { "cumbia argentina", { "Latin", "cumbia" } }, { "cumbia colombiana", { "Latin", "cumbia" } },
+        { "trap latino", { {}, "trap latino" } },    { "salsa", { "Latin", "salsa" } },
+        { "bachata", { "Latin", "bachata" } },       { "vallenato", { "Latin", "vallenato" } },
+        { "merengue", { "Latin", "merengue" } } };
+
+    const auto n = styles::normalise (style);
+
+    for (const auto& g : genres)
+        if (styles::normalise (g) == n)
+            return { g, {} };
+
+    if (const auto it = substyles.find (n); it != substyles.end())
+        return it->second;
+
+    return { {}, n };
+}
+
+StreamingResults AudiusProvider::searchStyle (const StyleQuery& q)
+{
+    StreamingResults results;
+    const auto query = q.style.isEmpty() ? Query {} : queryForStyle (q.style);
+
+    juce::StringPairArray parameters;
+    parameters.set ("query", query.text);
+    parameters.set ("sort_method", "popular");
+    if (query.genre.isNotEmpty())
+        parameters.set ("genre", query.genre);
+    if (q.bpmMax > 0.0)
+    {
+        parameters.set ("bpm_min", juce::String ((int) std::floor (q.bpmMin)));
+        parameters.set ("bpm_max", juce::String ((int) std::ceil (q.bpmMax)));
+    }
+    parameters.set ("limit", juce::String (pageSize));
+    parameters.set ("offset", juce::String (juce::jmax (0, q.page) * pageSize));
 
     const auto json = get ("/v1/tracks/search", parameters, results.error);
     results.tracks = parseTracks (json);

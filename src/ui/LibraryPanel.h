@@ -40,6 +40,10 @@ public:
     void moveSelection (int delta);
     void loadSelected (int deck);
 
+    /** AlbumWall's tab, shown in place of the tables when its sidebar row is chosen. */
+    void setAlbumWallPanel (juce::Component*);
+    void showAlbumWall();
+
     /** Called when the search box gives the keyboard back (Enter / Esc). */
     std::function<void()> onReturnFocus;
 
@@ -60,12 +64,12 @@ private:
     enum HistoryColumn { hTime = 1, hDeck, hArtist, hTitle };
 
     /** What the right side shows. */
-    enum class View { collection, streamTrending, streamSearch, session };
+    enum class View { collection, streamTrending, streamSearch, session, albumWall };
 
     /** One sidebar row. */
     struct SidebarRow
     {
-        enum class Kind { collection, heading, trending, search, session } kind;
+        enum class Kind { collection, albumWall, heading, trending, search, session } kind;
         juce::String text;                 // headings
         StreamingProvider* provider = nullptr;
         juce::int64 session = 0;
@@ -133,6 +137,7 @@ private:
     juce::HyperlinkButton termsLink, privacyLink, genreCredit;
     juce::TableListBox collectionTable, historyTable, streamTable;
     std::unique_ptr<juce::FileChooser> chooser;
+    juce::Component* albumWallPanel = nullptr;
 
     std::vector<SidebarRow> sidebarRows;
     std::vector<int> visible;                 // indexes into library.getTracks()
