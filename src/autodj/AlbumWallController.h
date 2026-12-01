@@ -73,6 +73,11 @@ public:
         the library, at the tempo most of it has, with an 8 s crossfade. False, with a
         reason in getLastError(), when there is nothing to play. */
     bool startFixedSession();
+
+    /** Plans `spec` over `pool` and starts playing it. False, with getLastError(), when
+        nothing can be planned. */
+    bool startSession (const autodj::SessionSpec& spec, const autodj::TrackPool& pool);
+
     void stop();
     bool isRunning() const;
 
@@ -96,8 +101,12 @@ public:
     /** The fixed session for a pool: endless, flat, the middle half of its tempos. */
     static autodj::SessionSpec fixedSpec (const autodj::TrackPool&);
 
+    /** One scheduler step: the player follows the audio and the session extends itself.
+        Called ten times a second while playing; public for the tests. */
+    void tick();
+
 private:
-    void timerCallback() override;
+    void timerCallback() override { tick(); }
     void changed (const autodj::PlayerState&);
 
     AudioEngine& engine;

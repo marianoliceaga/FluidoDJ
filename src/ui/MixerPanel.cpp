@@ -31,9 +31,10 @@ namespace
     }
 }
 
-MixerPanel::MixerPanel (AudioEngine& e, Localisation& l)
+MixerPanel::MixerPanel (AudioEngine& e, Localisation& l, AlbumWallController& a)
     : engine (e),
-      localisation (l)
+      localisation (l),
+      albumWall (a)
 {
     channels[0] = std::make_unique<Channel> ([&e] { return e.takePeak (AudioEngine::meterDeckA); });
     channels[1] = std::make_unique<Channel> ([&e] { return e.takePeak (AudioEngine::meterDeckB); });
@@ -86,13 +87,91 @@ MixerPanel::MixerPanel (AudioEngine& e, Localisation& l)
     sync.bind (crossfader, masterParams.crossfader);
     addAndMakeVisible (crossfader);
 
+    setupAlbumWall();
+
     localisation.addChangeListener (this);
     retranslate();
 }
 
 MixerPanel::~MixerPanel()
 {
+    albumWall.onChange = nullptr;
     localisation.removeChangeListener (this);
+}
+
+void MixerPanel::setupAlbumWall()
+{
+    albumWallChannel = std::make_unique<Channel> ([this] { return engine.takePeak (AudioEngine::meterAlbumWall); });
+    setupChannel (*albumWallChannel, engine.getAlbumWallStrip(), Palette::albumWall);
+
+    albumWallStart.setColour (juce::TextButton::buttonOnColourId, Palette::albumWall.darker (0.3f));
+    albumWallStart.onClick = [this] { toggleAlbumWall(); };
+    addAndMakeVisible (albumWallStart);
+
+    albumWallNow.setFont (juce::FontOptions (12.0f));
+    albumWallNow.setColour (juce::Label::textColourId, Palette::textDim);
+    albumWallNow.setJustificationType (juce::Justification::centred);
+    albumWallNow.setMinimumHorizontalScale (0.8f);
+    addAndMakeVisible (albumWallNow);
+
+    albumWallNormalize.setClickingTogglesState (true);
+    albumWallNormalize.setColour (juce::TextButton::buttonOnColourId, Palette::albumWall.darker (0.3f));
+    albumWallNormalize.setToggleState (albumWall.isNormalizing(), juce::dontSendNotification);
+    albumWallNormalize.onClick = [this] { albumWall.setNormalize (albumWallNormalize.getToggleState()); };
+    addAndMakeVisible (albumWallNormalize);
+
+    albumWallAssign.addItem (juce::String (juce::CharPointer_UTF8 ("\xe2\x80\x94")), 1); // em dash: straight to the master
+    albumWallAssign.addItem ("A", 2);
+    albumWallAssign.addItem ("B", 3);
+    albumWallAssign.setSelectedId ((int) engine.getAlbumWallAssign() + 1, juce::dontSendNotification);
+    albumWallAssign.onChange = [this]
+    {
+        engine.setAlbumWallAssign ((AudioEngine::Assign) (albumWallAssign.getSelectedId() - 1));
+    };
+    addAndMakeVisible (albumWallAssign);
+
+    albumWall.onChange = [this] (const autodj::PlayerState& state) { showAlbumWallState (state); };
+}
+
+void MixerPanel::toggleAlbumWall()
+{
+    if (albumWall.isRunning())
+        albumWall.stop();
+    else if (! albumWall.startFixedSession())
+    {
+        albumWallNotice = albumWall.getLastError();
+        albumWallNoticeAt = juce::Time::getMillisecondCounter();
+    }
+
+    showAlbumWallState (albumWall.getState());
+}
+
+void MixerPanel::showAlbumWallState (const autodj::PlayerState& state)
+{
+    const auto running = albumWall.isRunning();
+    albumWallStart.setButtonText (running ? TRANS ("Stop AlbumWall") : TRANS ("Start AlbumWall"));
+    albumWallStart.setToggleState (running, juce::dontSendNotification);
+
+    if (state.notice.isNotEmpty())
+    {
+        albumWallNotice = state.notice;
+        albumWallNoticeAt = juce::Time::getMillisecondCounter();
+    }
+
+    juce::String text;
+    if (albumWallNotice.isNotEmpty() && juce::Time::getMillisecondCounter() - albumWallNoticeAt < 6000)
+    {
+        text = albumWallNotice;
+    }
+    else if (const auto* track = albumWall.getCurrentTrack())
+    {
+        text = track->title;
+        if (state.transition)
+            text << "  " << autodj::transitionName (*state.transition);
+    }
+
+    albumWallNow.setText (text, juce::dontSendNotification);
+    albumWallNow.setTooltip (text);
 }
 
 void MixerPanel::setupChannel (Channel& channel, ChannelStrip::Params& params, juce::Colour accent)
@@ -153,7 +232,7 @@ void MixerPanel::retranslate()
 {
     using R = Channel::Row;
 
-    for (auto& channel : channels)
+    for (auto* channel : { channels[0].get(), channels[1].get(), albumWallChannel.get() })
     {
         channel->rows[R::gain].label.setText (TRANS ("Gain"), juce::dontSendNotification);
         channel->rows[R::high].label.setText (TRANS ("High"), juce::dontSendNotification);
@@ -173,6 +252,11 @@ void MixerPanel::retranslate()
     cueMix.label.setText (TRANS ("Cue mix"), juce::dontSendNotification);
     phonesVolume.label.setText (TRANS ("Phones"), juce::dontSendNotification);
     crossfader.setTooltip (TRANS ("Crossfader") + " (Z / X, V)");
+
+    albumWallNormalize.setButtonText (TRANS ("Normalize"));
+    albumWallNormalize.setTooltip (TRANS ("Levels every track to the same loudness and keeps the peaks under -3 dB"));
+    albumWallAssign.setTooltip (TRANS ("Crossfader side of the AlbumWall channel (none: straight to the master)"));
+    showAlbumWallState (albumWall.getState());
     repaint();
 }
 
@@ -199,8 +283,15 @@ void MixerPanel::paint (juce::Graphics& g)
     g.setColour (Palette::deckB);
     g.drawText ("B", row.withX (row.getRight() + 4.0f).withWidth (20.0f), juce::Justification::centred);
 
+    // AlbumWall's column: a separator and its colour on top.
+    const auto albumWallX = (float) (getWidth() - padding - albumWallWidth);
+    g.setColour (Palette::outline.withAlpha (0.7f));
+    g.fillRect (albumWallX - 6.0f, (float) padding + 4.0f, 1.0f, (float) (getHeight() - 2 * padding) - 8.0f);
+    g.setColour (Palette::albumWall);
+    g.fillRect (albumWallX, (float) padding, (float) albumWallWidth, 2.0f);
+
     // Thin separators around the master column.
-    const auto centreX = (float) getWidth() * 0.5f;
+    const auto centreX = (float) (getWidth() - albumWallWidth - 12) * 0.5f;
     const auto top = (float) padding + 4.0f, bottom = (float) crossfader.getY() - 8.0f;
     g.setColour (Palette::outline.withAlpha (0.7f));
     g.fillRect (centreX - (float) centreWidth * 0.5f - 1.0f, top, 1.0f, bottom - top);
@@ -244,9 +335,29 @@ void MixerPanel::layoutChannel (Channel& channel, juce::Rectangle<int> area, boo
     }
 }
 
+void MixerPanel::layoutAlbumWall (juce::Rectangle<int> area, juce::Rectangle<int> bottom)
+{
+    area.removeFromTop (4);
+    albumWallStart.setBounds (area.removeFromTop (26).reduced (2, 0));
+    albumWallNow.setBounds (area.removeFromTop (18));
+    area.removeFromTop (2);
+    layoutChannel (*albumWallChannel, area, true);
+
+    auto row = bottom.withSizeKeepingCentre (bottom.getWidth(), juce::jmin (28, bottom.getHeight()));
+    albumWallAssign.setBounds (row.removeFromLeft (54));
+    row.removeFromLeft (6);
+    albumWallNormalize.setBounds (row);
+}
+
 void MixerPanel::resized()
 {
     auto area = getLocalBounds().reduced (padding);
+
+    auto albumWallArea = area.removeFromRight (albumWallWidth);
+    area.removeFromRight (12);
+    auto albumWallBottom = albumWallArea.removeFromBottom (bottomHeight);
+    albumWallArea.removeFromBottom (6);
+    layoutAlbumWall (albumWallArea, albumWallBottom);
 
     auto bottom = area.removeFromBottom (bottomHeight);
     crossfader.setBounds (bottom.withSizeKeepingCentre (juce::jmin (bottom.getWidth() - 60, 260), juce::jmin (30, bottom.getHeight())));

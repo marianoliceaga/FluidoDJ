@@ -432,9 +432,16 @@ bool AlbumWallController::startFixedSession()
         return false;
     }
 
+    return startSession (fixedSpec (pool), pool);
+}
+
+bool AlbumWallController::startSession (const SessionSpec& spec, const TrackPool& pool)
+{
+    lastError = {};
+
     try
     {
-        session.start (fixedSpec (pool), pool);
+        session.start (spec, pool);
     }
     catch (const std::exception& e)
     {
@@ -487,7 +494,7 @@ const CandidateTrack* AlbumWallController::getCurrentTrack() const
     return index < entries.size() ? entries[index].track.get() : nullptr;
 }
 
-void AlbumWallController::timerCallback()
+void AlbumWallController::tick()
 {
     player->tick();
 

@@ -4,6 +4,9 @@
 #include "autodj/AlbumWallController.h"
 #include "autodj/Planner.h"
 #include "genre/StyleCatalog.h"
+#include "app/Settings.h"
+#include "library/Database.h"
+#include "library/Library.h"
 
 /** AlbumWall's mixer channel: the transitions' moves land on the audio clock and sound as
     they should, and the library becomes AlbumWall's tracks. */
@@ -263,5 +266,153 @@ public:
 };
 
 static AlbumWallChannelTests albumWallChannelTests;
+
+} // namespace bati
+
+//==============================================================================
+namespace bati
+{
+
+namespace
+{
+    /** A stereo WAV of kicks on every beat over a quiet pad, `seconds` long. */
+    juce::File writeKickWav (const juce::File& file, double bpm, double seconds)
+    {
+        const auto n = (int) (seconds * rate);
+        juce::AudioBuffer<float> audio (2, n);
+        audio.clear();
+        const auto kickLength = (int) (0.15 * rate);
+
+        for (auto at = 0.1; at < seconds; at += 60.0 / bpm)
+        {
+            double phase = 0.0;
+            for (int i = 0; i < kickLength; ++i)
+            {
+                const auto j = (int) (at * rate) + i;
+                if (j >= n)
+                    break;
+                const auto t = i / rate;
+                phase += 2.0 * juce::MathConstants<double>::pi * (50.0 + 70.0 * std::exp (-t * 30.0)) / rate;
+                const auto v = (float) (0.7 * std::sin (phase) * std::exp (-t * 15.0));
+                audio.addSample (0, j, v);
+                audio.addSample (1, j, v);
+            }
+        }
+
+        for (int i = 0; i < n; ++i)
+        {
+            const auto pad = (float) (0.05 * std::sin (2.0 * juce::MathConstants<double>::pi * 220.0 * i / rate));
+            audio.addSample (0, i, pad);
+            audio.addSample (1, i, pad);
+        }
+
+        file.deleteFile();
+        std::unique_ptr<juce::OutputStream> stream (new juce::FileOutputStream (file));
+        juce::WavAudioFormat wav;
+        auto writer = wav.createWriterFor (stream, juce::AudioFormatWriterOptions{}.withSampleRate (rate)
+                                                                                   .withNumChannels (2)
+                                                                                   .withBitsPerSample (16));
+        writer->writeFromAudioSampleBuffer (audio, 0, n);
+        return file;
+    }
+}
+
+class AlbumWallSessionTests final : public juce::UnitTest
+{
+public:
+    AlbumWallSessionTests() : juce::UnitTest ("AlbumWall session", "FluidoDJ") {}
+
+    void runTest() override
+    {
+        beginTest ("an endless session over real files plays, beatmixes into the next track and keeps the peaks down");
+
+        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("fluidodj-albumwall");
+        dir.deleteRecursively();
+        dir.createDirectory();
+
+        autodj::TrackPool pool;
+        const double bpms[] { 128, 126, 127, 125 };
+        for (int i = 0; i < 4; ++i)
+        {
+            const auto file = writeKickWav (dir.getChildFile ("kick" + juce::String (i) + ".wav"), bpms[i], 75);
+            auto t = std::make_shared<autodj::CandidateTrack>();
+            t->id = "local:" + file.getFullPathName();
+            t->provider = "library";
+            t->location = file.getFullPathName();
+            t->title = "Kick " + juce::String (i);
+            t->artists = { "Artista " + juce::String (i) };
+            t->durationSec = 75;
+            autodj::BpmInfo bpm;
+            bpm.bpm = bpms[i];
+            bpm.confidence = 0.85;
+            t->bpm = bpm;
+            pool.push_back (t);
+        }
+
+        Settings settings;
+        AudioEngine engine (settings);
+        const auto dbFile = dir.getChildFile ("library.db");
+        Database db (dbFile.getFullPathName());
+        Library library (db);
+        AlbumWallController controller (engine, library);
+
+        std::vector<autodj::PlayerState> states;
+        controller.onChange = [&states] (const autodj::PlayerState& s) { states.push_back (s); };
+
+        auto spec = AlbumWallController::fixedSpec (pool);
+        spec.bpmRange = autodj::BpmBand { 120, 132 };
+        expect (controller.startSession (spec, pool), controller.getLastError());
+
+        auto& channel = engine.getAlbumWall();
+        channel.prepare (rate, block);
+        const auto pump = [] (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+
+        // Let the first track load and the first two get analysed.
+        for (int i = 0; i < 100 && ! channel.getDeck (0).isPlaying() && ! channel.getDeck (1).isPlaying(); ++i)
+            pump (50);
+        pump (6000);
+
+        juce::AudioBuffer<float> buffer (2, block);
+        float peak = 0.0f;
+        int silentBlocks = 0, bothPlaying = 0;
+        const auto blocksPerTick = (int) (0.1 * rate / block);
+
+        for (int tick = 0; tick < 10 * 100; ++tick)
+        {
+            for (int b = 0; b < blocksPerTick; ++b)
+            {
+                channel.render (buffer.getWritePointer (0), buffer.getWritePointer (1), block);
+                peak = std::max (peak, buffer.getMagnitude (0, block));
+                if (tick > 10 && buffer.getMagnitude (0, block) < 1e-4f)
+                    ++silentBlocks;
+            }
+
+            if (channel.getDeck (0).isPlaying() && channel.getDeck (1).isPlaying())
+                ++bothPlaying;
+
+            controller.tick();
+            pump (1);
+        }
+
+        const auto& last = controller.getState();
+        logMessage ("index " + juce::String (last.index) + ", both playing " + juce::String (bothPlaying * 0.1) + " s, silent blocks "
+                    + juce::String (silentBlocks) + ", peak " + juce::String (20.0 * std::log10 (peak), 2) + " dB");
+
+        expect (last.status == autodj::PlayerState::Status::playing);
+        expectGreaterOrEqual (last.index, 1);
+        expectGreaterThan (bothPlaying, 50);
+        expectEquals (silentBlocks, 0);
+        expectLessOrEqual ((double) peak, std::pow (10.0, -3.0 / 20.0) + 1e-3);
+        expect (std::any_of (states.begin(), states.end(), [] (const autodj::PlayerState& s) { return s.beatMatched; }),
+                "a beatmix");
+        expect (std::none_of (states.begin(), states.end(), [] (const autodj::PlayerState& s) { return s.notice.isNotEmpty(); }),
+                "no notices");
+
+        controller.stop();
+        dir.deleteRecursively();
+    }
+};
+
+static AlbumWallSessionTests albumWallSessionTests;
 
 } // namespace bati

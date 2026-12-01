@@ -80,7 +80,8 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
       waveforms (e.getDeck (0), e.getDeck (1), waveformZoom),
       deckA (e, 0, l, s, deckFocus, streaming),
       deckB (e, 1, l, s, deckFocus, streaming),
-      mixer (e, l),
+      albumWall (e, lib),
+      mixer (e, l, albumWall),
       libraryPanel (lib, history, e, deckFocus, s, l, analysis, streaming)
 {
     if (auto saved = settings.getKeyMap())
@@ -278,7 +279,8 @@ void MainComponent::resized()
     decksHeight = juce::jmin (decksHeight, area.getHeight() - minLibraryHeight - gap);
 
     auto decksRow = area.removeFromTop (decksHeight);
-    const auto mixerWidth = juce::jlimit (440, 580, juce::roundToInt ((float) decksRow.getWidth() * 0.34f));
+    const auto mixerWidth = juce::jlimit (440, 580, juce::roundToInt ((float) decksRow.getWidth() * 0.34f))
+                          + MixerPanel::albumWallWidth + 12;
     const auto deckWidth  = (decksRow.getWidth() - mixerWidth - 2 * gap) / 2;
     deckA.setBounds (decksRow.removeFromLeft (deckWidth));
     deckB.setBounds (decksRow.removeFromRight (deckWidth));

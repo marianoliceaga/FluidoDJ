@@ -308,3 +308,8 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 "'{title}' cannot be played; it is replaced by '{other}'." = "«{title}» no se puede reproducir; se cambia por «{other}»."
 "AlbumWall needs at least two tracks with a known BPM in the library." = "AlbumWall necesita al menos dos temas con BPM conocido en la biblioteca."
 "No tracks fit the session." = "Ningún tema encaja en la sesión."
+"Start AlbumWall" = "Arrancar AlbumWall"
+"Stop AlbumWall" = "Detener AlbumWall"
+"Normalize" = "Normalizar"
+"Levels every track to the same loudness and keeps the peaks under -3 dB" = "Nivela todos los temas al mismo volumen y mantiene los picos debajo de -3 dB"
+"Crossfader side of the AlbumWall channel (none: straight to the master)" = "Lado del crossfader del canal AlbumWall (ninguno: directo al master)"

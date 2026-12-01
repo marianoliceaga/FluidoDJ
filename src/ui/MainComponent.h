@@ -84,6 +84,7 @@ private:
 
     WaveformArea waveforms;
     DeckPanel deckA, deckB;
+    AlbumWallController albumWall;
     MixerPanel mixer;
     LibraryPanel libraryPanel;
 
