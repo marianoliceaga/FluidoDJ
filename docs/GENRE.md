@@ -1,6 +1,7 @@
 # Género
 
-Etapa 3 del plan (01/12/2026): el género con conexión. La etapa 4 suma el modelo sin conexión.
+Etapas 3 y 4 del plan (01/12/2026): el género con conexión (Discogs) y sin conexión (un
+modelo propio dentro de la app).
 
 ## La lista de géneros
 
@@ -17,8 +18,7 @@ familia se calcula a partir de él (`styles::genreFamily`):
 2. Si no, por palabras clave ("Progressive House" → House, "Cumbia" → Latino y urbano,
    "Hip-Hop/Rap" → Hip-hop y R&B, "Dance & EDM" → EDM y Crossover).
 3. Cualquier otro género va a "Otros" (Rock, Jazz, Tango).
-4. Los géneros demasiado amplios ("Electronic", "Various") quedan sin familia, para que más
-   adelante los complete el modelo sin conexión.
+4. Los géneros demasiado amplios ("Electronic", "Various") quedan sin familia.
 
 AlbumWall-DJ ponía Cumbia, Salsa, Bachata y Merengue en "Otros". Acá van a "Latino y urbano",
 porque la familia es la que se usa para elegir temas que combinen.
@@ -32,7 +32,7 @@ En este orden, y nunca se reemplaza un género que el archivo ya tiene:
 | La etiqueta del archivo (TCON / GENRE) | Siempre que la tenga |
 | El servicio de streaming (Audius, Internet Archive) | Temas cargados desde ahí |
 | Discogs | Temas sin género, si la búsqueda está activada (Preferencias > General) |
-| Modelo propio sin conexión | Etapa 4 |
+| Modelo propio sin conexión | Lo que todavía no tiene género, siempre que la app traiga un modelo entrenado con música real |
 
 La búsqueda en Discogs se hace al cargar un tema sin género en una bandeja (aunque ya tenga
 grilla), y en "Analizar todos los temas sin BPM/Key" y "Analizar una carpeta y sus
@@ -92,8 +92,71 @@ motivo (un house a 132) queda como está.
 - Un archivo releído conserva lo que la biblioteca ya sabía y sus etiquetas no tienen: BPM y
   tonalidad importados de otros programas, y la grilla mientras no cambie el BPM.
 
+## Modelo sin conexión
+
+Para las fiestas sin internet. Es una red neuronal chica (una capa oculta) que escucha los
+30 segundos del medio del tema y elige una familia. Corre en milisegundos y no necesita nada
+de afuera.
+
+**Qué escucha** (`src/genre/GenreFeatures.*`, 114 números):
+
+- el timbre: 32 bandas mel y 12 MFCC, con su promedio y cuánto varían;
+- el brillo, el ruido y los ataques (centroide, rolloff, planitud y flujo espectral);
+- cuánto pesan los graves, el volumen y su dinámica;
+- el tempo y qué tan marcado es el pulso entre 60 y 200 BPM.
+
+El mismo código calcula esos números para entrenar y dentro de la app, así el modelo ve lo
+mismo en los dos lados.
+
+**Qué hace con lo que adivina:**
+
+| Confianza | Archivo | Biblioteca |
+|---|---|---|
+| Alta (desde el umbral del entrenamiento) | Se escribe el género de la familia ("Techno", "Latin", "Hip-Hop") | Igual |
+| Baja | No se toca | Se muestra con "?" ("House?"), en gris |
+| "Otros" | No se toca (no es un género) | Nada |
+
+El umbral sale del entrenamiento: es la confianza desde la cual, en temas que el modelo no
+vio, acierta al menos el 85 %. Una adivinanza con "?" no se usa para corregir el BPM, y no
+impide que más adelante Discogs encuentre el género.
+
+**Con qué se entrena.** Con clips de 30 segundos del
+[Free Music Archive](https://github.com/mdeff/fma) (FMA), y solo con los que tienen licencia
+CC BY, CC BY-SA, CC0 o dominio público. Los NonCommercial y NoDerivatives quedan afuera.
+
+- Cada clip lleva como etiqueta la familia de sus géneros en FMA, con el mismo mapeo que usa
+  la app.
+- Se dejan afuera los clips cuyos géneros apuntan a dos familias o son demasiado amplios
+  ("Electronic" a secas).
+- Hay un máximo por familia (900) y por artista (4 por familia).
+- Los temas de un mismo artista quedan todos del mismo lado (entrenamiento o validación),
+  para que el puntaje no se infle.
+
+**Cómo se entrena.** En GitHub Actions: workflow "Train genre model", a mano desde la
+pestaña Actions.
+
+1. Compila `FluidoDJGenreTool`.
+2. Elige los temas (`tools/genre/fma_select.py`).
+3. Baja solo esos clips del archivo de FMA (`tools/genre/fma_fetch.py`, con pedidos por
+   rango, sin bajar los 93 GB) y calcula sus números en tandas, borrando el audio de cada
+   tanda.
+4. Entrena (`tools/genre/train.py`, solo numpy).
+5. Sube a una rama nueva, `genre-model-<número>`, el modelo (`src/genre/GenreModelData.cpp`)
+   y su informe (`docs/genre-model-report.md`, con aciertos por familia y confusiones).
+6. Para usarlo, esa rama entra con un pull request.
+
+También se puede entrenar en una PC con Python:
+
+```
+FluidoDJGenreTool features lista.csv numeros.csv   # lista.csv: file,label,group
+python tools/genre/train.py numeros.csv --real --out src/genre/GenreModelData.cpp --report informe.md
+```
+
+La app usa el modelo solo si fue entrenado con música real (`--real`) y con la misma
+versión de los números (`genre::featureVersion`). El que viene en el código hasta el primer
+entrenamiento se entrenó con los temas sintéticos del banco de pruebas, solo para probar el
+circuito, y la app no lo usa.
+
 ## Pendiente
 
-- Temas con un género dudoso: el plan dice mostrarlo con "?" en la biblioteca. Hoy no se
-  guarda. Se suma con el modelo de la etapa 4, que da su propia confianza.
 - Mostrar el género en las bandejas.

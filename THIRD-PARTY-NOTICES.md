@@ -55,6 +55,23 @@ the Internet Archive. The licence texts are at <https://creativecommons.org/lice
 publish a recording that includes CC BY-SA tracks, that licence asks you to credit them and
 share the recording under the same licence.
 
+## Discogs (genre lookup)
+
+Missing genres can be looked up with the Discogs API (<https://www.discogs.com>), under its
+API Terms of Use. This application uses Discogs' API but is not affiliated with, sponsored or
+endorsed by Discogs. Genres found there are credited in the library with "Data provided by
+Discogs." and a link to the release page.
+
+## Free Music Archive (genre model training data)
+
+The offline genre model was trained on 30-second clips from the Free Music Archive dataset
+(Defferrard et al., "FMA: A Dataset for Music Analysis", ISMIR 2017,
+<https://github.com/mdeff/fma>). Only clips published under Creative Commons Attribution
+(CC BY), Attribution-ShareAlike (CC BY-SA), CC0 or public domain were used. Copyright in each
+track belongs to its artist. No audio from them is included in the app: only the model's
+weights, learned from numbers computed from the clips. The tracks used, with their artists
+and licences, are listed in the source code (docs/genre-model-tracks.csv).
+
 ---
 
 # License texts

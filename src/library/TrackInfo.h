@@ -16,9 +16,16 @@ struct TrackInfo
     double firstBeat = -1.0; // beat grid anchor in seconds, -1 = unknown (analysis only)
     MusicalKey key;
     juce::String genre;      // as the tags or the source write it ("Deep House")
-    // Where a genre the app found came from ("Discogs") and its page there, for the
-    // attribution link. Empty for the file's own genre.
+    // Where a genre the app found came from and its page there, for the attribution
+    // link: "Discogs", "FluidoDJ" (the offline model, sure) or "FluidoDJ?" (the model's
+    // guess, not sure enough to write to the file). Empty for the file's own genre.
     juce::String genreSource, genreUrl;
+
+    /** A guess shown with "?" and never written to the file. */
+    bool isGenreGuess() const { return genreSource.endsWithChar ('?'); }
+
+    /** The genre as the library shows it ("House?" for a guess). */
+    juce::String getDisplayGenre() const { return isGenreGuess() && genre.isNotEmpty() ? genre + "?" : genre; }
     double duration = 0.0;   // seconds
     juce::int64 modified = 0; // file modification time (ms since epoch)
     juce::int64 size = 0;

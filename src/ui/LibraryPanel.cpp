@@ -219,7 +219,9 @@ public:
                 break;
 
             case colGenre:
-                g.drawText (track.genre, area.reduced (4.0f, 0.0f), juce::Justification::centredLeft, true);
+                if (track.isGenreGuess())
+                    g.setColour (Palette::textDim);
+                g.drawText (track.getDisplayGenre(), area.reduced (4.0f, 0.0f), juce::Justification::centredLeft, true);
                 break;
 
             default:

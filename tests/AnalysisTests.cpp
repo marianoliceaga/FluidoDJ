@@ -1,6 +1,7 @@
 #include <juce_core/juce_core.h>
 
 #include "analysis/TrackAnalyzer.h"
+#include "genre/GenreFeatures.h"
 
 namespace bati
 {
@@ -340,6 +341,40 @@ public:
             expectEquals (asked.size(), 1, "asked once per session");
 
             queue.setOnlineGenreLookup ([] { return false; });
+        }
+
+        beginTest ("The offline model: sure guesses are written, others only shown");
+        {
+            auto sure = true;
+            queue.setGenreModel ([&sure] (const std::vector<float>& features)
+            {
+                genre::Prediction p;
+                if (features.size() == (size_t) genre::numFeatures())
+                {
+                    p.family = "Techno";
+                    p.confidence = sure ? 0.95 : 0.4;
+                    p.sure = sure;
+                }
+                return p;
+            });
+
+            const auto folder = dir.getChildFile ("model");
+            folder.createDirectory();
+            const auto first = folder.getChildFile ("first.wav");
+            const auto second = folder.getChildFile ("second.wav");
+            writeWav (first);
+            writeWav (second);
+
+            queue.add ({ first });
+            waitForQueue();
+            expectEquals (TagReader::read (first).genre, juce::String ("Techno"));
+
+            sure = false;
+            queue.add ({ second });
+            waitForQueue();
+            expect (TagReader::read (second).genre.isEmpty(), "a guess is not written");
+
+            queue.setGenreModel (nullptr);
         }
 
         dir.deleteRecursively();

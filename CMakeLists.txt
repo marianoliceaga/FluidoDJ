@@ -172,6 +172,9 @@ target_sources(FluidoDJ PRIVATE
     src/control/MidiController.cpp
     src/control/MidiMapping.cpp
     src/genre/Discogs.cpp
+    src/genre/GenreFeatures.cpp
+    src/genre/GenreModel.cpp
+    src/genre/GenreModelData.cpp
     src/genre/StyleCatalog.cpp
     src/genre/StyleCatalogData.cpp
     src/i18n/Localisation.cpp
@@ -250,6 +253,9 @@ target_sources(FluidoDJTests PRIVATE
     tests/bench/SyntheticMusic.cpp
     src/analysis/AnalysisQueue.cpp
     src/genre/Discogs.cpp
+    src/genre/GenreFeatures.cpp
+    src/genre/GenreModel.cpp
+    src/genre/GenreModelData.cpp
     src/genre/StyleCatalog.cpp
     src/genre/StyleCatalogData.cpp
     src/streaming/ArchiveProvider.cpp
@@ -331,6 +337,37 @@ if(MSVC)
 endif()
 
 target_link_libraries(FluidoDJAnalysisBench
+    PRIVATE
+        juce::juce_audio_formats
+        juce::juce_dsp
+        juce::juce_graphics
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+
+# --- Genre model tool (features for training, label mapping; see docs/GENRE.md) ----
+juce_add_console_app(FluidoDJGenreTool PRODUCT_NAME "FluidoDJGenreTool")
+
+target_sources(FluidoDJGenreTool PRIVATE
+    tools/genre/GenreTool.cpp
+    tests/bench/SyntheticMusic.cpp
+    src/analysis/TrackAnalyzer.cpp
+    src/genre/GenreFeatures.cpp
+    src/genre/GenreModel.cpp
+    src/genre/GenreModelData.cpp
+    src/genre/StyleCatalog.cpp
+    src/genre/StyleCatalogData.cpp
+    src/library/MusicalKey.cpp)
+
+target_include_directories(FluidoDJGenreTool PRIVATE src tests/bench)
+target_compile_definitions(FluidoDJGenreTool PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_FLAC=1
+    JUCE_USE_MP3AUDIOFORMAT=1)
+
+if(MSVC)
+    target_compile_options(FluidoDJGenreTool PRIVATE /utf-8)
+endif()
+
+target_link_libraries(FluidoDJGenreTool
     PRIVATE
         juce::juce_audio_formats
         juce::juce_dsp
