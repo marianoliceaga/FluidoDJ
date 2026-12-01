@@ -166,6 +166,10 @@ target_sources(FluidoDJ PRIVATE
     src/audio/Deck.cpp
     src/audio/DeckFx.cpp
     src/audio/Recorder.cpp
+    src/autodj/AutoDjSession.cpp
+    src/autodj/Music.cpp
+    src/autodj/Planner.cpp
+    src/autodj/Transitions.cpp
     src/control/Actions.cpp
     src/control/KeyboardController.cpp
     src/control/KeyMap.cpp
@@ -250,7 +254,12 @@ target_sources(FluidoDJTests PRIVATE
     tests/ImportMidiTests.cpp
     tests/StreamingTests.cpp
     tests/GenreTests.cpp
+    tests/AutoDjTests.cpp
     tests/bench/SyntheticMusic.cpp
+    src/autodj/AutoDjSession.cpp
+    src/autodj/Music.cpp
+    src/autodj/Planner.cpp
+    src/autodj/Transitions.cpp
     src/analysis/AnalysisQueue.cpp
     src/genre/Discogs.cpp
     src/genre/GenreFeatures.cpp
