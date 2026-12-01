@@ -234,6 +234,8 @@ target_sources(FluidoDJTests PRIVATE
     tests/FxTests.cpp
     tests/ImportMidiTests.cpp
     tests/StreamingTests.cpp
+    tests/bench/SyntheticMusic.cpp
+    src/analysis/AnalysisQueue.cpp
     src/streaming/ArchiveProvider.cpp
     src/streaming/AudiusProvider.cpp
     src/control/MidiMapping.cpp
@@ -256,7 +258,7 @@ target_sources(FluidoDJTests PRIVATE
     src/ui/BatiLookAndFeel.cpp
     src/ui/KeyboardPanel.cpp)
 
-target_include_directories(FluidoDJTests PRIVATE src)
+target_include_directories(FluidoDJTests PRIVATE src tests/bench)
 target_compile_definitions(FluidoDJTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=${FLUIDODJ_USE_CURL} JUCE_UNIT_TESTS=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_FLAC=1)
 
 if(MSVC)

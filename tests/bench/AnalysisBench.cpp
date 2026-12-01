@@ -97,7 +97,7 @@ namespace
 
     struct Tally
     {
-        int bpmCount = 0, bpmExact = 0, bpmClose = 0, bpmOctave = 0;
+        int bpmCount = 0, bpmFine = 0, bpmExact = 0, bpmClose = 0, bpmOctave = 0;
         int keyCount = 0, keyExact = 0;
         double keyScore = 0.0, seconds = 0.0;
 
@@ -107,6 +107,7 @@ namespace
             {
                 ++bpmCount;
                 const auto near = [&] (double target, double tolerance) { return std::abs (bpm - target) <= tolerance; };
+                if (near (truth.bpm, 0.01)) ++bpmFine;
                 if (near (truth.bpm, 0.1)) ++bpmExact;
                 if (near (truth.bpm, truth.bpm * 0.04)) ++bpmClose;
                 for (auto f : { 1.0, 2.0, 0.5, 3.0, 1.0 / 3.0, 1.5, 2.0 / 3.0 })
@@ -130,7 +131,8 @@ namespace
             const auto pct = [] (int a, int b) { return b > 0 ? juce::String (100.0 * a / b, 1) + "%" : juce::String ("-"); };
             return name.paddedRight (' ', 11)
                  + " BPM n=" + juce::String (bpmCount).paddedRight (' ', 4)
-                 + " exact " + pct (bpmExact, bpmCount).paddedRight (' ', 7)
+                 + " 0.01 " + pct (bpmFine, bpmCount).paddedRight (' ', 7)
+                 + " 0.1 " + pct (bpmExact, bpmCount).paddedRight (' ', 7)
                  + " 4% " + pct (bpmClose, bpmCount).paddedRight (' ', 7)
                  + " x2/x3 " + pct (bpmOctave, bpmCount).paddedRight (' ', 7)
                  + " | key n=" + juce::String (keyCount).paddedRight (' ', 4)

@@ -87,6 +87,8 @@ private:
     void showCollection();
     void showSession (juce::int64 session);
     void chooseFolder();
+    /** Analyses every audio file in a folder and its subfolders, filling in missing BPM and key tags. */
+    void chooseFolderToAnalyse();
     void exportSession (bool csv);
     juce::File getSelectedFile() const;
     juce::Array<juce::File> getSelectedFiles() const;

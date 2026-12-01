@@ -11,10 +11,12 @@ namespace bati
 
 /** Detects tempo and key from audio.
 
-    BPM: an onset-strength envelope (spectral flux) is measured at the frequency of
-    each candidate tempo (70-180 BPM, the usual DJ range) and its harmonics, with a mild preference for
-    usual dance tempos to pick the right half/double; the exact value is then refined
-    without that preference.
+    BPM: an onset-strength envelope (spectral flux) over the whole track is measured at
+    the frequency of each candidate tempo (70-180 BPM, the usual DJ range) and its
+    harmonics, with a mild preference for usual dance tempos to pick the right
+    half/double. The exact value comes from a fine search (+-1.5 BPM in 0.005 steps,
+    interpolated) of the same periodicity without that preference, and is snapped to the
+    whole number when within 0.03. The grid starts at the strongest kick phase.
 
     Key: a chromagram (energy per pitch class, 65 Hz - 2 kHz) summed over the whole
     track is correlated with Temperley's major and minor key profiles.

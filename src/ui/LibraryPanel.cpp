@@ -1001,7 +1001,7 @@ void LibraryPanel::showTrackMenu (int row)
         if (t.bpm <= 0.0 || ! t.key.isValid())
             missing.add (t.file);
 
-    enum { analyseSelected = 1, analyseMissing, cancel, loadA, loadB };
+    enum { analyseSelected = 1, analyseMissing, analyseFolder, cancel, loadA, loadB };
 
     juce::PopupMenu menu;
     menu.addItem (analyseSelected, selected.size() == 1 ? TRANS ("Analyse BPM/Key")
@@ -1010,6 +1010,7 @@ void LibraryPanel::showTrackMenu (int row)
                   ! selected.isEmpty());
     menu.addItem (analyseMissing, TRANS ("Analyse all tracks without BPM/Key") + " (" + juce::String (missing.size()) + ")",
                   ! missing.isEmpty());
+    menu.addItem (analyseFolder, TRANS ("Analyse a folder and its subfolders..."));
 
     if (analysis.isBusy())
         menu.addItem (cancel, TRANS ("Cancel analysis"));
@@ -1027,8 +1028,9 @@ void LibraryPanel::showTrackMenu (int row)
 
         switch (result)
         {
-            case analyseSelected: safeThis->analysis.add (selected); break;
+            case analyseSelected: safeThis->analysis.add (selected, AnalysisQueue::Mode::replace); break;
             case analyseMissing:  safeThis->analysis.add (missing); break;
+            case analyseFolder:   safeThis->chooseFolderToAnalyse(); break;
             case cancel:          safeThis->analysis.cancelAll(); break;
             case loadA:           safeThis->loadSelected (0); break;
             case loadB:           safeThis->loadSelected (1); break;
@@ -1374,6 +1376,19 @@ bool LibraryPanel::keyPressed (const juce::KeyPress& key, juce::Component*)
 }
 
 //== Folders and export ==========================================================
+void LibraryPanel::chooseFolderToAnalyse()
+{
+    chooser = std::make_unique<juce::FileChooser> (TRANS ("Choose a folder to analyse"),
+                                                   juce::File::getSpecialLocation (juce::File::userMusicDirectory));
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                          [this] (const juce::FileChooser& fc)
+    {
+        if (fc.getResult().isDirectory() && analysis.addFolder (fc.getResult()) == 0)
+            status.setText (TRANS ("No audio files in that folder"), juce::dontSendNotification);
+    });
+}
+
 void LibraryPanel::chooseFolder()
 {
     chooser = std::make_unique<juce::FileChooser> (TRANS ("Choose a music folder"),

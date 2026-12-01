@@ -2,7 +2,6 @@
 
 #include <juce_dsp/juce_dsp.h>
 
-#include <numeric>
 
 namespace bati
 {
@@ -45,19 +44,17 @@ namespace
         return smoothed;
     }
 
-    /** Spectral-flux onset envelopes: full band (for the tempo) and bass only (for
-        the beat phase: kicks mark the beats, hats and claps often fall between them). */
+    /** Spectral-flux onset envelope over the full band (for the tempo). */
     void onsetEnvelopes (const float* mono, int numSamples, double sampleRate, double& framesPerSecond,
-                         std::vector<float>& full, std::vector<float>& bass)
+                         std::vector<float>& full)
     {
         constexpr int order = 10, fftSize = 1 << order;
         const auto hop = juce::jmax (1, juce::roundToInt (sampleRate / 172.0)); // ~5.8 ms
         framesPerSecond = sampleRate / hop;
-        const auto bassBins = juce::jmax (2, (int) (150.0 * fftSize / sampleRate));
 
         juce::dsp::FFT fft (order);
         juce::dsp::WindowingFunction<float> window (fftSize, juce::dsp::WindowingFunction<float>::hann);
-        std::vector<float> buffer (fftSize * 2), previous (fftSize / 2 + 1, 0.0f), rawFull, rawBass;
+        std::vector<float> buffer (fftSize * 2), previous (fftSize / 2 + 1, 0.0f), rawFull;
 
         for (int start = 0; start + fftSize <= numSamples; start += hop)
         {
@@ -66,23 +63,19 @@ namespace
             window.multiplyWithWindowingTable (buffer.data(), fftSize);
             fft.performFrequencyOnlyForwardTransform (buffer.data(), true);
 
-            float flux = 0.0f, bassFlux = 0.0f;
+            float flux = 0.0f;
             for (int b = 1; b <= fftSize / 2; ++b)
             {
                 const auto value = std::log1p (100.0f * buffer[(size_t) b]);
                 const auto rise = juce::jmax (0.0f, value - previous[(size_t) b]);
                 flux += rise;
-                if (b <= bassBins)
-                    bassFlux += rise;
                 previous[(size_t) b] = value;
             }
 
             rawFull.push_back (flux);
-            rawBass.push_back (bassFlux);
         }
 
         full = cleanEnvelope (rawFull, framesPerSecond);
-        bass = cleanEnvelope (rawBass, framesPerSecond);
     }
 
     /** Offset from the middle of a kick's energy rise to its start (calibrated with
@@ -215,94 +208,6 @@ namespace
         return std::fmod (std::fmod (result, period) + period, period);
     }
 
-    /** Phase of the component at angular frequency w (radians per frame) in the
-        frames [start, end), measured at their energy-weighted centre (not the middle of
-        the range: a breakdown with no beats would shift where the phase really applies),
-        and how strong that component is. */
-    struct Phase { double angle, centre, strength; };
-
-    Phase phaseAt (const std::vector<float>& e, size_t start, size_t end, double w)
-    {
-        double weight = 0.0, weighted = 0.0;
-        for (auto n = start; n < end; ++n)
-        {
-            weight += e[n];
-            weighted += e[n] * (double) n;
-        }
-
-        const auto centre = weight > 0.0 ? weighted / weight : (start + end) / 2.0;
-        double re = 0.0, im = 0.0;
-
-        for (auto n = start; n < end; ++n)
-        {
-            const auto angle = w * ((double) n - centre);
-            re += e[n] * std::cos (angle);
-            im -= e[n] * std::sin (angle);
-        }
-
-        return { std::atan2 (im, re), centre, std::sqrt (re * re + im * im) };
-    }
-
-    /** Tempo correction from how the beat phase moves through the track: the phase is
-        measured in 8-second windows, unwrapped, and a line is fitted through it (weighted
-        by how clearly each window beats). Its slope is the tempo error. Windows without
-        a clear beat (intros, breakdowns) count for little or nothing. Returns the
-        corrected BPM, or the same one if the phase gives no reliable answer. */
-    double refineByPhase (const std::vector<float>& e, double fps, double bpm)
-    {
-        const auto w = juce::MathConstants<double>::twoPi * (bpm / 60.0) / fps;
-        static const int segments = juce::jmax (2, juce::SystemStats::getEnvironmentVariable ("FDJ_SEG", "2").getIntValue());
-        const auto length = e.size() / (size_t) segments;
-        if (length < (size_t) (fps * 4.0))
-            return bpm;
-
-        std::vector<Phase> windows;
-        double strongest = 0.0;
-        for (size_t start = 0; start + length <= e.size(); start += length)
-        {
-            windows.push_back (phaseAt (e, start, start + length, w));
-            strongest = juce::jmax (strongest, windows.back().strength);
-        }
-
-        // Each angle is about (w_true - w) * centre + constant: unwrap it along the track.
-        std::vector<double> xs, ys, weights;
-        double previous = 0.0;
-        for (const auto& p : windows)
-        {
-            if (p.strength < 0.25 * strongest)
-                continue;
-
-            auto angle = p.angle;
-            if (! ys.empty())
-                angle = previous + std::remainder (angle - previous, juce::MathConstants<double>::twoPi);
-
-            xs.push_back (p.centre);
-            ys.push_back (angle);
-            weights.push_back (p.strength);
-            previous = angle;
-        }
-
-        if (xs.size() < 2)
-            return bpm;
-
-        double sw = 0, sx = 0, sy = 0;
-        for (size_t i = 0; i < xs.size(); ++i) { sw += weights[i]; sx += weights[i] * xs[i]; sy += weights[i] * ys[i]; }
-        const auto mx = sx / sw, my = sy / sw;
-        double sxx = 0, sxy = 0;
-        for (size_t i = 0; i < xs.size(); ++i)
-        {
-            sxx += weights[i] * (xs[i] - mx) * (xs[i] - mx);
-            sxy += weights[i] * (xs[i] - mx) * (ys[i] - my);
-        }
-
-        if (sxx <= 0.0)
-            return bpm;
-
-        const auto correctedOmega = w + sxy / sxx;
-        const auto corrected = correctedOmega * fps * 60.0 / juce::MathConstants<double>::twoPi;
-        return std::abs (corrected - bpm) > 1.0 ? bpm : corrected; // implausible: keep the estimate
-    }
-
     /** A beat at `bpm` puts energy at its frequency and its multiples. Summing the
         harmonics (weighted 1/k) makes the true tempo beat its half and double. */
     double periodicity (const std::vector<float>& envelope, double framesPerSecond, double bpm)
@@ -354,8 +259,8 @@ namespace
 TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSamples, double sampleRate)
 {
     double fps = 0.0;
-    std::vector<float> envelope, bass;
-    onsetEnvelopes (mono, numSamples, sampleRate, fps, envelope, bass);
+    std::vector<float> envelope;
+    onsetEnvelopes (mono, numSamples, sampleRate, fps, envelope);
 
     if (envelope.size() < (size_t) (fps * 8.0)) // need a few seconds
         return {};
@@ -372,30 +277,31 @@ TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSampl
     if (best <= 0.0)
         return {};
 
-    // Refine around the chosen region using periodicity alone.
+    // Refine around the chosen region using periodicity alone, then interpolate between
+    // the grid steps (parabola through the best step and its neighbours). Over a whole
+    // track the peak is sharp enough to give the tempo within about 0.01 BPM.
+    //
+    // (An earlier version also tracked how the beat phase drifts through the track. On
+    // the analysis bench that made things worse: when the bass line or the drums change
+    // between sections, the phase jumps and the drift is misread. See docs/ANALYSIS.md.)
+    constexpr double step = 0.005;
     const auto centre = best;
-    bestScore = 0.0;
-    for (double bpm = centre - 1.5; bpm <= centre + 1.5; bpm += 0.005)
+    std::vector<double> scores;
+    std::vector<double> tempos;
+    for (double bpm = centre - 1.5; bpm <= centre + 1.5; bpm += step)
     {
-        const auto score = periodicity (envelope, fps, bpm);
-        if (score > bestScore) { bestScore = score; best = bpm; }
+        tempos.push_back (bpm);
+        scores.push_back (periodicity (envelope, fps, bpm));
     }
 
-    // Beat phase comes from the bass envelope (kicks mark the beats); tracks without
-    // bass onsets fall back to the full-band envelope.
-    const auto bassEnergy = std::accumulate (bass.begin(), bass.end(), 0.0);
-    const auto& phaseSource = bassEnergy > 1.0e-3 ? bass : envelope;
-
-    // Precise tempo: any tempo error makes the beat phase drift through the track, and
-    // that drift gives the correction. Repeated a few times, it converges to a tiny
-    // fraction of a BPM, which matters because sync errors add up over minutes of playback.
-    for (int iteration = 0; iteration < 4; ++iteration)
+    const auto peak = (size_t) (std::max_element (scores.begin(), scores.end()) - scores.begin());
+    best = tempos[peak];
+    if (peak > 0 && peak + 1 < scores.size())
     {
-        const auto corrected = refineByPhase (phaseSource, fps, best);
-        const auto change = std::abs (corrected - best);
-        best = corrected;
-        if (change < 1.0e-4)
-            break;
+        const auto a = scores[peak - 1], b = scores[peak], c = scores[peak + 1];
+        const auto denominator = a - 2.0 * b + c;
+        if (denominator < 0.0)
+            best += step * juce::jlimit (-0.5, 0.5, 0.5 * (a - c) / denominator);
     }
 
     // Most electronic music has a whole-number tempo: snap when within 0.03 BPM.

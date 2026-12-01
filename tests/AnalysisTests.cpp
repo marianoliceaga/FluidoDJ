@@ -170,3 +170,166 @@ public:
 static AnalyseRealFiles analyseRealFiles;
 
 } // namespace bati
+
+//==============================================================================
+#include "analysis/AnalysisQueue.h"
+#include "app/Settings.h"
+#include "library/Database.h"
+#include "library/TagReader.h"
+#include "SyntheticMusic.h"
+
+namespace bati
+{
+
+/** The analysis queue writes only the missing BPM and key into the tags, except the
+    explicit "Analyse BPM/Key" command, which replaces them. */
+class AnalysisQueueTests : public juce::UnitTest
+{
+public:
+    AnalysisQueueTests() : juce::UnitTest ("Analysis queue and tags", "FluidoDJ") {}
+
+    void runTest() override
+    {
+        const auto dir = juce::File::createTempFile ("fluidodj-analysis");
+        dir.createDirectory();
+
+        bench::TrackSpec spec;              // house at 124 BPM in C major
+        spec.bpm = 124.0;
+        spec.tonic = 0;
+        spec.major = true;
+        const auto audio = bench::render (spec, 44100.0);
+
+        const auto writeWav = [&] (const juce::File& file)
+        {
+            juce::WavAudioFormat wav;
+            std::unique_ptr<juce::OutputStream> stream (file.createOutputStream().release());
+            std::unique_ptr<juce::AudioFormatWriter> writer (wav.createWriterFor (stream.get(), 44100.0, 1, 16, {}, 0));
+            stream.release();
+            const float* channels[] { audio.data() };
+            writer->writeFromFloatArrays (channels, 1, (int) audio.size());
+        };
+
+        Settings settings;
+        AudioEngine engine (settings);
+        Database db (":memory:");
+        Library library (db);
+        AnalysisQueue queue (library, engine);
+
+        const auto waitForQueue = [&]
+        {
+            const auto deadline = juce::Time::getMillisecondCounter() + 120000;
+            do
+                juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+            while (queue.isBusy() && juce::Time::getMillisecondCounter() < deadline);
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+        };
+
+        const auto c = MusicalKey::fromPitchClass (0, true);
+        const auto am = MusicalKey::fromPitchClass (9, false);
+
+        beginTest ("Filling in keeps a BPM the tags already have");
+        {
+            const auto file = dir.getChildFile ("half.wav");
+            writeWav (file);
+            expect (TagReader::writeBpmAndKey (file, 62.0, {}));
+
+            queue.add ({ file });
+            waitForQueue();
+
+            const auto tags = TagReader::read (file);
+            expectWithinAbsoluteError (tags.bpm, 62.0, 0.001);
+            expect (tags.key == c, "key filled in: " + tags.key.toString (KeyNotation::musical));
+        }
+
+        beginTest ("Analyse BPM/Key replaces both");
+        {
+            const auto file = dir.getChildFile ("half.wav");
+            queue.add ({ file }, AnalysisQueue::Mode::replace);
+            waitForQueue();
+
+            const auto tags = TagReader::read (file);
+            expectWithinAbsoluteError (tags.bpm, 124.0, 0.01);
+            expect (tags.key == c);
+        }
+
+        beginTest ("A folder and its subfolders: only what is missing");
+        {
+            const auto folder = dir.getChildFile ("music");
+            const auto tagged = folder.getChildFile ("tagged.wav");
+            const auto untagged = folder.getChildFile ("sub/untagged.wav");
+            untagged.getParentDirectory().createDirectory();
+            writeWav (tagged);
+            writeWav (untagged);
+            expect (TagReader::writeBpmAndKey (tagged, 100.0, am));
+            const auto before = tagged.getLastModificationTime();
+
+            expectEquals (queue.addFolder (folder), 2);
+            waitForQueue();
+
+            const auto kept = TagReader::read (tagged);
+            expectWithinAbsoluteError (kept.bpm, 100.0, 0.001);
+            expect (kept.key == am);
+            expect (tagged.getLastModificationTime() == before, "a file with both tags is not touched");
+
+            const auto filled = TagReader::read (untagged);
+            expectWithinAbsoluteError (filled.bpm, 124.0, 0.01);
+            expect (filled.key == c);
+            expectEquals (queue.getWriteFailures(), 0);
+        }
+
+        dir.deleteRecursively();
+    }
+};
+
+static AnalysisQueueTests analysisQueueTests;
+
+/** A small slice of the analysis bench (one track of each style), so a change that
+    makes detection worse fails the tests. The full bench is tests/bench. */
+class AnalysisBenchSlice : public juce::UnitTest
+{
+public:
+    AnalysisBenchSlice() : juce::UnitTest ("Analysis bench slice", "FluidoDJ") {}
+
+    void runTest() override
+    {
+        beginTest ("Nine synthetic tracks, one per style, mixed chord progressions");
+        double keyScore = 0.0;
+        int keys = 0;
+        const auto corpus = bench::makeCorpus (108);
+
+        for (size_t i = 0; i < corpus.size(); i += 13) // 13: every style, mixed progressions
+        {
+            const auto& spec = corpus[i];
+            const auto audio = bench::render (spec, 44100.0);
+            const auto tempo = TrackAnalyzer::detectTempo (audio.data(), (int) audio.size(), 44100.0);
+            const auto key = TrackAnalyzer::estimateKey (audio.data(), (int) audio.size(), 44100.0).key;
+
+            int tonic = -1;
+            for (int pc = 0; pc < 12; ++pc)
+                if (MusicalKey::fromPitchClass (pc, key.major) == key)
+                    tonic = pc;
+            keyScore += bench::keyScore (spec.tonic, spec.major, tonic, key.major);
+            ++keys;
+
+            logMessage (bench::styleName (spec.style) + ": " + juce::String (spec.bpm) + " BPM -> " + juce::String (tempo.bpm, 3)
+                        + ", key " + MusicalKey::fromPitchClass (spec.tonic, spec.major).toString (KeyNotation::musical)
+                        + " -> " + key.toString (KeyNotation::musical));
+
+            if (spec.style == bench::Style::ambient)
+                continue;
+
+            // Within 0.1 BPM, at the tempo or (hip-hop) its double.
+            const auto near = [&] (double f) { return std::abs (tempo.bpm - spec.bpm * f) <= 0.1; };
+            expect (near (1.0) || near (2.0) || near (0.5), bench::styleName (spec.style) + " tempo");
+        }
+
+        // A floor just under today's result on these tracks (MIREX score 0.71 on the
+        // whole bench): it catches a change that makes key detection worse.
+        logMessage ("MIREX key score " + juce::String (keyScore / keys, 3));
+        expectGreaterOrEqual (keyScore / keys, 0.6, "MIREX key score");
+    }
+};
+
+static AnalysisBenchSlice analysisBenchSlice;
+
+} // namespace bati
