@@ -1,0 +1,192 @@
+name: Release
+
+# Builds FluidoDJ for Windows and publishes a GitHub release with:
+#   - FluidoDJ-<version>-portable-x64.zip   no installation (exe + libmp3lame.dll + texts)
+#   - FluidoDJ-<version>-Setup.exe          Inno Setup installer
+#   - FluidoDJ-<version>-x64-store.msix     unsigned MSIX to upload to Partner Center
+#   - FluidoDJ-<version>-x64.msix           MSIX package (self-signed, see the release notes)
+#
+# The repository is private, so its releases are visible only to its collaborators:
+# they are the files to sell on the website and to upload to Partner Center.
+#
+# Run it from the Actions tab ("Run workflow", enter the version, e.g. 1.0.0) or push a
+# tag such as 1.0.0. The release gets the tag of the version.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release (major.minor.patch, e.g. 1.0.0). The tag has the same name.
+        required: true
+        type: string
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      INPUT_VERSION: ${{ inputs.version }}
+      TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+    steps:
+      - name: Work out the version
+        id: version
+        shell: pwsh
+        run: |
+          $version = if ($env:TAG_NAME) { $env:TAG_NAME } else { $env:INPUT_VERSION }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Not a major.minor.patch version: '$version'" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/checkout@v4
+
+      # A draft release for the tag is fine: it is filled in and published below.
+      - name: Make sure the release is not published yet
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $json = gh release view $env:VERSION --repo $env:GITHUB_REPOSITORY --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0 -and -not ($json | ConvertFrom-Json).isDraft) { throw "Release $env:VERSION is already published" }
+          $global:LASTEXITCODE = 0
+
+      - name: Set up the MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # Static C runtime: the portable exe runs without the Visual C++ redistributable.
+      - name: Configure
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          "-DFLUIDODJ_VERSION=$env:VERSION"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --target FluidoDJ
+
+      # app\ holds what is installed: the exe and the LAME DLL (LGPL, kept replaceable).
+      - name: Collect the program
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $exe = Get-ChildItem build -Recurse -Filter FluidoDJ.exe | Where-Object { $_.FullName -match 'FluidoDJ_artefacts' } | Select-Object -First 1
+          if (-not $exe) { throw 'FluidoDJ.exe was not built' }
+          $dll = Join-Path $exe.DirectoryName 'libmp3lame.dll'
+          if (-not (Test-Path $dll)) { throw 'libmp3lame.dll is not next to the exe' }
+          New-Item app, dist -ItemType Directory | Out-Null
+          Copy-Item $exe.FullName, $dll app
+          "{0} MB" -f [math]::Round($exe.Length / 1MB, 1)
+          (Get-Item $exe.FullName).VersionInfo | Format-List FileVersion, ProductVersion
+
+      - name: Portable zip
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $folder = "FluidoDJ-$env:VERSION"
+          New-Item "portable\$folder" -ItemType Directory | Out-Null
+          Copy-Item app\*, EULA.md, THIRD-PARTY-NOTICES.md "portable\$folder"
+          Compress-Archive -Path "portable\$folder" -DestinationPath "dist\FluidoDJ-$env:VERSION-portable-x64.zip"
+
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\app" "/DOutputDir=$PWD\dist" packaging\FluidoDJ.iss
+          if ($LASTEXITCODE -ne 0) { throw 'ISCC failed' }
+
+      - name: MSIX package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./packaging/make-msix.ps1 -AppDir app -Version $env:VERSION -OutDir dist
+
+      - name: Checksums
+        shell: pwsh
+        working-directory: dist
+        run: |
+          Get-ChildItem -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+            ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
+            Set-Content SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      # A copy of the files on the run page. Optional: the release below gets them anyway,
+      # so a full artifact storage quota does not stop the release.
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: FluidoDJ-${{ steps.version.outputs.version }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          @"
+          ## Downloads and installation (version $env:VERSION)
+
+          Windows 10 / 11 (x64).
+
+          | File | What it is |
+          |---|---|
+          | ``FluidoDJ-$env:VERSION-Setup.exe`` | Installer (per user, or for all users if you accept the admin prompt) |
+          | ``FluidoDJ-$env:VERSION-portable-x64.zip`` | Portable: unzip anywhere and run ``FluidoDJ.exe``; keep ``libmp3lame.dll`` next to it (settings are kept in ``%APPDATA%\FluidoDJ``) |
+          | ``FluidoDJ-$env:VERSION-x64-store.msix`` | Unsigned MSIX for the Microsoft Store: upload it to Partner Center (it does not install by double-click) |
+          | ``FluidoDJ-$env:VERSION-x64.msix`` | MSIX package to install by hand (self-signed) |
+          | ``FluidoDJ-signing-certificate.cer`` | Public certificate that signs the MSIX |
+          | ``SHA256SUMS.txt`` | Checksums of every file |
+
+          ### Installing the MSIX
+          The MSIX is signed with a self-signed certificate, so Windows must trust it first.
+          In an administrator PowerShell, from the folder with the downloaded files:
+
+          ``````powershell
+          Import-Certificate -FilePath .\FluidoDJ-signing-certificate.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+          ``````
+
+          Then double-click the ``.msix``. The certificate is generated for each release, so import the one of the version you install.
+
+          The installer and the portable files are not code-signed: Windows SmartScreen may warn on first run ("More info" -> "Run anyway").
+          "@ | Set-Content notes.md -Encoding utf8
+
+          $files = (Get-ChildItem dist -File).FullName
+          $json = gh release view $env:VERSION --repo $env:GITHUB_REPOSITORY --json isDraft,body 2>$null
+          $global:LASTEXITCODE = 0
+
+          if ($json) {
+            # A draft already exists for the tag: keep its title and text, add the files and the notes, publish it.
+            $draft = $json | ConvertFrom-Json
+            gh release upload $env:VERSION @files --repo $env:GITHUB_REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'upload failed' }
+            ($draft.body.TrimEnd(), '', '---', '', (Get-Content notes.md -Raw)) -join "`n" | Set-Content body.md -Encoding utf8
+            gh release edit $env:VERSION --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --notes-file body.md --draft=false
+            if ($LASTEXITCODE -ne 0) { throw 'publish failed' }
+          } else {
+            gh release create $env:VERSION @files --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA `
+              --title "FluidoDJ $env:VERSION" --notes-file notes.md
+            if ($LASTEXITCODE -ne 0) { throw 'release failed' }
+          }

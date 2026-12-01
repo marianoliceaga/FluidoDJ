@@ -1,0 +1,161 @@
+#pragma once
+
+#include <juce_audio_devices/juce_audio_devices.h>
+#include <juce_audio_formats/juce_audio_formats.h>
+
+#include "audio/ChannelStrip.h"
+#include "audio/Deck.h"
+#include "audio/DeckFx.h"
+#include "audio/Recorder.h"
+
+#include <array>
+#include <optional>
+
+namespace bati
+{
+
+class Settings;
+
+/** Master section parameters, written by the UI and read by the audio thread. */
+struct MasterParams
+{
+    std::atomic<float> crossfader   { 0.0f }; // -1 = deck A only, +1 = deck B only
+    std::atomic<float> masterVolume { 0.8f }; // 0..1
+    std::atomic<float> cueMix       { 0.0f }; // headphones: 0 = cue only, 1 = master only
+    std::atomic<float> phonesVolume { 0.8f }; // 0..1
+};
+
+/** Owns the audio device, the two decks and the mixer, and routes the master and
+    headphone (cue) buses to stereo pairs of the device's active outputs. */
+class AudioEngine : public juce::AudioIODeviceCallback,
+                    private juce::ChangeListener
+{
+public:
+    static constexpr int numDecks = 2;
+    static constexpr int noOutput = -1;
+
+    enum Meter { meterDeckA = 0, meterDeckB, meterMaster, numMeters };
+
+    explicit AudioEngine (Settings&);
+    ~AudioEngine() override;
+
+    /** Opens the saved audio device (or a default one, preferring ASIO). */
+    void start();
+
+    juce::AudioDeviceManager& getDeviceManager() { return deviceManager; }
+    Deck& getDeck (int index)                        { return decks[(size_t) index]; }
+    ChannelStrip::Params& getChannel (int index)     { return strips[(size_t) index].params; }
+    MasterParams& getMaster()                        { return master; }
+    DeckFx::Params& getFx (int index)                { return fx[(size_t) index].params; }
+
+    //== Recording (message thread) =================================================
+    Recorder& getRecorder() { return recorder; }
+
+    /** Starts recording the master to a new file in the folder; returns false on failure. */
+    bool startRecording (const juce::File& folder, Recorder::Format);
+    void stopRecording() { recorder.stop(); }
+
+    //== Loading ===================================================================
+    static juce::String getSupportedWildcard();
+    bool canLoad (const juce::File&) const;
+
+    /** Decodes the file on a background thread, then puts it on the deck. */
+    void loadTrack (int deckIndex, const juce::File&);
+
+    /** Same, with the track's details given instead of read from the file's tags
+        (streamed tracks: artist, title, BPM and key come from the service). */
+    void loadTrack (int deckIndex, const juce::File&, const TrackInfo& info);
+
+    /** Called on the message thread when a load starts (before decoding). */
+    std::function<void (int deckIndex)> onLoadStarted;
+
+    /** Updates BPM/key shown for a file that is loaded on a deck (after analysis). */
+    void updateTrackInfo (const juce::File&, double bpm, const MusicalKey&, double firstBeat = -1.0);
+
+    /** Called on the message thread after a track is put on a deck. */
+    std::function<void (int deckIndex)> onTrackLoaded;
+
+    //== Output routing (message thread) ===========================================
+    /** Names of the active output channels grouped in stereo pairs. */
+    juce::StringArray getOutputPairNames() const;
+    int getMasterPair() const { return masterPair.load(); }
+    int getCuePair() const    { return cuePair.load(); }
+    void setRouting (int newMasterPair, int newCuePair);
+
+    /** True if the deck's channel fader, the crossfader and the master volume let it
+        be heard on the master output. */
+    bool isAudibleOnMaster (int deckIndex) const;
+
+    /** Constant-power crossfader: gains for deck A and B. */
+    static std::pair<float, float> crossfaderGains (float position) noexcept;
+
+    /** Peak level since the last call (0..1+). */
+    float takePeak (Meter meter) { return peaks[(size_t) meter].exchange (0.0f); }
+
+    //== Sync =======================================================================
+    /** The tempo reference: -1 = none. Becomes automatic when a deck is played alone or
+        the master stops while the other deck plays; setMaster() forces it. */
+    int getMasterDeck() const { return masterDeck.load(); }
+    void setMasterDeck (int deckIndex);
+
+    /** Sync on/off for a deck. Turning it on aligns tempo and beats with the master
+        right away; while on, small drifts are corrected continuously. */
+    void setSync (int deckIndex, bool shouldSync);
+
+    /** Quantize (Q): hotcues and loops snap to beats and jumps keep the beat phase. */
+    bool isQuantizeOn() const { return quantize.load(); }
+    void setQuantize (bool on) { quantize = on; for (auto& d : decks) d.sendChangeMessage(); }
+
+    /** Transposes the deck by the smallest number of semitones that makes its key
+        compatible with the other deck's key. */
+    void keySync (int deckIndex);
+
+    //== AudioIODeviceCallback =====================================================
+    void audioDeviceIOCallbackWithContext (const float* const* inputChannelData, int numInputChannels,
+                                           float* const* outputChannelData, int numOutputChannels,
+                                           int numSamples,
+                                           const juce::AudioIODeviceCallbackContext&) override;
+    void audioDeviceAboutToStart (juce::AudioIODevice*) override;
+    void audioDeviceStopped() override;
+
+private:
+    static constexpr int blockSize = 512;
+
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    bool openPreferredAsioDevice (int outputsWanted);
+    void processBlock (float* const* outputs, int numOutputs, int numSamples) noexcept;
+    void updateSync() noexcept;
+    static LoadedTrack::Ptr decode (juce::AudioFormatManager&, const juce::File&, const TrackInfo* info);
+    void startLoad (int deckIndex, const juce::File&, std::optional<TrackInfo> info);
+    void updatePeak (Meter, const float* left, const float* right, int numSamples) noexcept;
+
+    Settings& settings;
+    juce::AudioDeviceManager deviceManager;
+    juce::AudioFormatManager formatManager;
+    juce::ThreadPool loaderPool { juce::ThreadPoolOptions{}.withThreadName ("Track loader")
+                                                          .withNumberOfThreads (2) };
+
+    std::array<Deck, numDecks> decks;
+    std::array<ChannelStrip, numDecks> strips;
+    std::array<DeckFx, numDecks> fx;
+    Recorder recorder;
+    std::atomic<double> currentSampleRate { 44100.0 };
+    MasterParams master;
+
+    std::atomic<int> masterPair { 0 };
+    std::atomic<int> cuePair { 1 };
+    std::atomic<int> masterDeck { -1 };
+    std::atomic<bool> quantize { true };
+    std::array<std::atomic<bool>, numDecks> snapRequested {};
+    std::array<bool, numDecks> wasPlaying {};
+    std::array<std::atomic<float>, numMeters> peaks {};
+
+    // Audio thread state
+    juce::AudioBuffer<float> deckBuffers[numDecks], masterBus, cueBus;
+    juce::SmoothedValue<float> deckOutGain[numDecks], masterGain, cueMixValue, phonesGain;
+
+    JUCE_DECLARE_WEAK_REFERENCEABLE (AudioEngine)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioEngine)
+};
+
+} // namespace bati

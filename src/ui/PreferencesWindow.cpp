@@ -1,0 +1,300 @@
+#include "ui/PreferencesWindow.h"
+
+#include "ui/AudioSetupPanel.h"
+#include "ui/KeyboardPanel.h"
+#include "ui/BatiLookAndFeel.h"
+
+namespace bati
+{
+
+namespace
+{
+    constexpr int systemItemId = 1; // language combo: "System default", then languages
+}
+
+//== GeneralPanel ================================================================
+GeneralPanel::GeneralPanel (Settings& s, Localisation& l)
+    : settings (s), localisation (l)
+{
+    languageLabel.setText (TRANS ("Language") + ":", juce::dontSendNotification);
+    languageLabel.setJustificationType (juce::Justification::centredRight);
+
+    languageBox.addItem (TRANS ("System default"), systemItemId);
+    const auto& languages = Localisation::available();
+
+    for (int i = 0; i < languages.size(); ++i)
+    {
+        languageBox.addItem (languages[i].nativeName, systemItemId + 1 + i);
+
+        if (languages[i].code == localisation.getSelection())
+            languageBox.setSelectedId (systemItemId + 1 + i, juce::dontSendNotification);
+    }
+
+    if (localisation.getSelection() == Localisation::systemCode)
+        languageBox.setSelectedId (systemItemId, juce::dontSendNotification);
+
+    languageBox.onChange = [this] { languageSelected(); };
+
+    notationLabel.setText (TRANS ("Key notation") + ":", juce::dontSendNotification);
+    notationLabel.setJustificationType (juce::Justification::centredRight);
+    notationBox.addItem ("Open Key (1m, 6d)", 1 + (int) KeyNotation::openKey);
+    notationBox.addItem ("Camelot (8A, 11B)", 1 + (int) KeyNotation::camelot);
+    notationBox.addItem (TRANS ("Musical") + " (Am, F#)", 1 + (int) KeyNotation::musical);
+    notationBox.setSelectedId (1 + (int) settings.getKeyNotation(), juce::dontSendNotification);
+    notationBox.onChange = [this] { settings.setKeyNotation ((KeyNotation) (notationBox.getSelectedId() - 1)); };
+
+    recordFormatLabel.setText (TRANS ("Recording format") + ":", juce::dontSendNotification);
+    recordFormatLabel.setJustificationType (juce::Justification::centredRight);
+    recordFormatBox.addItem ("WAV (24 bit)", 1);
+    recordFormatBox.addItem ("MP3 (320 kbps)", 2);
+    recordFormatBox.setSelectedId (settings.getRecordAsMp3() ? 2 : 1, juce::dontSendNotification);
+    recordFormatBox.onChange = [this] { settings.setRecordAsMp3 (recordFormatBox.getSelectedId() == 2); };
+
+    recordFolderLabel.setText (TRANS ("Recordings folder") + ":", juce::dontSendNotification);
+    recordFolderLabel.setJustificationType (juce::Justification::centredRight);
+    recordFolderButton.setButtonText (settings.getRecordFolder().getFullPathName());
+    recordFolderButton.onClick = [this]
+    {
+        folderChooser = std::make_unique<juce::FileChooser> (TRANS ("Recordings folder"), settings.getRecordFolder());
+        folderChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                                    [this] (const juce::FileChooser& fc)
+                                    {
+                                        if (const auto folder = fc.getResult(); folder != juce::File())
+                                        {
+                                            settings.setRecordFolder (folder);
+                                            recordFolderButton.setButtonText (folder.getFullPathName());
+                                        }
+                                    });
+    };
+
+    for (auto* c : std::initializer_list<juce::Component*> { &languageLabel, &languageBox, &notationLabel, &notationBox,
+                                                             &recordFormatLabel, &recordFormatBox, &recordFolderLabel, &recordFolderButton })
+        addAndMakeVisible (c);
+}
+
+void GeneralPanel::resized()
+{
+    auto area = getLocalBounds().reduced (16);
+
+    for (auto [label, box] : { std::pair<juce::Label*, juce::Component*> { &languageLabel, &languageBox },
+                               std::pair<juce::Label*, juce::Component*> { &notationLabel, &notationBox },
+                               std::pair<juce::Label*, juce::Component*> { &recordFormatLabel, &recordFormatBox },
+                               std::pair<juce::Label*, juce::Component*> { &recordFolderLabel, &recordFolderButton } })
+    {
+        auto row = area.removeFromTop (28);
+        label->setBounds (row.removeFromLeft (row.getWidth() / 3));
+        const auto width = box == &recordFolderButton ? juce::jmin (row.getWidth() - 16, 420) : 240;
+        box->setBounds (row.reduced (8, 0).withWidth (width));
+        area.removeFromTop (10);
+    }
+}
+
+void GeneralPanel::languageSelected()
+{
+    const auto index = languageBox.getSelectedId() - systemItemId - 1;
+    const auto& languages = Localisation::available();
+
+    const juce::String code = juce::isPositiveAndBelow (index, languages.size())
+                                ? languages[index].code
+                                : juce::String (Localisation::systemCode);
+
+    if (code == localisation.getSelection())
+        return;
+
+    settings.setLanguage (code);
+
+    // Switch asynchronously: the change rebuilds texts, possibly including this panel's.
+    auto& loc = localisation;
+    juce::MessageManager::callAsync ([&loc, code] { loc.setLanguage (code); });
+}
+
+//== LibraryPrefsPanel ===========================================================
+LibraryPrefsPanel::LibraryPrefsPanel (Library& lib)
+    : library (lib)
+{
+    title.setText (TRANS ("Music folders (subfolders included)"), juce::dontSendNotification);
+    title.setFont (juce::FontOptions (14.0f, juce::Font::bold));
+    status.setColour (juce::Label::textColourId, Palette::textDim);
+
+    list.setModel (this);
+    list.setRowHeight (26);
+    list.setColour (juce::ListBox::backgroundColourId, Palette::background);
+    list.setColour (juce::ListBox::outlineColourId, Palette::outline);
+    list.setOutlineThickness (1);
+
+    addButton.setButtonText (TRANS ("Add folder..."));
+    removeButton.setButtonText (TRANS ("Remove"));
+    rescanButton.setButtonText (TRANS ("Rescan"));
+
+    addButton.onClick = [this]
+    {
+        chooser = std::make_unique<juce::FileChooser> (TRANS ("Choose a music folder"),
+                                                       juce::File::getSpecialLocation (juce::File::userMusicDirectory));
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                              [this] (const juce::FileChooser& fc)
+        {
+            if (fc.getResult().isDirectory())
+                library.addFolder (fc.getResult());
+        });
+    };
+
+    removeButton.onClick = [this]
+    {
+        const auto row = list.getSelectedRow();
+        if (juce::isPositiveAndBelow (row, folders.size()))
+            library.removeFolder (folders[row]);
+    };
+
+    rescanButton.onClick = [this] { library.rescan(); };
+
+    importButton.setButtonText (TRANS ("Import collection..."));
+    importButton.setTooltip (TRANS ("Exported collection: iTunes Library.xml, Traktor collection.nml or Rekordbox XML. Only fills in BPM, key and grid that are still unknown."));
+    importButton.onClick = [this] { importCollection(); };
+
+    for (auto* c : std::initializer_list<juce::Component*> { &title, &list, &addButton, &removeButton, &rescanButton, &importButton, &status })
+        addAndMakeVisible (c);
+
+    library.addChangeListener (this);
+    refresh();
+}
+
+LibraryPrefsPanel::~LibraryPrefsPanel()
+{
+    library.removeChangeListener (this);
+    list.setModel (nullptr);
+}
+
+void LibraryPrefsPanel::resized()
+{
+    auto area = getLocalBounds().reduced (16);
+    title.setBounds (area.removeFromTop (24));
+    area.removeFromTop (6);
+
+    auto buttons = area.removeFromBottom (30);
+    addButton.setBounds (buttons.removeFromLeft (150));
+    buttons.removeFromLeft (8);
+    removeButton.setBounds (buttons.removeFromLeft (100));
+    buttons.removeFromLeft (8);
+    rescanButton.setBounds (buttons.removeFromLeft (110));
+    importButton.setBounds (buttons.removeFromRight (190));
+
+    area.removeFromBottom (6);
+    status.setBounds (area.removeFromBottom (24));
+    area.removeFromBottom (6);
+    list.setBounds (area);
+}
+
+void LibraryPrefsPanel::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    refresh();
+}
+
+void LibraryPrefsPanel::refresh()
+{
+    folders = library.getFolders();
+    list.updateContent();
+    list.repaint();
+
+    status.setText (library.isScanning()   ? TRANS ("Scanning...") + " " + juce::String (library.getScannedCount())
+                    : library.isImporting() ? TRANS ("Importing...")
+                    : juce::String ((int) library.getTracks().size()) + " " + TRANS ("tracks")
+                        + (importMessage.isNotEmpty() ? "  |  " + importMessage : juce::String()),
+                    juce::dontSendNotification);
+    importButton.setEnabled (! library.isImporting());
+}
+
+void LibraryPrefsPanel::importCollection()
+{
+    chooser = std::make_unique<juce::FileChooser> (TRANS ("Choose an exported collection"),
+                                                   juce::File::getSpecialLocation (juce::File::userMusicDirectory),
+                                                   "*.xml;*.nml");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [this] (const juce::FileChooser& fc)
+    {
+        const auto file = fc.getResult();
+        if (! file.existsAsFile())
+            return;
+
+        CollectionImporter::Source source;
+        juce::String error;
+        auto tracks = CollectionImporter::read (file, source, error);
+
+        if (error.isNotEmpty() || tracks.empty())
+        {
+            importMessage = error.isNotEmpty() ? error : TRANS ("No tracks found in the file.");
+            refresh();
+            return;
+        }
+
+        const auto name = CollectionImporter::getSourceName (source);
+        juce::Component::SafePointer<LibraryPrefsPanel> safe (this);
+
+        library.importTracks (std::move (tracks), [safe, name] (Library::ImportResult r)
+        {
+            if (safe == nullptr)
+                return;
+
+            safe->importMessage = name + ": " + juce::String (r.added) + " " + TRANS ("added") + ", "
+                                + juce::String (r.completed) + " " + TRANS ("completed") + ", "
+                                + juce::String (r.missing) + " " + TRANS ("missing files");
+            safe->refresh();
+        });
+        refresh();
+    });
+}
+
+int LibraryPrefsPanel::getNumRows()
+{
+    return folders.size();
+}
+
+void LibraryPrefsPanel::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool selected)
+{
+    if (selected)
+        g.fillAll (Palette::deckA.withAlpha (0.35f));
+
+    g.setColour (Palette::text);
+    g.setFont (juce::FontOptions (14.0f));
+    g.drawText (folders[row].getFullPathName(), 8, 0, width - 16, height, juce::Justification::centredLeft, true);
+}
+
+//== PreferencesWindow ===========================================================
+namespace
+{
+    class PreferencesContent : public juce::TabbedComponent
+    {
+    public:
+        PreferencesContent (AudioEngine& engine, KeyMap& keyMap, Settings& settings, Localisation& localisation, Library& library)
+            : juce::TabbedComponent (juce::TabbedButtonBar::TabsAtTop)
+        {
+            const auto background = Palette::panel;
+            addTab (TRANS ("Audio"),    background, new AudioSetupPanel (engine), true);
+            addTab (TRANS ("Keyboard"), background, new KeyboardPanel (keyMap), true);
+            addTab (TRANS ("Library"),  background, new LibraryPrefsPanel (library), true);
+            addTab (TRANS ("General"),  background, new GeneralPanel (settings, localisation), true);
+            setSize (680, 600);
+        }
+    };
+
+    juce::Component::SafePointer<juce::DialogWindow> openWindow;
+}
+
+void PreferencesWindow::show (AudioEngine& engine, KeyMap& keyMap, Settings& settings, Localisation& localisation, Library& library)
+{
+    if (openWindow != nullptr)
+    {
+        openWindow->toFront (true);
+        return;
+    }
+
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned (new PreferencesContent (engine, keyMap, settings, localisation, library));
+    options.dialogTitle                  = TRANS ("Preferences");
+    options.dialogBackgroundColour       = Palette::panel;
+    options.escapeKeyTriggersCloseButton = true;
+    options.useNativeTitleBar            = true;
+    options.resizable                    = true;
+    openWindow = options.launchAsync();
+}
+
+} // namespace bati

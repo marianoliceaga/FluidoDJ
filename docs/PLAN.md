@@ -1,0 +1,56 @@
+# FluidoDJ — Plan y decisiones
+
+Plan aprobado el 30/11/2026. Una sola app para pasar música en una fiesta: mezcla a mano con
+las bandejas de BatidoMix, o AlbumWall, un auto-DJ (sin IA) que mezcla solo cuando nadie
+atiende. Las decisiones heredadas de BatidoMix siguen en [BATIDOMIX-PLAN.md](BATIDOMIX-PLAN.md).
+
+## Decisiones (entrevista del 29 y 30/11/2026)
+
+| Tema | Decisión |
+|---|---|
+| Repositorio | `FluidoDJ`, privado, código cerrado; empieza con un primer commit limpio (sin la historia de BatidoMix) |
+| Base | El código de BatidoMix (C++ / JUCE); AlbumWall-DJ y bpm-key-tagger se reescriben en C++ adentro |
+| Apps existentes | BatidoMix y AlbumWall-DJ se siguen publicando por separado, con sus fichas en la Store |
+| Plataforma | Solo Windows. Compila en Linux únicamente para correr los tests en la nube |
+| Idiomas | Español e inglés |
+| AlbumWall | Un tercer canal del mixer, con su propia tira de canal, al lado de las bandejas A y B. Sin web, servidor Node ni Electron; la CLI `batidj` se descarta |
+| AlbumWall: se mantiene | Plan por estilos, rango de BPM y tramos; curva de energía; Fijar, Otra, Quitar, Recuperar; Aplicar cambios; correcciones de BPM y tonalidad; duración infinita; reemplazo de pistas que fallan; salteo de fundidos y silencios; cuatro transiciones (cambio de bajos, mezcla de una frase, corte, fundido); cuadrar golpes; Drop; Normalizar |
+| AlbumWall: se quita | Exportar M3U, guardar y abrir sesiones, su grabador propio (queda el grabador del master), la fuente Spotify |
+| Fuentes | Carpeta de música, biblioteca, Audius, Internet Archive y, más adelante, Beatport (cuando haya acuerdo de partner) |
+| Tomar el control | Botón "Take Over": la pista que suena en AlbumWall pasa a una bandeja libre, en la misma posición, sin que se note; AlbumWall se pausa |
+| Volver a AlbumWall | Botón "Back to AlbumWall": AlbumWall elige una pista que encaje con lo que suena (BPM, tonalidad, género), la cuadra y hace la transición sola |
+| Género | Primero la etiqueta, después el género de la fuente, después una búsqueda en internet y, sin conexión, un modelo propio dentro de la app. Tiene que funcionar sin internet |
+| Modelo de género | Entrenado con temas Creative Commons (CC BY, BY-SA, CC0) |
+| Lista de géneros | Las familias de estilos de AlbumWall |
+| Guardado | BPM, tonalidad y género se escriben solos en las etiquetas del archivo (TBPM, TKEY, TCON) y en la biblioteca; nunca se pisa un dato que el archivo ya tiene |
+| Analizadores | Los tres (BatidoMix, AlbumWall y bpm-key-tagger) se unifican en uno; queda lo más preciso según un banco de pruebas |
+| Análisis por carpeta | Se mantiene como acción de la biblioteca (carpeta y subcarpetas) |
+| Compilación y tests | En la nube |
+
+## Puntos abiertos (con la recomendación tomada por ahora)
+
+| Tema | Por ahora |
+|---|---|
+| Servicio de búsqueda de género en internet | A elegir según licencias (que permitan una app paga) |
+| Género con poca confianza | No se escribe en el archivo; se muestra con "?" en la biblioteca |
+| AlbumWall y el crossfader | El canal de AlbumWall no pasa por el crossfader (opción para asignarlo a A o B) |
+| Normalizar | Solo en el canal de AlbumWall |
+| Bandeja de "Take Over" | La que no suena; si las dos están libres, la que tiene el foco; con las dos sonando, el botón se desactiva |
+| Plan después de volver | Se replanifica lo que queda desde la pista nueva hacia la curva original |
+| Identidad en la Store | Hay que reservar el nombre FluidoDJ en Partner Center |
+| Política de privacidad | Hay que publicarla en una página propia de FluidoDJ |
+
+## Etapas
+
+Cada etapa termina en un pull request.
+
+1. **Esqueleto.** El código de BatidoMix renombrado a FluidoDJ, sin Linux ni macOS como productos, con los tests pasando.
+2. **Analizador unificado de BPM y tonalidad.** Banco de pruebas de precisión, análisis automático al cargar, escritura de etiquetas y análisis por carpeta.
+3. **Género con conexión.** Columna de género, familias de estilos, género de la fuente y búsqueda en internet.
+4. **Género sin conexión.** El modelo dentro de la app y cómo se entrena.
+5. **El cerebro de AlbumWall.** Planificador, curva, elección de transiciones y replanificación en C++, con los tests de TypeScript portados.
+6. **El canal de AlbumWall.** Tercera fuente del mixer, sus reproductores internos, las cuatro transiciones, cuadrar golpes, Drop y Normalizar.
+7. **El panel de AlbumWall.** Formulario, gráfica, lista del plan, Fijar, Otra, Quitar y correcciones.
+8. **Take Over y Back to AlbumWall.**
+9. **Beatport**, cuando haya acuerdo de partner.
+10. **Release** con la identidad propia de FluidoDJ en la Store.

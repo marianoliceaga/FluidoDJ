@@ -1,0 +1,593 @@
+#include "audio/AudioEngine.h"
+
+#include "app/Settings.h"
+#include "audio/Sync.h"
+#include "library/TagReader.h"
+
+namespace bati
+{
+
+namespace
+{
+    const juce::StringArray supportedExtensions { ".mp3", ".wav", ".aif", ".aiff", ".flac" };
+
+}
+
+std::pair<float, float> AudioEngine::crossfaderGains (float position) noexcept
+{
+    // Constant-power curve.
+    const auto t = (juce::jlimit (-1.0f, 1.0f, position) + 1.0f) * 0.5f;
+    const auto angle = t * juce::MathConstants<float>::halfPi;
+    return { std::cos (angle), std::sin (angle) };
+}
+
+bool AudioEngine::isAudibleOnMaster (int deckIndex) const
+{
+    constexpr float threshold = 0.01f; // -40 dB
+
+    const auto [a, b] = crossfaderGains (master.crossfader);
+    const auto gain = ChannelStrip::faderToGain (strips[(size_t) deckIndex].params.volume)
+                    * (deckIndex == 0 ? a : b)
+                    * ChannelStrip::faderToGain (master.masterVolume);
+    return gain > threshold;
+}
+
+AudioEngine::AudioEngine (Settings& s)
+    : settings (s)
+{
+    formatManager.registerBasicFormats();
+
+    masterPair = settings.getMasterOutputPair();
+    cuePair    = settings.getCueOutputPair();
+}
+
+AudioEngine::~AudioEngine()
+{
+    deviceManager.removeChangeListener (this);
+    deviceManager.removeAudioCallback (this);
+    deviceManager.closeAudioDevice();
+    loaderPool.removeAllJobs (true, 5000);
+}
+
+void AudioEngine::start()
+{
+    constexpr int outputsWanted = 4;
+
+    const auto savedState = settings.getAudioDeviceState();
+    const auto error = deviceManager.initialise (0, outputsWanted, savedState.get(), true);
+
+    if (savedState == nullptr || error.isNotEmpty() || deviceManager.getCurrentAudioDevice() == nullptr)
+        openPreferredAsioDevice (outputsWanted);
+
+    deviceManager.addAudioCallback (this);
+    deviceManager.addChangeListener (this);
+    changeListenerCallback (&deviceManager); // remember the device chosen on first run
+}
+
+bool AudioEngine::openPreferredAsioDevice (int outputsWanted)
+{
+    juce::AudioIODeviceType* asio = nullptr;
+
+    for (auto* type : deviceManager.getAvailableDeviceTypes())
+        if (type->getTypeName() == "ASIO")
+            asio = type;
+
+    if (asio == nullptr)
+        return false;
+
+    asio->scanForDevices();
+    const auto names = asio->getDeviceNames();
+
+    if (names.isEmpty())
+        return false;
+
+    const auto previousType  = deviceManager.getCurrentAudioDeviceType();
+    const auto previousSetup = deviceManager.getAudioDeviceSetup();
+
+    deviceManager.setCurrentAudioDeviceType ("ASIO", false);
+
+    const auto tryOpen = [this, outputsWanted] (const juce::String& name)
+    {
+        juce::AudioDeviceManager::AudioDeviceSetup setup;
+        setup.outputDeviceName = name;
+        setup.useDefaultInputChannels  = false;
+        setup.useDefaultOutputChannels = false;
+        setup.outputChannels.setRange (0, outputsWanted, true);
+
+        if (deviceManager.setAudioDeviceSetup (setup, true).isNotEmpty())
+            return 0;
+
+        auto* device = deviceManager.getCurrentAudioDevice();
+        return device != nullptr ? device->getActiveOutputChannels().countNumberOfSetBits() : 0;
+    };
+
+    // Several ASIO drivers may be installed for hardware that is not connected:
+    // take the first that opens with enough outputs for master + headphones.
+    juce::String fallback;
+
+    for (const auto& name : names)
+    {
+        const auto outputs = tryOpen (name);
+
+        if (outputs >= outputsWanted)
+            return true;
+
+        if (outputs > 0 && fallback.isEmpty())
+            fallback = name;
+    }
+
+    if (fallback.isNotEmpty() && tryOpen (fallback) > 0)
+        return true;
+
+    deviceManager.setCurrentAudioDeviceType (previousType, false);
+    deviceManager.setAudioDeviceSetup (previousSetup, true);
+    return false;
+}
+
+void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    if (auto state = deviceManager.createStateXml())
+        settings.setAudioDeviceState (*state);
+}
+
+//== Loading =====================================================================
+juce::String AudioEngine::getSupportedWildcard()
+{
+    juce::StringArray patterns;
+    for (const auto& extension : supportedExtensions)
+        patterns.add ("*" + extension);
+    return patterns.joinIntoString (";");
+}
+
+bool AudioEngine::canLoad (const juce::File& file) const
+{
+    return file.existsAsFile() && supportedExtensions.contains (file.getFileExtension(), true);
+}
+
+LoadedTrack::Ptr AudioEngine::decode (juce::AudioFormatManager& formats, const juce::File& file, const TrackInfo* info)
+{
+    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+
+    if (reader == nullptr || reader->lengthInSamples <= 0 || reader->sampleRate <= 0)
+        return nullptr;
+
+    if (reader->lengthInSamples > std::numeric_limits<int>::max() - LoadedTrack::padding)
+        return nullptr;
+
+    LoadedTrack::Ptr track = new LoadedTrack();
+    track->file       = file;
+    track->sampleRate = reader->sampleRate;
+    track->length     = reader->lengthInSamples;
+
+    const auto length = (int) track->length;
+    track->audio.setSize (2, length + LoadedTrack::padding);
+    track->audio.clear();
+
+    // Mono files are copied to both channels by the reader.
+    if (! reader->read (&track->audio, 0, length, 0, true, true))
+        return nullptr;
+
+    track->buildWaveform();
+
+    track->info = info != nullptr ? *info : TagReader::read (file);
+    track->info.file = file;
+    track->info.duration = track->getLengthSeconds();
+
+    return track;
+}
+
+void AudioEngine::loadTrack (int deckIndex, const juce::File& file)
+{
+    startLoad (deckIndex, file, std::nullopt);
+}
+
+void AudioEngine::loadTrack (int deckIndex, const juce::File& file, const TrackInfo& info)
+{
+    startLoad (deckIndex, file, info);
+}
+
+void AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optional<TrackInfo> info)
+{
+    if (! juce::isPositiveAndBelow (deckIndex, numDecks) || ! canLoad (file))
+        return;
+
+    if (onLoadStarted != nullptr)
+        onLoadStarted (deckIndex);
+
+    auto& deck = getDeck (deckIndex);
+    deck.setPlaying (false);
+    deck.setLoading (true);
+
+    juce::WeakReference<AudioEngine> weakThis (this);
+
+    loaderPool.addJob ([weakThis, deckIndex, file, info = std::move (info), &formats = formatManager]
+    {
+        auto track = decode (formats, file, info ? &*info : nullptr);
+
+        juce::MessageManager::callAsync ([weakThis, deckIndex, track]
+        {
+            if (auto* engine = weakThis.get())
+            {
+                auto& target = engine->getDeck (deckIndex);
+
+                if (track != nullptr)
+                {
+                    target.setTrack (track);
+                    if (engine->onTrackLoaded != nullptr)
+                        engine->onTrackLoaded (deckIndex);
+                }
+                else
+                {
+                    target.setLoading (false);
+                }
+            }
+        });
+    });
+}
+
+void AudioEngine::updateTrackInfo (const juce::File& file, double bpm, const MusicalKey& key, double firstBeat)
+{
+    for (auto& deck : decks)
+    {
+        if (auto track = deck.getTrack(); track != nullptr && track->file == file)
+        {
+            if (bpm > 0.0)        track->info.bpm = bpm;
+            if (key.isValid())    track->info.key = key;
+            if (firstBeat >= 0.0) track->info.firstBeat = firstBeat;
+            deck.setBeatInfo (track->info.bpm, track->info.firstBeat);
+        }
+    }
+}
+
+//== Routing =====================================================================
+juce::StringArray AudioEngine::getOutputPairNames() const
+{
+    juce::StringArray pairs;
+
+    if (auto* device = deviceManager.getCurrentAudioDevice())
+    {
+        const auto names  = device->getOutputChannelNames();
+        const auto active = device->getActiveOutputChannels();
+
+        juce::StringArray activeNames;
+        for (int i = 0; i < names.size(); ++i)
+            if (active[i])
+                activeNames.add (names[i]);
+
+        for (int i = 0; i < activeNames.size(); i += 2)
+            pairs.add (i + 1 < activeNames.size() ? activeNames[i] + " + " + activeNames[i + 1]
+                                                  : activeNames[i]);
+    }
+
+    return pairs;
+}
+
+void AudioEngine::setRouting (int newMasterPair, int newCuePair)
+{
+    masterPair = newMasterPair;
+    cuePair    = newCuePair;
+    settings.setOutputPairs (newMasterPair, newCuePair);
+}
+
+//== Audio thread ================================================================
+void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
+{
+    const auto sampleRate = device->getCurrentSampleRate();
+    currentSampleRate = sampleRate;
+
+    for (int i = 0; i < numDecks; ++i)
+    {
+        decks[(size_t) i].prepare (sampleRate, blockSize);
+        strips[(size_t) i].prepare (sampleRate, blockSize);
+        fx[(size_t) i].prepare (sampleRate, blockSize);
+        deckBuffers[i].setSize (2, blockSize);
+        deckOutGain[i].reset (sampleRate, 0.02);
+    }
+
+    masterBus.setSize (2, blockSize);
+    cueBus.setSize (2, blockSize);
+
+    for (auto* smoothed : { &masterGain, &cueMixValue, &phonesGain })
+        smoothed->reset (sampleRate, 0.02);
+}
+
+void AudioEngine::audioDeviceStopped()
+{
+}
+
+void AudioEngine::audioDeviceIOCallbackWithContext (const float* const*, int,
+                                                    float* const* outputChannelData, int numOutputChannels,
+                                                    int numSamples,
+                                                    const juce::AudioIODeviceCallbackContext&)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    // Process in chunks so scratch buffers never need to grow on the audio thread.
+    float* chunk[64] {};
+    const auto numOutputs = juce::jmin (numOutputChannels, (int) std::size (chunk));
+
+    for (int offset = 0; offset < numSamples; offset += blockSize)
+    {
+        const auto n = juce::jmin (blockSize, numSamples - offset);
+
+        for (int ch = 0; ch < numOutputs; ++ch)
+            chunk[ch] = outputChannelData[ch] != nullptr ? outputChannelData[ch] + offset : nullptr;
+
+        processBlock (chunk, numOutputs, n);
+    }
+}
+
+void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSamples) noexcept
+{
+    for (int ch = 0; ch < numOutputs; ++ch)
+        if (outputs[ch] != nullptr)
+            juce::FloatVectorOperations::clear (outputs[ch], numSamples);
+
+    masterBus.clear (0, numSamples);
+    cueBus.clear (0, numSamples);
+
+    updateSync();
+
+    const auto [xfA, xfB] = crossfaderGains (master.crossfader);
+    const float crossfade[] { xfA, xfB };
+
+    for (int d = 0; d < numDecks; ++d)
+    {
+        auto& buffer = deckBuffers[d];
+        auto* left  = buffer.getWritePointer (0);
+        auto* right = buffer.getWritePointer (1);
+
+        decks[(size_t) d].render (left, right, numSamples);
+
+        auto& strip = strips[(size_t) d];
+        strip.process (left, right, numSamples);
+
+        // Headphone cue is pre-fader.
+        if (strip.params.cue)
+        {
+            cueBus.addFrom (0, 0, left, numSamples);
+            cueBus.addFrom (1, 0, right, numSamples);
+        }
+
+        auto& outGain = deckOutGain[d];
+        outGain.setTargetValue (ChannelStrip::faderToGain (strip.params.volume) * crossfade[d]);
+
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const auto g = outGain.getNextValue();
+            left[i]  *= g;
+            right[i] *= g;
+        }
+
+        // FX unit, post-fader: follows the deck's tempo and beat grid.
+        {
+            const auto& deck = decks[(size_t) d];
+            const auto bpm = deck.getBpm();
+            double secondsPerBeat = 0.5, beat = 0.0;
+
+            if (bpm > 0.0)
+            {
+                const auto speed = juce::jmax (0.05, 1.0 + deck.getTempo());
+                secondsPerBeat = 60.0 / (bpm * speed);
+                beat = (deck.getPositionSeconds() - juce::jmax (0.0, deck.getFirstBeat())) * bpm / 60.0;
+            }
+
+            fx[(size_t) d].process (left, right, numSamples, secondsPerBeat, beat);
+        }
+
+        updatePeak ((Meter) d, left, right, numSamples);
+
+        masterBus.addFrom (0, 0, left, numSamples);
+        masterBus.addFrom (1, 0, right, numSamples);
+    }
+
+    masterGain.setTargetValue (ChannelStrip::faderToGain (master.masterVolume));
+    cueMixValue.setTargetValue (master.cueMix);
+    phonesGain.setTargetValue (ChannelStrip::faderToGain (master.phonesVolume));
+
+    auto* masterL = masterBus.getWritePointer (0);
+    auto* masterR = masterBus.getWritePointer (1);
+    auto* cueL    = cueBus.getWritePointer (0);
+    auto* cueR    = cueBus.getWritePointer (1);
+
+    for (int i = 0; i < numSamples; ++i)
+    {
+        const auto g = masterGain.getNextValue();
+        masterL[i] *= g;
+        masterR[i] *= g;
+
+        const auto mix    = cueMixValue.getNextValue();
+        const auto phones = phonesGain.getNextValue();
+        cueL[i] = (cueL[i] * (1.0f - mix) + masterL[i] * mix) * phones;
+        cueR[i] = (cueR[i] * (1.0f - mix) + masterR[i] * mix) * phones;
+    }
+
+    updatePeak (meterMaster, masterL, masterR, numSamples);
+    recorder.push (masterL, masterR, numSamples);
+
+    const auto writePair = [&] (int pair, const float* left, const float* right)
+    {
+        if (pair < 0)
+            return;
+
+        const auto first = pair * 2;
+
+        if (first < numOutputs && outputs[first] != nullptr)
+            juce::FloatVectorOperations::copy (outputs[first], left, numSamples);
+
+        if (first + 1 < numOutputs && outputs[first + 1] != nullptr)
+            juce::FloatVectorOperations::copy (outputs[first + 1], right, numSamples);
+    };
+
+    const auto masterOut = masterPair.load();
+    const auto cueOut    = cuePair.load();
+
+    writePair (masterOut, masterL, masterR);
+
+    if (cueOut != masterOut)
+        writePair (cueOut, cueL, cueR);
+}
+
+//== Sync ========================================================================
+void AudioEngine::setMasterDeck (int deckIndex)
+{
+    masterDeck = deckIndex;
+
+    // The master deck does not follow anyone.
+    if (juce::isPositiveAndBelow (deckIndex, numDecks))
+        decks[(size_t) deckIndex].setSync (false);
+
+    for (auto& deck : decks)
+        deck.sendChangeMessage();
+}
+
+void AudioEngine::setSync (int deckIndex, bool shouldSync)
+{
+    auto& deck = decks[(size_t) deckIndex];
+    deck.setSync (shouldSync);
+
+    if (! shouldSync)
+        return;
+
+    // Pressing SYNC means "follow the other deck": it becomes the master (and stops
+    // following anyone itself), whether it is playing or not.
+    const auto other = 1 - deckIndex;
+    if (decks[(size_t) other].hasTrack())
+    {
+        masterDeck = other;
+        decks[(size_t) other].setSync (false);
+    }
+
+    snapRequested[(size_t) deckIndex] = true;
+
+    for (auto& d : decks)
+        d.sendChangeMessage();
+}
+
+void AudioEngine::keySync (int deckIndex)
+{
+    auto& deck = decks[(size_t) deckIndex];
+    const auto own = deck.getTrack();
+    const auto target = decks[(size_t) (1 - deckIndex)].getEffectiveKey();
+
+    if (own == nullptr || ! own->info.key.isValid() || ! target.isValid())
+        return;
+
+    // Pitch already moved by the tempo when Key Lock is off.
+    const auto tempoSemitones = deck.isKeyLocked() ? 0 : juce::roundToInt (12.0 * std::log2 (1.0 + deck.getTempo()));
+
+    for (int distance = 0; distance <= 6; ++distance)
+        for (auto shift : { distance, -distance })
+            if (own->info.key.transposed (shift + tempoSemitones).isCompatibleWith (target))
+            {
+                deck.setKeyShift (shift);
+                return;
+            }
+}
+
+void AudioEngine::updateSync() noexcept
+{
+    // Automatic master: a deck playing alone, or the playing one when the master stops.
+    const auto current = masterDeck.load();
+    const auto playingA = decks[0].isPlaying(), playingB = decks[1].isPlaying();
+
+    // A synced deck never becomes master on its own: it keeps following the other.
+    if (current < 0 || ! decks[(size_t) current].isPlaying())
+    {
+        if (playingA != playingB)
+        {
+            const auto candidate = playingA ? 0 : 1;
+            if (! decks[(size_t) candidate].isSynced())
+                masterDeck = candidate;
+        }
+    }
+
+    const auto m = masterDeck.load();
+
+    for (int d = 0; d < numDecks; ++d)
+    {
+        auto& follower = decks[(size_t) d];
+        const auto startedPlaying = follower.isPlaying() && ! wasPlaying[(size_t) d];
+        wasPlaying[(size_t) d] = follower.isPlaying();
+
+        // Phase meter: how far this deck's beats are from the master's (also without sync).
+        const auto other = m >= 0 && m != d ? m : 1 - d;
+        auto& reference = decks[(size_t) other];
+        const auto canCompare = follower.isPlaying() && reference.isPlaying()
+                             && follower.hasBeatGrid() && reference.hasBeatGrid() && d != m;
+
+        const auto rawError = canCompare
+            ? Sync::phaseError (Sync::beatPhase (reference.getAudiblePositionSeconds(), reference.getBpm(), reference.getFirstBeat()),
+                                Sync::beatPhase (follower.getAudiblePositionSeconds(), follower.getBpm(), follower.getFirstBeat()))
+            : std::numeric_limits<double>::quiet_NaN();
+
+        follower.setPhaseDifference (rawError);
+
+        if (! follower.isSynced() || d == m || m < 0)
+        {
+            follower.setSyncCorrection (1.0);
+            continue;
+        }
+
+        auto& lead = decks[(size_t) m];
+
+        if (lead.getBpm() <= 0.0 || follower.getBpm() <= 0.0)
+        {
+            follower.setSyncCorrection (1.0);
+            continue;
+        }
+
+        follower.setSyncTempo (Sync::matchingTempo (lead.getBpm(), lead.getTempo(), follower.getBpm()));
+
+        if (! lead.isPlaying() || ! follower.isPlaying() || ! lead.hasBeatGrid() || ! follower.hasBeatGrid())
+        {
+            follower.setSyncCorrection (1.0);
+            continue;
+        }
+
+        // Nudging or scratching while synced moves the beats on purpose: don't fight it,
+        // and keep the new offset when the user lets go (like Traktor).
+        if (follower.isBeingMovedByHand())
+        {
+            follower.setPhaseOffset (rawError);
+            follower.setSyncCorrection (1.0);
+            continue;
+        }
+
+        auto error = rawError - follower.getPhaseOffset();
+        error -= std::floor (error + 0.5);
+
+        const auto snap = snapRequested[(size_t) d].exchange (false) || startedPlaying;
+
+        if (snap || std::abs (error) > Sync::snapThresholdBeats)
+        {
+            follower.requestSeekSeconds (follower.getAudiblePositionSeconds() + error * 60.0 / follower.getBpm());
+            follower.setSyncCorrection (1.0);
+        }
+        else
+        {
+            follower.setSyncCorrection (Sync::correctionFactor (error, follower.getBpm()));
+        }
+    }
+}
+
+void AudioEngine::updatePeak (Meter meter, const float* left, const float* right, int numSamples) noexcept
+{
+    const auto rangeL = juce::FloatVectorOperations::findMinAndMax (left, numSamples);
+    const auto rangeR = juce::FloatVectorOperations::findMinAndMax (right, numSamples);
+    const auto peak = juce::jmax (std::abs (rangeL.getStart()), std::abs (rangeL.getEnd()),
+                                  std::abs (rangeR.getStart()), std::abs (rangeR.getEnd()));
+
+    auto& stored = peaks[(size_t) meter];
+    auto previous = stored.load();
+    while (peak > previous && ! stored.compare_exchange_weak (previous, peak)) {}
+}
+
+bool AudioEngine::startRecording (const juce::File& folder, Recorder::Format format)
+{
+    const auto name = "FluidoDJ " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S");
+    const auto target = folder.getNonexistentChildFile (name, Recorder::getExtension (format), false);
+    return recorder.start (target, format, currentSampleRate.load());
+}
+
+} // namespace bati

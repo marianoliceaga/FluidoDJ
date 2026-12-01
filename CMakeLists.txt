@@ -1,0 +1,307 @@
+cmake_minimum_required(VERSION 3.22)
+
+# FluidoDJ ships for Windows only. It also builds on Linux, only to run the tests in
+# cloud sessions (see README).
+
+# Releases pass the version of their tag (-DFLUIDODJ_VERSION=1.2.3).
+set(FLUIDODJ_VERSION "1.0.0" CACHE STRING "Application version (major.minor.patch)")
+
+project(FluidoDJ VERSION ${FLUIDODJ_VERSION} LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
+# --- JUCE --------------------------------------------------------------------
+# Use a local JUCE checkout with -DFLUIDODJ_JUCE_DIR=path, otherwise download it.
+set(FLUIDODJ_JUCE_DIR "" CACHE PATH "Path to a local JUCE checkout (optional)")
+
+if(FLUIDODJ_JUCE_DIR)
+    add_subdirectory("${FLUIDODJ_JUCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE")
+else()
+    include(FetchContent)
+    FetchContent_Declare(
+        JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG        8.0.17-security
+        GIT_SHALLOW    TRUE)
+    FetchContent_MakeAvailable(JUCE)
+endif()
+
+# --- Steinberg ASIO SDK (Windows only) ------------------------------------------
+include(FetchContent)
+if(WIN32)
+    FetchContent_Declare(
+        asiosdk
+        URL      https://download.steinberg.net/sdk_downloads/ASIO-SDK_2.3.4_2025-10-15.zip
+        URL_HASH SHA256=d5ebf0c20dd2c5f43771fd0c1418f4b361bf52434ee670097cfa6b3a335e2eca
+        SOURCE_SUBDIR do-not-add-subdirectory)
+    FetchContent_MakeAvailable(asiosdk)
+endif()
+
+# --- TagLib (LGPL): audio file tags -------------------------------------------
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING     OFF CACHE BOOL "" FORCE)
+set(BUILD_EXAMPLES    OFF CACHE BOOL "" FORCE)
+set(BUILD_BINDINGS    OFF CACHE BOOL "" FORCE)
+set(WITH_ZLIB         OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+    taglib
+    GIT_REPOSITORY https://github.com/taglib/taglib.git
+    GIT_TAG        v2.3.2
+    GIT_SHALLOW    TRUE
+    GIT_SUBMODULES_RECURSE TRUE)
+FetchContent_MakeAvailable(taglib)
+
+# TagLib only exports include paths for installed builds; add the source tree ones.
+set(TAGLIB_DIR "${taglib_SOURCE_DIR}/taglib")
+target_include_directories(tag INTERFACE
+    "$<BUILD_INTERFACE:${taglib_BINARY_DIR}>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/toolkit>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/mpeg>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/mpeg/id3v2>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/mpeg/id3v2/frames>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/mpeg/id3v1>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/riff>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/riff/wav>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/riff/aiff>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/flac>"
+    "$<BUILD_INTERFACE:${TAGLIB_DIR}/ogg>")
+
+# --- Signalsmith Stretch (MIT): time-stretch and pitch-shift (Key Lock, Key Shift) ----
+# Header-only, with Signalsmith Linear (MIT) for its FFT: declared here first
+# (the version Stretch 1.4.0 asks for) to skip the submodules neither needs.
+FetchContent_Declare(
+    signalsmith-linear
+    GIT_REPOSITORY https://github.com/Signalsmith-Audio/linear.git
+    GIT_TAG        0.6.4
+    GIT_SHALLOW    TRUE
+    GIT_SUBMODULES "")
+FetchContent_Declare(
+    signalsmith-stretch
+    GIT_REPOSITORY https://github.com/Signalsmith-Audio/signalsmith-stretch.git
+    GIT_TAG        1.4.0
+    GIT_SHALLOW    TRUE
+    GIT_SUBMODULES "")  # the only submodule is for its command-line tool
+FetchContent_MakeAvailable(signalsmith-stretch)
+
+# --- SQLite (public domain): library database ---------------------------------
+FetchContent_Declare(
+    sqlite
+    URL      https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
+    URL_HASH SHA256=0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9)
+FetchContent_MakeAvailable(sqlite)
+
+add_library(sqlite3 STATIC "${sqlite_SOURCE_DIR}/sqlite3.c")
+target_include_directories(sqlite3 PUBLIC "${sqlite_SOURCE_DIR}")
+target_compile_definitions(sqlite3 PRIVATE SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION=1)
+
+# --- LAME (LGPL): MP3 recording ---------------------------------------------------
+# Built as a separate shared library so users can replace it, as the LGPL requires for a
+# closed-source program: libmp3lame.dll next to the exe. (libmp3lame.so on Linux, where
+# FluidoDJ is built only to run the tests.)
+FetchContent_Declare(
+    lame
+    URL      https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+    URL_HASH SHA256=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
+    SOURCE_SUBDIR do-not-add-subdirectory)
+FetchContent_MakeAvailable(lame)
+
+file(GLOB lame_sources "${lame_SOURCE_DIR}/libmp3lame/*.c" "${lame_SOURCE_DIR}/libmp3lame/vector/*.c")
+if(WIN32)
+    configure_file("${lame_SOURCE_DIR}/configMS.h" "${CMAKE_BINARY_DIR}/lame-config/config.h" COPYONLY)
+    # LAME's export list without the MP3 decoder (mpglib), which is not built.
+    file(STRINGS "${lame_SOURCE_DIR}/include/lame.def" lame_exports)
+    list(FILTER lame_exports EXCLUDE REGEX "hip_|lame_decode")
+    list(JOIN lame_exports "\n" lame_exports)
+    file(WRITE "${CMAKE_BINARY_DIR}/lame-config/mp3lame.def" "${lame_exports}\n")
+    add_library(mp3lame SHARED ${lame_sources} "${CMAKE_BINARY_DIR}/lame-config/mp3lame.def")
+    set_target_properties(mp3lame PROPERTIES OUTPUT_NAME libmp3lame) # LAME's usual DLL name
+else()
+    # LAME's own config.h comes from autoconf; this one has what GCC and Clang need.
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/lame-config-unix.h" "${CMAKE_BINARY_DIR}/lame-config/config.h" COPYONLY)
+    add_library(mp3lame SHARED ${lame_sources})
+    set_target_properties(mp3lame PROPERTIES OUTPUT_NAME mp3lame C_VISIBILITY_PRESET default)
+    find_library(MATH_LIBRARY m)
+    if(MATH_LIBRARY)
+        target_link_libraries(mp3lame PRIVATE ${MATH_LIBRARY})
+    endif()
+endif()
+target_include_directories(mp3lame
+    PUBLIC  "${lame_SOURCE_DIR}/include"
+    PRIVATE "${lame_SOURCE_DIR}/libmp3lame" "${lame_SOURCE_DIR}/libmp3lame/vector" "${CMAKE_BINARY_DIR}/lame-config")
+target_compile_definitions(mp3lame PRIVATE HAVE_CONFIG_H _CRT_SECURE_NO_WARNINGS)
+if(MSVC)
+    target_compile_options(mp3lame PRIVATE /W0)
+else()
+    target_compile_options(mp3lame PRIVATE -w)
+endif()
+
+# --- Application ---------------------------------------------------------------
+juce_add_gui_app(FluidoDJ
+    PRODUCT_NAME "FluidoDJ"
+    COMPANY_NAME "FluidoDJ"
+    VERSION      ${PROJECT_VERSION}
+    BUNDLE_ID    "org.fluidodj.app"
+    NEEDS_CURL   TRUE   # Linux only: JUCE's own HTTP client there has no HTTPS
+    ICON_BIG     "${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/FluidoDJ.png")
+
+target_sources(FluidoDJ PRIVATE
+    src/app/Main.cpp
+    src/app/Settings.cpp
+    src/analysis/AnalysisQueue.cpp
+    src/analysis/TrackAnalyzer.cpp
+    src/audio/AudioEngine.cpp
+    src/audio/ChannelStrip.cpp
+    src/audio/Deck.cpp
+    src/audio/DeckFx.cpp
+    src/audio/Recorder.cpp
+    src/control/Actions.cpp
+    src/control/KeyboardController.cpp
+    src/control/KeyMap.cpp
+    src/control/MidiController.cpp
+    src/control/MidiMapping.cpp
+    src/i18n/Localisation.cpp
+    src/library/CollectionImporter.cpp
+    src/library/Database.cpp
+    src/library/History.cpp
+    src/library/Library.cpp
+    src/library/MusicalKey.cpp
+    src/library/PlayTracker.cpp
+    src/library/TagReader.cpp
+    src/streaming/ArchiveProvider.cpp
+    src/streaming/AudiusProvider.cpp
+    src/streaming/StreamingService.cpp
+    src/ui/AboutWindow.cpp
+    src/ui/AudioSetupPanel.cpp
+    src/ui/BatiLookAndFeel.cpp
+    src/ui/Controls.cpp
+    src/ui/DeckPanel.cpp
+    src/ui/KeyboardPanel.cpp
+    src/ui/LibraryPanel.cpp
+    src/ui/MainComponent.cpp
+    src/ui/MidiLearnOverlay.cpp
+    src/ui/MixerPanel.cpp
+    src/ui/PreferencesWindow.cpp
+    src/ui/WaveformViews.cpp)
+
+target_include_directories(FluidoDJ PRIVATE src)
+
+# Translation files are embedded in the executable.
+juce_add_binary_data(FluidoDJData
+    HEADER_NAME BinaryData.h
+    NAMESPACE   BinaryData
+    SOURCES     resources/translations/es.txt
+                resources/icon/FluidoDJ64.png
+                EULA.md
+                THIRD-PARTY-NOTICES.md)
+
+if(WIN32)
+    target_include_directories(FluidoDJ PRIVATE "${asiosdk_SOURCE_DIR}/common")
+    target_compile_definitions(FluidoDJ PRIVATE JUCE_ASIO=1 JUCE_WASAPI=1 JUCE_DIRECTSOUND=0)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # JACK is loaded at run time only if it is installed (PipeWire provides it too).
+    target_compile_definitions(FluidoDJ PRIVATE JUCE_ALSA=1 JUCE_JACK=1)
+endif()
+
+# libcurl on Linux (see NEEDS_CURL); the system's HTTP client everywhere else.
+set(FLUIDODJ_USE_CURL "$<IF:$<PLATFORM_ID:Linux>,1,0>")
+
+target_compile_definitions(FluidoDJ PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=${FLUIDODJ_USE_CURL}
+    JUCE_USE_MP3AUDIOFORMAT=1
+    JUCE_USE_FLAC=1
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:FluidoDJ,JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:FluidoDJ,JUCE_VERSION>")
+
+if(MSVC)
+    target_compile_options(FluidoDJ PRIVATE /utf-8)
+endif()
+
+# --- Tests -----------------------------------------------------------------------
+juce_add_console_app(FluidoDJTests PRODUCT_NAME "FluidoDJTests" NEEDS_CURL TRUE)
+
+target_sources(FluidoDJTests PRIVATE
+    tests/AudioTests.cpp
+    tests/KeyMapTests.cpp
+    tests/LibraryTests.cpp
+    tests/AnalysisTests.cpp
+    tests/SyncTests.cpp
+    tests/EngineSyncTests.cpp
+    tests/CueLoopTests.cpp
+    tests/FxTests.cpp
+    tests/ImportMidiTests.cpp
+    tests/StreamingTests.cpp
+    src/streaming/ArchiveProvider.cpp
+    src/streaming/AudiusProvider.cpp
+    src/control/MidiMapping.cpp
+    src/app/Settings.cpp
+    src/audio/AudioEngine.cpp
+    src/i18n/Localisation.cpp
+    src/analysis/TrackAnalyzer.cpp
+    src/audio/ChannelStrip.cpp
+    src/audio/Deck.cpp
+    src/audio/DeckFx.cpp
+    src/audio/Recorder.cpp
+    src/control/Actions.cpp
+    src/control/KeyMap.cpp
+    src/library/CollectionImporter.cpp
+    src/library/Database.cpp
+    src/library/History.cpp
+    src/library/Library.cpp
+    src/library/MusicalKey.cpp
+    src/library/TagReader.cpp
+    src/ui/BatiLookAndFeel.cpp
+    src/ui/KeyboardPanel.cpp)
+
+target_include_directories(FluidoDJTests PRIVATE src)
+target_compile_definitions(FluidoDJTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=${FLUIDODJ_USE_CURL} JUCE_UNIT_TESTS=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_FLAC=1)
+
+if(MSVC)
+    target_compile_options(FluidoDJTests PRIVATE /utf-8)
+endif()
+
+target_link_libraries(FluidoDJTests
+    PRIVATE
+        FluidoDJData
+        juce::juce_audio_devices
+        juce::juce_audio_basics
+        juce::juce_dsp
+        juce::juce_audio_formats
+        juce::juce_events
+        juce::juce_gui_basics
+        tag
+        sqlite3
+        signalsmith-stretch
+        mp3lame
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+
+target_link_libraries(FluidoDJ
+    PRIVATE
+        FluidoDJData
+        tag
+        sqlite3
+        signalsmith-stretch
+        mp3lame
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+# The LAME library goes next to each executable, and the executables look for it there.
+foreach(exe FluidoDJ FluidoDJTests)
+    add_custom_command(TARGET ${exe} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:mp3lame> $<TARGET_FILE_DIR:${exe}>)
+endforeach()
+
+if(UNIX)
+    set_target_properties(FluidoDJ FluidoDJTests PROPERTIES
+        BUILD_WITH_INSTALL_RPATH ON
+        INSTALL_RPATH "$ORIGIN")
+endif()
