@@ -161,11 +161,13 @@ target_sources(FluidoDJ PRIVATE
     src/app/Settings.cpp
     src/analysis/AnalysisQueue.cpp
     src/analysis/TrackAnalyzer.cpp
+    src/audio/AlbumWallChannel.cpp
     src/audio/AudioEngine.cpp
     src/audio/ChannelStrip.cpp
     src/audio/Deck.cpp
     src/audio/DeckFx.cpp
     src/audio/Recorder.cpp
+    src/autodj/AlbumWallController.cpp
     src/autodj/AutoDjSession.cpp
     src/autodj/Dynamics.cpp
     src/autodj/MixAnalysis.cpp
@@ -257,10 +259,12 @@ target_sources(FluidoDJTests PRIVATE
     tests/ImportMidiTests.cpp
     tests/StreamingTests.cpp
     tests/GenreTests.cpp
+    tests/AlbumWallChannelTests.cpp
     tests/AutoDjTests.cpp
     tests/MixAnalysisTests.cpp
     tests/MixPlayerTests.cpp
     tests/bench/SyntheticMusic.cpp
+    src/autodj/AlbumWallController.cpp
     src/autodj/AutoDjSession.cpp
     src/autodj/Dynamics.cpp
     src/autodj/MixAnalysis.cpp
@@ -279,6 +283,7 @@ target_sources(FluidoDJTests PRIVATE
     src/streaming/AudiusProvider.cpp
     src/control/MidiMapping.cpp
     src/app/Settings.cpp
+    src/audio/AlbumWallChannel.cpp
     src/audio/AudioEngine.cpp
     src/i18n/Localisation.cpp
     src/analysis/TrackAnalyzer.cpp

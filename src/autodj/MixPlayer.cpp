@@ -809,12 +809,12 @@ void MixPlayer::failed (MixDeck* deck)
 
     if (! replacement)
     {
-        emit ({}, TRANS ("Could not play \"{title}\"; it is skipped.").replace ("{title}", title));
+        emit ({}, TRANS ("Could not play '{title}'; it is skipped.").replace ("{title}", title));
         handOver (active, 0.0);
         return;
     }
 
-    emit ({}, TRANS ("Could not play \"{title}\"; \"{other}\" plays instead.")
+    emit ({}, TRANS ("Could not play '{title}'; '{other}' plays instead.")
                   .replace ("{title}", title)
                   .replace ("{other}", replacement->track().title));
     current.reset();
@@ -843,7 +843,7 @@ void MixPlayer::replaceUnplayableNext (const Active& active)
     if (! replacement)
         return;
 
-    emit ({}, TRANS ("\"{title}\" cannot be played; it is replaced by \"{other}\".")
+    emit ({}, TRANS ("'{title}' cannot be played; it is replaced by '{other}'.")
                   .replace ("{title}", item.track().title)
                   .replace ("{other}", replacement->track().title));
 

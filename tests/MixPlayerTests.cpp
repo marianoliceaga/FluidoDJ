@@ -418,7 +418,7 @@ private:
             for (auto* d : rig.decks)
                 d->fails.insert ("audio/0");
             rig.player->play();
-            expect (rig.sawNotice ("Could not play \"Tema 0\"; it is skipped."));
+            expect (rig.sawNotice ("Could not play 'Tema 0'; it is skipped."));
             expectEquals (rig.player->snapshot().index, 1);
             expect (rig.deckPlaying ("audio/1"));
         }
@@ -788,7 +788,7 @@ private:
             });
             expect (r.calls == std::vector<int> { 1 });
             expectEquals (rig.player->snapshot().index, 1);
-            expect (rig.sawNotice ("Could not play \"Tema 1\"; \"Tema 7\" plays instead."));
+            expect (rig.sawNotice ("Could not play 'Tema 1'; 'Tema 7' plays instead."));
             // The replacement fades in over what was left of the transition while the first
             // track fades out.
             expectGreaterThan (together, 15);
@@ -824,7 +824,7 @@ private:
                 d->fails.insert ("audio/0");
             none.player->setReplacer ([] (int) { return std::optional<MixPlan>(); });
             none.player->play();
-            expect (none.sawNotice ("Could not play \"Tema 0\"; it is skipped."));
+            expect (none.sawNotice ("Could not play 'Tema 0'; it is skipped."));
             expectEquals (none.player->snapshot().index, 1);
 
             Replacements r ( { entry (0), entry (1) }, { 5, 6, 7, 8 }, 0 );
@@ -849,7 +849,7 @@ private:
             rig.player->play();
             rig.run (1);
             expect (r.calls == std::vector<int> { 1 });
-            expect (rig.sawNotice ("\"Tema 1\" cannot be played; it is replaced by \"Tema 9\"."));
+            expect (rig.sawNotice ("'Tema 1' cannot be played; it is replaced by 'Tema 9'."));
             // The first track keeps playing and the transition goes into the replacement.
             expectEquals (rig.a().url, juce::String ("audio/0"));
             rig.run (200);
@@ -889,7 +889,7 @@ private:
             for (const auto& s : rig.states)
                 if (s.notice.isNotEmpty())
                     notices.add (s.notice);
-            expectEquals (notices.joinIntoString (" | "), juce::String ("Could not play \"Tema 0\"; \"Tema 5\" plays instead."));
+            expectEquals (notices.joinIntoString (" | "), juce::String ("Could not play 'Tema 0'; 'Tema 5' plays instead."));
         }
 
         beginTest ("skips one track, not two, when a doubly reported failure has no replacement");
