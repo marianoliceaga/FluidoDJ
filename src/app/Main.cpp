@@ -1,6 +1,8 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "app/Licence.h"
 #include "app/Settings.h"
+#include "audio/PlaybackGate.h"
 #include "audio/AudioEngine.h"
 #include "i18n/Localisation.h"
 #include "analysis/AnalysisQueue.h"
@@ -10,6 +12,7 @@
 #include "library/PlayTracker.h"
 #include "streaming/StreamingService.h"
 #include "ui/BatiLookAndFeel.h"
+#include "ui/LicenceWindow.h"
 #include "ui/MainComponent.h"
 
 namespace bati
@@ -19,7 +22,8 @@ class MainWindow : public juce::DocumentWindow
 {
 public:
     MainWindow (const juce::String& name, Settings& s, Localisation& localisation, AudioEngine& engine,
-                Library& library, History& history, AnalysisQueue& analysis, StreamingService& streaming)
+                Library& library, History& history, AnalysisQueue& analysis, StreamingService& streaming,
+                Licence& licence)
         : juce::DocumentWindow (name, Palette::background, juce::DocumentWindow::allButtons),
           settings (s)
     {
@@ -27,7 +31,7 @@ public:
         juce::Desktop::getInstance().setGlobalScaleFactor ((float) settings.getInterfaceScale());
 
         setUsingNativeTitleBar (true);
-        setContentOwned (new MainComponent (settings, localisation, engine, library, history, analysis, streaming), true);
+        setContentOwned (new MainComponent (settings, localisation, engine, library, history, analysis, streaming, licence), true);
         setResizable (true, true);
         setResizeLimits (minWidth, minHeight, 10000, 10000);
 
@@ -197,6 +201,19 @@ public:
         settings = std::make_unique<Settings>();
         localisation.setLanguage (settings->getLanguage());
 
+        // Trial and licence: when over, the app opens but nothing starts playing.
+        licence = std::make_unique<Licence> (*settings);
+        PlaybackGate::setOnBlocked ([this] { if (licence != nullptr) LicenceWindow::show (*licence); });
+        licenceWatcher.onChange = [this]
+        {
+            if (licence->getState() == Licence::State::expired && ! expiredShown)
+            {
+                expiredShown = true;
+                LicenceWindow::show (*licence);
+            }
+        };
+        licence->addChangeListener (&licenceWatcher);
+
         audioEngine = std::make_unique<AudioEngine> (*settings);
         audioEngine->start();
 
@@ -259,8 +276,9 @@ public:
 
         juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
         mainWindow = std::make_unique<MainWindow> (getApplicationName(), *settings, localisation, *audioEngine,
-                                                   *library, *history, *analysis, *streaming);
+                                                   *library, *history, *analysis, *streaming, *licence);
         library->rescan();
+        licence->refresh();
 
         loadFilesFromCommandLine (getCommandLineParameterArray());
     }
@@ -289,6 +307,10 @@ public:
         library = nullptr;
         database = nullptr;
         audioEngine = nullptr;
+        PlaybackGate::setOnBlocked ({});
+        if (licence != nullptr)
+            licence->removeChangeListener (&licenceWatcher);
+        licence = nullptr;
         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
         juce::LocalisedStrings::setCurrentMappings (nullptr);
         settings = nullptr;
@@ -300,6 +322,15 @@ private:
     BatiLookAndFeel lookAndFeel;
     Localisation localisation;
     std::unique_ptr<Settings> settings;
+    std::unique_ptr<Licence> licence;
+
+    struct Watcher : juce::ChangeListener
+    {
+        std::function<void()> onChange;
+        void changeListenerCallback (juce::ChangeBroadcaster*) override { if (onChange) onChange(); }
+    };
+    Watcher licenceWatcher;
+    bool expiredShown = false;
     std::unique_ptr<AudioEngine> audioEngine;
     std::unique_ptr<Database> database;
     std::unique_ptr<Library> library;

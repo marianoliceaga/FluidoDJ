@@ -2,6 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "app/Licence.h"
 #include "app/Settings.h"
 #include "audio/AudioEngine.h"
 #include "control/DeckFocus.h"
@@ -42,7 +43,7 @@ class MainComponent : public juce::Component,
                       private juce::ChangeListener
 {
 public:
-    MainComponent (Settings&, Localisation&, AudioEngine&, Library&, History&, AnalysisQueue&, StreamingService&);
+    MainComponent (Settings&, Localisation&, AudioEngine&, Library&, History&, AnalysisQueue&, StreamingService&, Licence&);
     ~MainComponent() override;
 
     void paint (juce::Graphics&) override;
@@ -58,11 +59,13 @@ private:
     void updateDeviceStatus();
     void openPreferences();
     void toggleLibraryMode();
+    void updateLicenceButton();
 
     Settings& settings;
     Localisation& localisation;
     AudioEngine& engine;
     Library& library;
+    Licence& licence;
 
     KeyMap keyMap;
     DeckFocus deckFocus;
@@ -72,6 +75,7 @@ private:
     juce::TooltipWindow tooltips { this };
     juce::Label appName, deviceStatus, masterLabel;
     IconButton preferencesButton, libraryModeButton, quantizeButton, recordButton, aboutButton;
+    juce::TextButton licenceButton;
     juce::Label recordTime;
     LevelMeter masterMeter { [this] { return engine.takePeak (AudioEngine::meterMaster); } };
     juce::Image logo;

@@ -147,6 +147,16 @@ mark_as_advanced(FLUIDODJ_DISCOGS_KEY FLUIDODJ_DISCOGS_SECRET)
 set_source_files_properties(src/genre/Discogs.cpp PROPERTIES COMPILE_DEFINITIONS
     "FLUIDODJ_DISCOGS_KEY=\"${FLUIDODJ_DISCOGS_KEY}\";FLUIDODJ_DISCOGS_SECRET=\"${FLUIDODJ_DISCOGS_SECRET}\"")
 
+# --- Licence (website sales) -------------------------------------------------------
+# Polar organization id and checkout link for FluidoDJ (https://polar.sh). Not secret,
+# but kept out of the code so the release workflow sets them. Empty organization = the
+# direct build has only the trial (no key activation).
+set(FLUIDODJ_POLAR_ORG "" CACHE STRING "Polar organization id for licence keys")
+set(FLUIDODJ_BUY_URL "https://ideapixel.com.ar/#fluidodj" CACHE STRING "Where the direct build sends buyers")
+set(FLUIDODJ_STORE_ID "9MWMQDD4XTHV" CACHE STRING "Microsoft Store id of FluidoDJ")
+set_source_files_properties(src/app/Licence.cpp PROPERTIES COMPILE_DEFINITIONS
+    "FLUIDODJ_POLAR_ORG=\"${FLUIDODJ_POLAR_ORG}\";FLUIDODJ_BUY_URL=\"${FLUIDODJ_BUY_URL}\";FLUIDODJ_STORE_ID=\"${FLUIDODJ_STORE_ID}\"")
+
 # --- Application ---------------------------------------------------------------
 juce_add_gui_app(FluidoDJ
     PRODUCT_NAME "FluidoDJ"
@@ -159,12 +169,14 @@ juce_add_gui_app(FluidoDJ
 target_sources(FluidoDJ PRIVATE
     src/app/Main.cpp
     src/app/Settings.cpp
+    src/app/Licence.cpp
     src/analysis/AnalysisQueue.cpp
     src/analysis/TrackAnalyzer.cpp
     src/audio/AlbumWallChannel.cpp
     src/audio/AudioEngine.cpp
     src/audio/ChannelStrip.cpp
     src/audio/Deck.cpp
+    src/audio/PlaybackGate.cpp
     src/audio/DeckFx.cpp
     src/audio/Recorder.cpp
     src/autodj/AlbumWallController.cpp
@@ -200,6 +212,7 @@ target_sources(FluidoDJ PRIVATE
     src/streaming/AudiusProvider.cpp
     src/streaming/StreamingService.cpp
     src/ui/AboutWindow.cpp
+    src/ui/LicenceWindow.cpp
     src/ui/AudioSetupPanel.cpp
     src/ui/BatiLookAndFeel.cpp
     src/ui/Controls.cpp
@@ -245,6 +258,8 @@ target_compile_definitions(FluidoDJ PRIVATE
 
 if(MSVC)
     target_compile_options(FluidoDJ PRIVATE /utf-8)
+    # Windows.Services.Store (C++/WinRT) for the Store licence.
+    target_link_libraries(FluidoDJ PRIVATE windowsapp)
 endif()
 
 # --- Tests -----------------------------------------------------------------------
@@ -252,6 +267,7 @@ juce_add_console_app(FluidoDJTests PRODUCT_NAME "FluidoDJTests" NEEDS_CURL TRUE)
 
 target_sources(FluidoDJTests PRIVATE
     tests/AudioTests.cpp
+    tests/LicenceTests.cpp
     tests/KeyMapTests.cpp
     tests/LibraryTests.cpp
     tests/AnalysisTests.cpp
@@ -291,12 +307,14 @@ target_sources(FluidoDJTests PRIVATE
     src/streaming/StreamingService.cpp
     src/control/MidiMapping.cpp
     src/app/Settings.cpp
+    src/app/Licence.cpp
     src/audio/AlbumWallChannel.cpp
     src/audio/AudioEngine.cpp
     src/i18n/Localisation.cpp
     src/analysis/TrackAnalyzer.cpp
     src/audio/ChannelStrip.cpp
     src/audio/Deck.cpp
+    src/audio/PlaybackGate.cpp
     src/audio/DeckFx.cpp
     src/audio/Recorder.cpp
     src/control/Actions.cpp
@@ -315,6 +333,7 @@ target_compile_definitions(FluidoDJTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CUR
 
 if(MSVC)
     target_compile_options(FluidoDJTests PRIVATE /utf-8)
+    target_link_libraries(FluidoDJTests PRIVATE windowsapp)
 endif()
 
 target_link_libraries(FluidoDJTests

@@ -3,6 +3,7 @@
 #include "BinaryData.h"
 #include "ui/AboutWindow.h"
 #include "ui/BatiLookAndFeel.h"
+#include "ui/LicenceWindow.h"
 #include "ui/PreferencesWindow.h"
 
 namespace bati
@@ -71,11 +72,12 @@ void PlaceholderPanel::paint (juce::Graphics& g)
 
 //==============================================================================
 MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Library& lib, History& history,
-                              AnalysisQueue& analysis, StreamingService& streaming)
+                              AnalysisQueue& analysis, StreamingService& streaming, Licence& lic)
     : settings (s),
       localisation (l),
       engine (e),
       library (lib),
+      licence (lic),
       keyboard (e, deckFocus, waveformZoom, keyMap),
       waveforms (e.getDeck (0), e.getDeck (1), waveformZoom),
       deckA (e, 0, l, s, deckFocus, streaming),
@@ -160,6 +162,10 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     aboutButton.onClick = [this] { AboutWindow::show(); };
     addAndMakeVisible (aboutButton);
 
+    licenceButton.onClick = [this] { LicenceWindow::show (licence); };
+    licenceButton.setColour (juce::TextButton::buttonColourId, Palette::accent.darker (0.5f));
+    addChildComponent (licenceButton);
+
     masterLabel.setText ("MASTER", juce::dontSendNotification);
     masterLabel.setFont (juce::FontOptions (11.5f, juce::Font::bold));
     masterLabel.setColour (juce::Label::textColourId, Palette::textDim);
@@ -187,6 +193,8 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     localisation.addChangeListener (this);
     deckFocus.addChangeListener (this);
     keyMap.addChangeListener (this);
+    licence.addChangeListener (this);
+    updateLicenceButton();
     retranslate();
 
     preventFocusStealing (*this);
@@ -203,6 +211,7 @@ MainComponent::~MainComponent()
     engine.getDeviceManager().removeChangeListener (this);
     deckFocus.removeChangeListener (this);
     keyMap.removeChangeListener (this);
+    licence.removeChangeListener (this);
 }
 
 void MainComponent::paint (juce::Graphics& g)
@@ -231,6 +240,13 @@ void MainComponent::resized()
 
     aboutButton.setBounds (topBar.removeFromRight (38));
     topBar.removeFromRight (gap);
+
+    if (licenceButton.isVisible())
+    {
+        licenceButton.setBounds (topBar.removeFromRight (130));
+        topBar.removeFromRight (gap);
+    }
+
     preferencesButton.setBounds (topBar.removeFromRight (150));
     topBar.removeFromRight (gap);
     libraryModeButton.setBounds (topBar.removeFromRight (140));
@@ -347,6 +363,8 @@ void MainComponent::changeListenerCallback (juce::ChangeBroadcaster* source)
         waveforms.setFocusedDeck (deckFocus.get());
     else if (source == &keyMap)
         settings.setKeyMap (*keyMap.toXml());
+    else if (source == &licence)
+        updateLicenceButton();
     else
         updateDeviceStatus();
 }
@@ -378,6 +396,20 @@ void MainComponent::retranslate()
     preferencesButton.setButtonText (TRANS ("Preferences"));
     preferencesButton.setTooltip (TRANS ("Audio, keyboard shortcuts and language") + " (Ctrl + ,)");
     updateDeviceStatus();
+    updateLicenceButton();
+}
+
+void MainComponent::updateLicenceButton()
+{
+    const auto text = LicenceWindow::badgeText (licence);
+    const auto wasVisible = licenceButton.isVisible();
+
+    licenceButton.setButtonText (text);
+    licenceButton.setTooltip (TRANS ("Trial and licence"));
+    licenceButton.setVisible (text.isNotEmpty());
+
+    if (wasVisible != licenceButton.isVisible())
+        resized();
 }
 
 void MainComponent::toggleRecording()

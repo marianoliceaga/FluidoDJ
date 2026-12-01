@@ -15,6 +15,30 @@ namespace keys
     static constexpr const char* keyMap      = "keyMap";
     static constexpr const char* remaining   = "showRemainingTime";
     static constexpr const char* notation    = "keyNotation";
+    static constexpr const char* trialStart  = "trialStart";
+    static constexpr const char* licenceKey  = "licenceKey";
+    static constexpr const char* activation  = "licenceActivation";
+}
+
+juce::int64 Settings::getTrialStart() const
+{
+    return file().getValue (keys::trialStart).getLargeIntValue();
+}
+
+void Settings::setTrialStart (juce::int64 ms)
+{
+    file().setValue (keys::trialStart, juce::String (ms));
+    file().saveIfNeeded();
+}
+
+juce::String Settings::getLicenceKey() const        { return file().getValue (keys::licenceKey); }
+juce::String Settings::getLicenceActivation() const { return file().getValue (keys::activation); }
+
+void Settings::setLicence (const juce::String& key, const juce::String& activationId)
+{
+    file().setValue (keys::licenceKey, key);
+    file().setValue (keys::activation, activationId);
+    file().saveIfNeeded();
 }
 
 KeyNotation Settings::getKeyNotation() const
