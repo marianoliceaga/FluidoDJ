@@ -1,5 +1,7 @@
 #include "autodj/AlbumWallController.h"
 
+#include "audio/PlaybackGate.h"
+
 #include "analysis/AnalysisQueue.h"
 #include "analysis/TrackAnalyzer.h"
 #include "genre/StyleCatalog.h"
@@ -625,6 +627,9 @@ void AlbumWallController::generate (const SessionSpec& requested, AlbumWallSourc
     if (spec.seed == 0)
         spec.seed = (juce::uint32) juce::Random::getSystemRandom().nextInt (1 << 30) + 1;
 
+    if (play && ! PlaybackGate::request())
+        play = false;
+
     lastError = {};
     search = Search { spec, true, play, {} };
     awaitingLibrary.clear();
@@ -1027,6 +1032,10 @@ void AlbumWallController::playPause()
     {
         player->pause();
     }
+    else if (! PlaybackGate::request())
+    {
+        return;
+    }
     else if (status == PlayerState::Status::paused)
     {
         player->play();
@@ -1049,6 +1058,10 @@ void AlbumWallController::playPause()
 void AlbumWallController::playFrom (int index)
 {
     if (! hasSession() || index < 0 || index >= (int) session.getPlan().entries.size())
+        return;
+
+    // Jumping inside a session that plays is not a start; starting one is gated.
+    if (player->snapshot().status != PlayerState::Status::playing && ! PlaybackGate::request())
         return;
 
     if (player->snapshot().status == PlayerState::Status::ended)

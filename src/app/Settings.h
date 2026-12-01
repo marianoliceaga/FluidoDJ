@@ -64,6 +64,14 @@ public:
     KeyNotation getKeyNotation() const;
     void setKeyNotation (KeyNotation);
 
+    /** Licence (direct channel): when the trial started (ms since 1970, 0 = never run),
+        the licence key and its Polar activation id. */
+    juce::int64 getTrialStart() const;
+    void setTrialStart (juce::int64);
+    juce::String getLicenceKey() const;
+    juce::String getLicenceActivation() const;
+    void setLicence (const juce::String& key, const juce::String& activationId);
+
     /** Folder for the app's own files (library database). */
     static juce::File getDataFolder();
 

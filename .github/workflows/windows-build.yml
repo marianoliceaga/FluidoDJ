@@ -1,0 +1,42 @@
+name: Windows build
+
+# Compiles FluidoDJ for Windows on every pull request, so Windows-only code (the Store
+# licence through C++/WinRT, the registry, WASAPI and ASIO) is checked before a release.
+# Nothing is published.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up the MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          "-DFLUIDODJ_VERSION=0.9.0"
+          "-DFLUIDODJ_POLAR_ORG=00000000-0000-4000-8000-000000000000"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --target FluidoDJ FluidoDJTests

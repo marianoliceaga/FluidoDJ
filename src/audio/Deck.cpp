@@ -1,4 +1,5 @@
 #include "audio/Deck.h"
+#include "audio/PlaybackGate.h"
 
 JUCE_BEGIN_IGNORE_WARNINGS_MSVC (4244 4305 4456)
 #include <signalsmith-stretch/signalsmith-stretch.h>
@@ -167,6 +168,11 @@ void Deck::setDownloadProgress (float progress)
 
 void Deck::togglePlay()
 {
+    // The user's play (button, key, MIDI) is what the trial gate stops; internal
+    // players (AlbumWall's, a handover) call setPlaying directly.
+    if (! playing.load() && track != nullptr && ! PlaybackGate::request())
+        return;
+
     setPlaying (! playing.load());
 }
 
@@ -192,6 +198,9 @@ void Deck::cuePressed()
     }
     else
     {
+        if (! PlaybackGate::request())
+            return;
+
         cuePoint   = currentSample();
         previewing = true;
         playing    = true;
