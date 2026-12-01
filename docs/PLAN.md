@@ -15,7 +15,7 @@ atiende. Las decisiones heredadas de BatidoMix siguen en [BATIDOMIX-PLAN.md](BAT
 | Idiomas | Español e inglés |
 | AlbumWall | Un tercer canal del mixer, con su propia tira de canal, al lado de las bandejas A y B. Sin web, servidor Node ni Electron; la CLI `batidj` se descarta |
 | AlbumWall: se mantiene | Plan por estilos, rango de BPM y tramos; curva de energía; Fijar, Otra, Quitar, Recuperar; Aplicar cambios; correcciones de BPM y tonalidad; duración infinita; reemplazo de pistas que fallan; salteo de fundidos y silencios; cuatro transiciones (cambio de bajos, mezcla de una frase, corte, fundido); cuadrar golpes; Drop; Normalizar |
-| AlbumWall: se quita | Exportar M3U, guardar y abrir sesiones, su grabador propio (queda el grabador del master), la fuente Spotify |
+| AlbumWall: se quita | Exportar M3U, guardar y abrir sesiones, su grabador propio (queda el grabador del master), la fuente Spotify, el plan escrito como texto ("10m@118"): los tramos se arman en el formulario (01/12/2026) |
 | Fuentes | Carpeta de música, biblioteca, Audius, Internet Archive y, más adelante, Beatport (cuando haya acuerdo de partner) |
 | Tomar el control | Botón "Take Over": la pista que suena en AlbumWall pasa a una bandeja libre, en la misma posición, sin que se note; AlbumWall se pausa |
 | Volver a AlbumWall | Botón "Back to AlbumWall": AlbumWall elige una pista que encaje con lo que suena (BPM, tonalidad, género), la cuadra y hace la transición sola |
@@ -48,7 +48,7 @@ Cada etapa termina en un pull request.
 2. **Analizador unificado de BPM y tonalidad.** Banco de pruebas de precisión, análisis automático al cargar, escritura de etiquetas y análisis por carpeta. Resultados en [ANALYSIS.md](ANALYSIS.md).
 3. **Género con conexión.** Columna de género, familias de estilos, género de la fuente y búsqueda en internet. Con el género, corregir el BPM al rango típico del estilo (mitad o doble), como hace AlbumWall-DJ. Detalles en [GENRE.md](GENRE.md).
 4. **Género sin conexión.** El modelo dentro de la app y cómo se entrena (en GitHub Actions, con temas CC del Free Music Archive). Ver [GENRE.md](GENRE.md).
-5. **El cerebro de AlbumWall.** Planificador, curva, elección de transiciones y replanificación en C++, con los tests de TypeScript portados.
+5. **El cerebro de AlbumWall.** Planificador, curva, elección de transiciones y replanificación en C++, con los tests de TypeScript portados. Ver [AUTODJ.md](AUTODJ.md).
 6. **El canal de AlbumWall.** Tercera fuente del mixer, sus reproductores internos, las cuatro transiciones, cuadrar golpes, Drop y Normalizar.
 7. **El panel de AlbumWall.** Formulario, gráfica, lista del plan, Fijar, Otra, Quitar y correcciones.
 8. **Take Over y Back to AlbumWall.**
