@@ -19,6 +19,7 @@ namespace Palette
     inline const juce::Colour deckA      { 0xff3d9bff }; // blue
     inline const juce::Colour deckB      { 0xffff8f2d }; // orange
     inline const juce::Colour accent     { 0xff3ddc97 };
+    inline const juce::Colour albumWall  { 0xffb36bff }; // violet: AlbumWall's channel
     inline const juce::Colour cue        { 0xffffd84a };
     inline const juce::Colour record     { 0xffff4b4b };
     inline const juce::Colour learn      { 0xffffd34d };

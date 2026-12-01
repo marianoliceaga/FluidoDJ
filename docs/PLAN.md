@@ -49,7 +49,7 @@ Cada etapa termina en un pull request.
 3. **Género con conexión.** Columna de género, familias de estilos, género de la fuente y búsqueda en internet. Con el género, corregir el BPM al rango típico del estilo (mitad o doble), como hace AlbumWall-DJ. Detalles en [GENRE.md](GENRE.md).
 4. **Género sin conexión.** El modelo dentro de la app y cómo se entrena (en GitHub Actions, con temas CC del Free Music Archive). Ver [GENRE.md](GENRE.md).
 5. **El cerebro de AlbumWall.** Planificador, curva, elección de transiciones y replanificación en C++, con los tests de TypeScript portados. Ver [AUTODJ.md](AUTODJ.md).
-6. **El canal de AlbumWall.** Tercera fuente del mixer, sus reproductores internos, las cuatro transiciones, cuadrar golpes, Drop y Normalizar.
+6. **El canal de AlbumWall.** Tercera fuente del mixer, sus reproductores internos, las cuatro transiciones, cuadrar golpes, Drop y Normalizar. Por ahora con un botón provisorio "Arrancar AlbumWall" (sesión infinita fija sobre la biblioteca). Ver [AUTODJ.md](AUTODJ.md).
 7. **El panel de AlbumWall.** Formulario, gráfica, lista del plan, Fijar, Otra, Quitar y correcciones.
 8. **Take Over y Back to AlbumWall.**
 9. **Beatport**, cuando haya acuerdo de partner.

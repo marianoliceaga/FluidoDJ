@@ -284,6 +284,11 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
         deckOutGain[i].reset (sampleRate, 0.02);
     }
 
+    albumWall.prepare (sampleRate, blockSize);
+    albumWallStrip.prepare (sampleRate, blockSize);
+    albumWallBuffer.setSize (2, blockSize);
+    albumWallOutGain.reset (sampleRate, 0.02);
+
     masterBus.setSize (2, blockSize);
     cueBus.setSize (2, blockSize);
 
@@ -377,6 +382,35 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
 
         updatePeak ((Meter) d, left, right, numSamples);
 
+        masterBus.addFrom (0, 0, left, numSamples);
+        masterBus.addFrom (1, 0, right, numSamples);
+    }
+
+    // AlbumWall's channel: its own strip and fader; through the crossfader only when assigned.
+    {
+        auto* left  = albumWallBuffer.getWritePointer (0);
+        auto* right = albumWallBuffer.getWritePointer (1);
+        albumWall.render (left, right, numSamples);
+        albumWallStrip.process (left, right, numSamples);
+
+        if (albumWallStrip.params.cue)
+        {
+            cueBus.addFrom (0, 0, left, numSamples);
+            cueBus.addFrom (1, 0, right, numSamples);
+        }
+
+        const auto assign = (Assign) albumWallAssign.load();
+        const auto side = assign == Assign::a ? xfA : assign == Assign::b ? xfB : 1.0f;
+        albumWallOutGain.setTargetValue (ChannelStrip::faderToGain (albumWallStrip.params.volume) * side);
+
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const auto g = albumWallOutGain.getNextValue();
+            left[i]  *= g;
+            right[i] *= g;
+        }
+
+        updatePeak (meterAlbumWall, left, right, numSamples);
         masterBus.addFrom (0, 0, left, numSamples);
         masterBus.addFrom (1, 0, right, numSamples);
     }

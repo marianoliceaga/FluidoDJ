@@ -3,6 +3,7 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include "audio/AlbumWallChannel.h"
 #include "audio/ChannelStrip.h"
 #include "audio/Deck.h"
 #include "audio/DeckFx.h"
@@ -34,7 +35,10 @@ public:
     static constexpr int numDecks = 2;
     static constexpr int noOutput = -1;
 
-    enum Meter { meterDeckA = 0, meterDeckB, meterMaster, numMeters };
+    enum Meter { meterDeckA = 0, meterDeckB, meterMaster, meterAlbumWall, numMeters };
+
+    /** Where AlbumWall's channel goes: straight to the master, or through a crossfader side. */
+    enum class Assign { none = 0, a, b };
 
     explicit AudioEngine (Settings&);
     ~AudioEngine() override;
@@ -47,6 +51,13 @@ public:
     ChannelStrip::Params& getChannel (int index)     { return strips[(size_t) index].params; }
     MasterParams& getMaster()                        { return master; }
     DeckFx::Params& getFx (int index)                { return fx[(size_t) index].params; }
+
+    //== AlbumWall's channel ========================================================
+    AlbumWallChannel& getAlbumWall()                 { return albumWall; }
+    ChannelStrip::Params& getAlbumWallStrip()        { return albumWallStrip.params; }
+    Assign getAlbumWallAssign() const                { return (Assign) albumWallAssign.load(); }
+    void setAlbumWallAssign (Assign a)               { albumWallAssign = (int) a; }
+    juce::AudioFormatManager& getFormatManager()     { return formatManager; }
 
     //== Recording (message thread) =================================================
     Recorder& getRecorder() { return recorder; }
@@ -85,6 +96,9 @@ public:
     /** True if the deck's channel fader, the crossfader and the master volume let it
         be heard on the master output. */
     bool isAudibleOnMaster (int deckIndex) const;
+
+    /** Decodes a whole file into memory (any thread); null when it cannot be read. */
+    static LoadedTrack::Ptr decode (juce::AudioFormatManager&, const juce::File&, const TrackInfo* info);
 
     /** Constant-power crossfader: gains for deck A and B. */
     static std::pair<float, float> crossfaderGains (float position) noexcept;
@@ -125,7 +139,6 @@ private:
     bool openPreferredAsioDevice (int outputsWanted);
     void processBlock (float* const* outputs, int numOutputs, int numSamples) noexcept;
     void updateSync() noexcept;
-    static LoadedTrack::Ptr decode (juce::AudioFormatManager&, const juce::File&, const TrackInfo* info);
     void startLoad (int deckIndex, const juce::File&, std::optional<TrackInfo> info);
     void updatePeak (Meter, const float* left, const float* right, int numSamples) noexcept;
 
@@ -138,6 +151,9 @@ private:
     std::array<Deck, numDecks> decks;
     std::array<ChannelStrip, numDecks> strips;
     std::array<DeckFx, numDecks> fx;
+    AlbumWallChannel albumWall;
+    ChannelStrip albumWallStrip;
+    std::atomic<int> albumWallAssign { 0 };
     Recorder recorder;
     std::atomic<double> currentSampleRate { 44100.0 };
     MasterParams master;
@@ -151,8 +167,8 @@ private:
     std::array<std::atomic<float>, numMeters> peaks {};
 
     // Audio thread state
-    juce::AudioBuffer<float> deckBuffers[numDecks], masterBus, cueBus;
-    juce::SmoothedValue<float> deckOutGain[numDecks], masterGain, cueMixValue, phonesGain;
+    juce::AudioBuffer<float> deckBuffers[numDecks], albumWallBuffer, masterBus, cueBus;
+    juce::SmoothedValue<float> deckOutGain[numDecks], albumWallOutGain, masterGain, cueMixValue, phonesGain;
 
     JUCE_DECLARE_WEAK_REFERENCEABLE (AudioEngine)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioEngine)
