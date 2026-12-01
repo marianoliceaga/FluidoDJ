@@ -48,7 +48,7 @@ you play, record or broadcast. Your recordings belong to you.
 ## 5. Privacy
 
 The Software does not collect or send personal data. See the
-privacy policy at https://ideapixel.com.ar/fluidodj/privacy.
+privacy policy at https://sites.google.com/view/fluidodj-privacy-policy.
 
 ## 6. Third-party components
 
@@ -148,7 +148,7 @@ pasás, grabás o transmitís. Tus grabaciones te pertenecen.
 ## 5. Privacidad
 
 El Software no recopila ni envía datos personales. Ver la
-política de privacidad en https://ideapixel.com.ar/fluidodj/privacy.
+política de privacidad en https://sites.google.com/view/fluidodj-privacy-policy.
 
 ## 6. Componentes de terceros
 

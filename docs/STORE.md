@@ -9,7 +9,7 @@ están en inglés y en español, listos para pegar.
 |---|---|
 | Reservar el nombre "FluidoDJ" en Partner Center | Hecho (01/12/2026, Store ID 9MWMQDD4XTHV) |
 | Copiar `Package/Identity/Name` y `Publisher` de "Product identity" a `packaging/make-msix.ps1` | Hecho: coinciden (`2036Mendoza.FluidoDJ`, `CN=CEBE635E-…`) |
-| Publicar la política de privacidad ([PRIVACY.md](../PRIVACY.md)) en una página pública | Página en el repo ideaPixel (`/fluidodj/privacy`), falta desplegar el sitio en Vercel |
+| Publicar la política de privacidad ([PRIVACY.md](../PRIVACY.md)) en una página pública | Hecho: Google Sites (01/12/2026) |
 | Secretos `DISCOGS_KEY` y `DISCOGS_SECRET` en el repo | Sin confirmar (sin ellos no hay búsqueda de género por internet) |
 | Acuerdo de licencia de ASIO con Steinberg | Sin confirmar (BATIDOMIX-PLAN.md: hay que firmarlo antes de publicar) |
 | Probar en Windows las etapas 6 a 8 (canal y panel de AlbumWall, Tomar el control) | Sin confirmar |
@@ -25,7 +25,7 @@ están en inglés y en español, listos para pegar.
 | Mercados | Todos |
 | Categoría | Music (subcategoría: none) |
 | Clasificación por edad (IARC) | Sin contenido propio, sin compras dentro de la app, sin intercambio entre usuarios. Accede a internet (streaming de Audius e Internet Archive), sin cuentas |
-| URL de privacidad | https://ideapixel.com.ar/fluidodj/privacy |
+| URL de privacidad | https://sites.google.com/view/fluidodj-privacy-policy |
 | Sitio web | https://ideapixel.com.ar |
 | Contacto de soporte | support@ideapixel.com.ar |
 | Requisitos | Windows 10/11 x64, placa de audio (ASIO o WASAPI); teclado y mouse; controlador MIDI opcional |
