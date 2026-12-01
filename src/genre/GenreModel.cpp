@@ -11,10 +11,13 @@ juce::String tagTextForFamily (const juce::String& family)
 {
     static const std::map<juce::String, juce::String> tags {
         { "House", "House" },
+        { "Minimal", "Minimal" },
         { "Disco y afines", "Disco" },
         { "Techno", "Techno" },
+        { "Dark Techno", "Dark Techno" },
         { "Trance", "Trance" },
-        { "Breaks y Electro", "Breakbeat" },
+        { "Breakbeats", "Breakbeats" },
+        { "Electro", "Electro" },
         { "UK Bass y Club", "UK Garage" },
         { "Drum & Bass", "Drum & Bass" },
         { "Hard Dance", "Hardstyle" },
@@ -22,6 +25,7 @@ juce::String tagTextForFamily (const juce::String& family)
         { "Latino y urbano", "Latin" },
         { "Afro y global", "Afrobeats" },
         { "Hip-hop y R&B", "Hip-Hop" },
+        { juce::String::fromUTF8 ("Tango Electr\xc3\xb3nico"), juce::String::fromUTF8 ("Tango Electr\xc3\xb3nico") },
     };
     const auto it = tags.find (family);
     return it != tags.end() ? it->second : juce::String();
