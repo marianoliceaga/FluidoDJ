@@ -215,13 +215,22 @@ namespace
         return std::fmod (std::fmod (result, period) + period, period);
     }
 
-    struct Phase { double angle, centre; };
-
     /** Phase of the component at angular frequency w (radians per frame) in the
-        frames [start, end), relative to their centre. */
+        frames [start, end), measured at their energy-weighted centre (not the middle of
+        the range: a breakdown with no beats would shift where the phase really applies),
+        and how strong that component is. */
+    struct Phase { double angle, centre, strength; };
+
     Phase phaseAt (const std::vector<float>& e, size_t start, size_t end, double w)
     {
-        const auto centre = (start + end) / 2.0;
+        double weight = 0.0, weighted = 0.0;
+        for (auto n = start; n < end; ++n)
+        {
+            weight += e[n];
+            weighted += e[n] * (double) n;
+        }
+
+        const auto centre = weight > 0.0 ? weighted / weight : (start + end) / 2.0;
         double re = 0.0, im = 0.0;
 
         for (auto n = start; n < end; ++n)
@@ -231,7 +240,67 @@ namespace
             im -= e[n] * std::sin (angle);
         }
 
-        return { std::atan2 (im, re), centre };
+        return { std::atan2 (im, re), centre, std::sqrt (re * re + im * im) };
+    }
+
+    /** Tempo correction from how the beat phase moves through the track: the phase is
+        measured in 8-second windows, unwrapped, and a line is fitted through it (weighted
+        by how clearly each window beats). Its slope is the tempo error. Windows without
+        a clear beat (intros, breakdowns) count for little or nothing. Returns the
+        corrected BPM, or the same one if the phase gives no reliable answer. */
+    double refineByPhase (const std::vector<float>& e, double fps, double bpm)
+    {
+        const auto w = juce::MathConstants<double>::twoPi * (bpm / 60.0) / fps;
+        static const int segments = juce::jmax (2, juce::SystemStats::getEnvironmentVariable ("FDJ_SEG", "2").getIntValue());
+        const auto length = e.size() / (size_t) segments;
+        if (length < (size_t) (fps * 4.0))
+            return bpm;
+
+        std::vector<Phase> windows;
+        double strongest = 0.0;
+        for (size_t start = 0; start + length <= e.size(); start += length)
+        {
+            windows.push_back (phaseAt (e, start, start + length, w));
+            strongest = juce::jmax (strongest, windows.back().strength);
+        }
+
+        // Each angle is about (w_true - w) * centre + constant: unwrap it along the track.
+        std::vector<double> xs, ys, weights;
+        double previous = 0.0;
+        for (const auto& p : windows)
+        {
+            if (p.strength < 0.25 * strongest)
+                continue;
+
+            auto angle = p.angle;
+            if (! ys.empty())
+                angle = previous + std::remainder (angle - previous, juce::MathConstants<double>::twoPi);
+
+            xs.push_back (p.centre);
+            ys.push_back (angle);
+            weights.push_back (p.strength);
+            previous = angle;
+        }
+
+        if (xs.size() < 2)
+            return bpm;
+
+        double sw = 0, sx = 0, sy = 0;
+        for (size_t i = 0; i < xs.size(); ++i) { sw += weights[i]; sx += weights[i] * xs[i]; sy += weights[i] * ys[i]; }
+        const auto mx = sx / sw, my = sy / sw;
+        double sxx = 0, sxy = 0;
+        for (size_t i = 0; i < xs.size(); ++i)
+        {
+            sxx += weights[i] * (xs[i] - mx) * (xs[i] - mx);
+            sxy += weights[i] * (xs[i] - mx) * (ys[i] - my);
+        }
+
+        if (sxx <= 0.0)
+            return bpm;
+
+        const auto correctedOmega = w + sxy / sxx;
+        const auto corrected = correctedOmega * fps * 60.0 / juce::MathConstants<double>::twoPi;
+        return std::abs (corrected - bpm) > 1.0 ? bpm : corrected; // implausible: keep the estimate
     }
 
     /** A beat at `bpm` puts energy at its frequency and its multiples. Summing the
@@ -258,8 +327,11 @@ namespace
     //== Key profiles ============================================================
     constexpr double minBpm = 70.0, maxBpm = 180.0;
 
-    constexpr double majorProfile[12] { 6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88 };
-    constexpr double minorProfile[12] { 6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17 };
+    // Temperley's key profiles (Kostka-Payne corpus, "Music and Probability", 2007). On the
+    // analysis bench they found the exact key in 60% of the tracks against 49% for the
+    // Krumhansl-Kessler profiles used before (see docs/ANALYSIS.md).
+    constexpr double majorProfile[12] { 5.0, 2.0, 3.5, 2.0, 4.5, 4.0, 2.0, 4.5, 2.0, 3.5, 1.5, 4.0 };
+    constexpr double minorProfile[12] { 5.0, 2.0, 3.5, 4.5, 2.0, 4.0, 2.0, 4.5, 3.5, 2.0, 1.5, 4.0 };
 
     double pearson (const double* a, const double* b)
     {
@@ -314,31 +386,16 @@ TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSampl
     const auto bassEnergy = std::accumulate (bass.begin(), bass.end(), 0.0);
     const auto& phaseSource = bassEnergy > 1.0e-3 ? bass : envelope;
 
-    // Precise tempo: measure the beat phase in the first and the second half of the
-    // track. Any tempo error makes the phase move between them; that movement gives
-    // the correction. Repeated a few times, it converges to a tiny fraction of a BPM,
-    // which matters because sync errors add up over minutes of playback.
-    const auto toOmega = [fps] (double bpm) { return juce::MathConstants<double>::twoPi * (bpm / 60.0) / fps; };
-    const auto half = phaseSource.size() / 2;
-
+    // Precise tempo: any tempo error makes the beat phase drift through the track, and
+    // that drift gives the correction. Repeated a few times, it converges to a tiny
+    // fraction of a BPM, which matters because sync errors add up over minutes of playback.
     for (int iteration = 0; iteration < 4; ++iteration)
     {
-        const auto w = toOmega (best);
-        const auto first  = phaseAt (phaseSource, 0, half, w);
-        const auto second = phaseAt (phaseSource, half, phaseSource.size(), w);
-
-        // Each angle is about w_true * centre; removing w * centre leaves the small
-        // difference (w_true - w) * centre, which does not wrap around.
-        auto drift = (second.angle - w * second.centre) - (first.angle - w * first.centre);
-        drift -= juce::MathConstants<double>::twoPi * std::round (drift / juce::MathConstants<double>::twoPi);
-
-        const auto correctedOmega = w + drift / (second.centre - first.centre);
-        const auto corrected = correctedOmega * fps * 60.0 / juce::MathConstants<double>::twoPi;
-
-        if (std::abs (corrected - best) > 1.0) // implausible: keep the spectral estimate
-            break;
-
+        const auto corrected = refineByPhase (phaseSource, fps, best);
+        const auto change = std::abs (corrected - best);
         best = corrected;
+        if (change < 1.0e-4)
+            break;
     }
 
     // Most electronic music has a whole-number tempo: snap when within 0.03 BPM.
@@ -390,7 +447,7 @@ double TrackAnalyzer::detectBpm (const float* mono, int numSamples, double sampl
     return detectTempo (mono, numSamples, sampleRate).bpm;
 }
 
-MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double sampleRate)
+TrackAnalyzer::KeyEstimate TrackAnalyzer::estimateKey (const float* mono, int numSamples, double sampleRate)
 {
     constexpr int order = 13, fftSize = 1 << order;
     const auto hop = fftSize / 2;
@@ -399,15 +456,24 @@ MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double s
     juce::dsp::WindowingFunction<float> window (fftSize, juce::dsp::WindowingFunction<float>::hann);
     std::vector<float> buffer (fftSize * 2);
 
-    // Pitch class of each FFT bin in the useful range (-1 = ignored).
+    // Pitch class of each FFT bin in the useful range, and how much it counts: 1 on a
+    // semitone, falling to 0 a quarter-tone away, so bins between two notes count for
+    // neither (-1 = ignored).
     std::vector<int> pitchClassOfBin (fftSize / 2 + 1, -1);
+    std::vector<float> weightOfBin (fftSize / 2 + 1, 0.0f);
     for (int b = 1; b <= fftSize / 2; ++b)
     {
         const auto frequency = b * sampleRate / fftSize;
         if (frequency >= 65.0 && frequency <= 2100.0)
         {
             const auto midi = 69.0 + 12.0 * std::log2 (frequency / 440.0);
-            pitchClassOfBin[(size_t) b] = ((int) std::lround (midi) % 12 + 12) % 12;
+            const auto nearest = std::round (midi);
+            const auto weight = 1.0 - 2.0 * std::abs (midi - nearest);
+            if (weight > 0.0)
+            {
+                pitchClassOfBin[(size_t) b] = ((int) nearest % 12 + 12) % 12;
+                weightOfBin[(size_t) b] = (float) weight;
+            }
         }
     }
 
@@ -424,8 +490,9 @@ MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double s
         for (int b = 1; b <= fftSize / 2; ++b)
             if (const auto pc = pitchClassOfBin[(size_t) b]; pc >= 0)
             {
-                frame[pc] += buffer[(size_t) b];
-                total += buffer[(size_t) b];
+                const auto v = (double) buffer[(size_t) b] * weightOfBin[(size_t) b];
+                frame[pc] += v;
+                total += v;
             }
 
         // Normalise each frame so loud passages don't dominate.
@@ -434,8 +501,8 @@ MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double s
                 chroma[i] += frame[i] / total;
     }
 
-    double best = -2.0;
-    MusicalKey result;
+    double best = -2.0, second = -2.0;
+    KeyEstimate result;
 
     for (int tonic = 0; tonic < 12; ++tonic)
     {
@@ -448,13 +515,28 @@ MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double s
             const auto r = pearson (rotated, major ? majorProfile : minorProfile);
             if (r > best)
             {
+                second = best;
                 best = r;
-                result = MusicalKey::fromPitchClass (tonic, major);
+                result.key = MusicalKey::fromPitchClass (tonic, major);
+            }
+            else if (r > second)
+            {
+                second = r;
             }
         }
     }
 
-    return best > 0.0 ? result : MusicalKey {};
+    if (best <= 0.0)
+        return {};
+
+    // How far ahead of the runner-up the key is (0.2 of correlation or more = sure).
+    result.confidence = juce::jlimit (0.0, 1.0, (best - second) / 0.2);
+    return result;
+}
+
+MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double sampleRate)
+{
+    return estimateKey (mono, numSamples, sampleRate).key;
 }
 
 TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::AudioFormatManager& formats,
@@ -490,7 +572,9 @@ TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::
     if (cancel != nullptr && cancel->load())
         return result;
 
-    result.key = detectKey (mono.data(), length, reader->sampleRate);
+    const auto key = estimateKey (mono.data(), length, reader->sampleRate);
+    result.key = key.key;
+    result.keyConfidence = key.confidence;
     result.ok = result.bpm > 0.0 || result.key.isValid();
     return result;
 }

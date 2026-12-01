@@ -17,7 +17,9 @@ namespace bati
     without that preference.
 
     Key: a chromagram (energy per pitch class, 65 Hz - 2 kHz) summed over the whole
-    track is correlated with the Krumhansl-Kessler major and minor key profiles. */
+    track is correlated with Temperley's major and minor key profiles.
+
+    Accuracy is measured with the analysis bench (tests/bench, docs/ANALYSIS.md). */
 namespace TrackAnalyzer
 {
     struct Result
@@ -25,7 +27,14 @@ namespace TrackAnalyzer
         double bpm = 0.0;        // 0 = not detected
         double firstBeat = -1.0; // seconds to the first beat of the grid, -1 = unknown
         MusicalKey key;
+        double keyConfidence = 0.0; // 0..1: how clearly the key beats the runner-up
         bool ok = false;
+    };
+
+    struct KeyEstimate
+    {
+        MusicalKey key;            // invalid = no harmonic content
+        double confidence = 0.0;   // 0..1
     };
 
     struct Tempo
@@ -42,6 +51,7 @@ namespace TrackAnalyzer
                                           double bpm, double firstBeat, double before);
     double detectBpm (const float* mono, int numSamples, double sampleRate);
     MusicalKey detectKey (const float* mono, int numSamples, double sampleRate);
+    KeyEstimate estimateKey (const float* mono, int numSamples, double sampleRate);
 
     /** Decodes and analyses a file. Stops early (ok = false) if cancel becomes true. */
     Result analyseFile (const juce::File&, juce::AudioFormatManager&, const std::atomic<bool>* cancel = nullptr);
