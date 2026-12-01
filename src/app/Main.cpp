@@ -206,6 +206,7 @@ public:
         history->beginSession();
         playTracker = std::make_unique<PlayTracker> (*audioEngine, *history);
         analysis = std::make_unique<AnalysisQueue> (*library, *audioEngine);
+        analysis->setOnlineGenreLookup ([s = settings.get()] { return discogs::isAvailable() && s->getOnlineGenreLookup(); });
         streaming = std::make_unique<StreamingService> (*audioEngine);
 
         // Loaded tracks: use what the library knows; if the beat grid is missing,
@@ -227,8 +228,12 @@ public:
                 deck.setHotcues (library->getHotcues (track->file));
             }
 
+            // A track with no genre gets one looked up even when its grid is known.
             if (! deck.hasBeatGrid())
                 analysis->analyseLoaded (track);
+            else if (track->info.genre.isEmpty() && (track->info.isStreamed() || library->findTrack (track->file) == nullptr
+                                                     || library->findTrack (track->file)->genre.isEmpty()))
+                analysis->findGenreOfLoaded (track);
         };
 
         // Hotcues and grid edits are stored per file in the library.

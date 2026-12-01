@@ -65,16 +65,22 @@ jobs:
           arch: x64
 
       # Static C runtime: the portable exe runs without the Visual C++ redistributable.
+      # The Discogs key and secret (repository secrets DISCOGS_KEY and DISCOGS_SECRET)
+      # turn on the online genre lookup; without them the build works, with it off.
       - name: Configure
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          DISCOGS_KEY: ${{ secrets.DISCOGS_KEY }}
+          DISCOGS_SECRET: ${{ secrets.DISCOGS_SECRET }}
         run: >
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
           -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
           "-DFLUIDODJ_VERSION=$env:VERSION"
+          "-DFLUIDODJ_DISCOGS_KEY=$env:DISCOGS_KEY"
+          "-DFLUIDODJ_DISCOGS_SECRET=$env:DISCOGS_SECRET"
 
       - name: Build
         shell: pwsh

@@ -206,6 +206,7 @@ TrackInfo StreamingService::makeTrackInfo (const StreamingTrack& track, const ju
     info.title     = track.title;
     info.bpm       = track.bpm;
     info.key       = track.key;
+    info.genre     = track.genre;
     info.duration  = track.duration;
     info.source    = providerName;
     info.sourceUrl = track.pageUrl;

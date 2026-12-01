@@ -1,12 +1,13 @@
 # FluidoDJ Privacy Policy
 
-*Last updated: November 30, 2026* · [Versión en español](#política-de-privacidad-de-fluidodj)
+*Last updated: December 1, 2026* · [Versión en español](#política-de-privacidad-de-fluidodj)
 
 FluidoDJ is a DJ application for Windows. This policy explains what the app does
 with your information. The short version: **FluidoDJ does not collect personal data and
 has no accounts. Your music, library and settings stay on your computer. The app only goes
 online when you browse or load tracks from a streaming source (Audius or the Internet
-Archive).**
+Archive) and to look up the genre of tracks that have none (Discogs), which you can turn
+off.**
 
 ## What FluidoDJ does not do
 
@@ -31,7 +32,20 @@ its tracks. Then:
   [API terms](https://audius.co/legal/api-terms), and the Internet Archive's
   [terms of use and privacy policy](https://archive.org/about/terms).
 
-If you never use the Streaming section, FluidoDJ does not connect to the internet.
+## Genre lookup (Discogs)
+
+When a track has no genre in its tags, FluidoDJ can look it up on
+[Discogs](https://www.discogs.com). It sends Discogs the track's artist and title (from its
+tags or, without them, from its file name), and Discogs sees your IP address. The app
+identifies itself as "FluidoDJ"; it sends no account, name or other personal data, and
+nothing about your other tracks. If Discogs is sure of the genre, the app writes it into the
+file's tags and its library, with a link to the Discogs page it came from. What Discogs
+receives is covered by its own terms and privacy policy, on its website.
+
+You can turn this off in Preferences > General > "Look up missing genres online (Discogs)".
+
+If you turn the genre lookup off and never use the Streaming section, FluidoDJ does not
+connect to the internet.
 
 ## What FluidoDJ stores on your computer
 
@@ -40,7 +54,7 @@ To work, the app keeps these files on your PC. They are never uploaded anywhere:
 | What | Where | Why |
 |---|---|---|
 | Settings (language, window position, audio device, preferences) | `%APPDATA%\FluidoDJ` | Remember your choices |
-| Music library database (track names, artists, BPM, key, beat grids, hotcues, play history) | `%APPDATA%\FluidoDJ\library.db` | Browse and search your collection |
+| Music library database (track names, artists, BPM, key, genre, beat grids, hotcues, play history) | `%APPDATA%\FluidoDJ\library.db` | Browse and search your collection |
 | Keyboard shortcuts and MIDI mappings | `%APPDATA%\FluidoDJ` | Remember your controls |
 | Recordings of your mixes | `Music\FluidoDJ`, or the folder you choose | Only when you press REC |
 | Play history, including the artist, title and web page of streamed tracks you played | `%APPDATA%\FluidoDJ\library.db` | Show and export your sets |
@@ -49,8 +63,10 @@ If you install the Microsoft Store (MSIX) version, Windows keeps these files ins
 own storage instead of `%APPDATA%`.
 
 The app reads the audio files in the folders you choose, including their tags (artist, title,
-BPM, key). If you ask it to analyze a track, it can write the detected BPM and key into that
-file's tags. It only touches files you point it to.
+BPM, key, genre). When it analyzes a track (when you load it, or when you ask), it writes the
+BPM, key and genre the file's tags lack; it never replaces a value the file already has,
+except the BPM and key when you choose "Analyse BPM/Key". It only touches files you load or
+point it to.
 
 ## Devices
 
@@ -80,8 +96,8 @@ FluidoDJ does not collect personal data from anyone, including children.
 ## Your rights and deleting your data
 
 Because the developer holds no data about you from the app, there is nothing to request or
-delete. For what Audius or the Internet Archive receive when you use the Streaming section,
-see their privacy policies. To remove everything the app stored, uninstall FluidoDJ and delete the folder
+delete. For what Audius, the Internet Archive or Discogs receive, see their privacy
+policies. To remove everything the app stored, uninstall FluidoDJ and delete the folder
 `%APPDATA%\FluidoDJ` (and `Music\FluidoDJ` if you made recordings).
 
 ## Changes to this policy
@@ -98,13 +114,14 @@ Mariano Liceaga — support@ideapixel.com.ar
 
 # Política de privacidad de FluidoDJ
 
-*Última actualización: 30 de noviembre de 2026*
+*Última actualización: 1 de diciembre de 2026*
 
 FluidoDJ es una aplicación para DJ para Windows. Esta política explica qué hace
 la aplicación con tu información. En resumen: **FluidoDJ no recopila datos personales ni
 tiene cuentas. Tu música, tu biblioteca y tu configuración quedan en tu computadora. La
 aplicación solo se conecta a internet cuando explorás o cargás temas de una fuente de
-streaming (Audius o Internet Archive).**
+streaming (Audius o Internet Archive) y para buscar el género de los temas que no lo tienen
+(Discogs), algo que podés desactivar.**
 
 ## Lo que FluidoDJ no hace
 
@@ -129,7 +146,22 @@ sus temas. En ese caso:
   [términos de la API](https://audius.co/legal/api-terms) de Audius, y los
   [términos de uso y política de privacidad](https://archive.org/about/terms) de Internet Archive.
 
-Si nunca usás la sección Streaming, FluidoDJ no se conecta a internet.
+## Búsqueda de género (Discogs)
+
+Cuando un tema no tiene género en sus etiquetas, FluidoDJ puede buscarlo en
+[Discogs](https://www.discogs.com). Le envía a Discogs el artista y el título del tema (de
+sus etiquetas o, si no las tiene, del nombre del archivo), y Discogs ve tu dirección IP. La
+aplicación se identifica como "FluidoDJ"; no envía cuentas, nombres ni otros datos
+personales, ni nada sobre tus otros temas. Si Discogs está seguro del género, la aplicación
+lo escribe en las etiquetas del archivo y en la biblioteca, con un enlace a la página de
+Discogs de donde salió. A lo que recibe Discogs se aplican sus propios términos y su política
+de privacidad, publicados en su sitio.
+
+Podés desactivarlo en Preferencias > General > "Buscar en internet los géneros que faltan
+(Discogs)".
+
+Si desactivás la búsqueda de género y nunca usás la sección Streaming, FluidoDJ no se conecta
+a internet.
 
 ## Lo que FluidoDJ guarda en tu computadora
 
@@ -138,7 +170,7 @@ Para funcionar, la aplicación guarda estos archivos en tu PC. Nunca se suben a 
 | Qué | Dónde | Para qué |
 |---|---|---|
 | Configuración (idioma, posición de la ventana, dispositivo de audio, preferencias) | `%APPDATA%\FluidoDJ` | Recordar tus elecciones |
-| Base de datos de la biblioteca (nombres de temas, artistas, BPM, tonalidad, grillas, hotcues, historial) | `%APPDATA%\FluidoDJ\library.db` | Explorar y buscar tu colección |
+| Base de datos de la biblioteca (nombres de temas, artistas, BPM, tonalidad, género, grillas, hotcues, historial) | `%APPDATA%\FluidoDJ\library.db` | Explorar y buscar tu colección |
 | Atajos de teclado y asignaciones MIDI | `%APPDATA%\FluidoDJ` | Recordar tus controles |
 | Grabaciones de tus mezclas | `Música\FluidoDJ`, o la carpeta que elijas | Solo cuando apretás REC |
 | Historial de temas pasados, incluidos artista, título y página web de los temas de streaming | `%APPDATA%\FluidoDJ\library.db` | Ver y exportar tus sets |
@@ -147,8 +179,10 @@ Si instalás la versión de Microsoft Store (MSIX), Windows guarda estos archivo
 almacenamiento propio de la aplicación en lugar de `%APPDATA%`.
 
 La aplicación lee los archivos de audio de las carpetas que elegís, incluidas sus etiquetas
-(artista, título, BPM, tonalidad). Si le pedís analizar un tema, puede escribir el BPM y la
-tonalidad detectados en las etiquetas de ese archivo. Solo toca los archivos que le indicás.
+(artista, título, BPM, tonalidad, género). Cuando analiza un tema (al cargarlo, o cuando se
+lo pedís), escribe en sus etiquetas el BPM, la tonalidad y el género que le falten; nunca
+reemplaza un dato que el archivo ya tiene, salvo el BPM y la tonalidad cuando elegís
+"Analizar BPM/Key". Solo toca los archivos que cargás o le indicás.
 
 ## Dispositivos
 
@@ -177,8 +211,8 @@ FluidoDJ no recopila datos personales de nadie, tampoco de menores.
 ## Tus derechos y cómo borrar tus datos
 
 Como el desarrollador no tiene datos tuyos provenientes de la aplicación, no hay nada que
-pedirle ni que borrar. Sobre lo que reciben Audius o Internet Archive cuando usás la sección
-Streaming, ver sus políticas de privacidad. Para quitar todo lo que la aplicación guardó, desinstalá FluidoDJ y
+pedirle ni que borrar. Sobre lo que reciben Audius, Internet Archive o Discogs, ver sus
+políticas de privacidad. Para quitar todo lo que la aplicación guardó, desinstalá FluidoDJ y
 borrá la carpeta `%APPDATA%\FluidoDJ` (y `Música\FluidoDJ` si hiciste grabaciones).
 
 ## Cambios en esta política

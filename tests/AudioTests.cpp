@@ -242,7 +242,8 @@ static DeckTests deckTests;
 
 } // namespace bati
 
-int main()
+// FluidoDJTests [name...] runs only the tests whose name contains one of the words.
+int main (int argc, char* argv[])
 {
     juce::ScopedJuceInitialiser_GUI juceInit; // Deck uses the message thread for change messages
 
@@ -256,7 +257,20 @@ int main()
 
     juce::UnitTestRunner runner;
     runner.setAssertOnFailure (false);
-    runner.runTestsInCategory ("FluidoDJ");
+    const juce::StringArray only (argv + 1, argc - 1);
+
+    if (only.isEmpty())
+    {
+        runner.runTestsInCategory ("FluidoDJ");
+    }
+    else
+    {
+        juce::Array<juce::UnitTest*> selected;
+        for (auto* test : juce::UnitTest::getTestsInCategory ("FluidoDJ"))
+            for (const auto& word : only)
+                if (test->getName().containsIgnoreCase (word)) { selected.add (test); break; }
+        runner.runTests (selected);
+    }
 
     int failures = 0;
     for (int i = 0; i < runner.getNumResults(); ++i)

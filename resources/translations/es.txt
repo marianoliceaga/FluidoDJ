@@ -275,3 +275,7 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 "Could not download the track for deck" = "No se pudo descargar el tema para la bandeja"
 "This track cannot be streamed" = "Este tema no se puede reproducir"
 "Open on" = "Abrir en"
+"Genres" = "Géneros"
+"Look up missing genres online (Discogs)" = "Buscar en internet los géneros que faltan (Discogs)"
+"Sends the artist and title of tracks without a genre to Discogs" = "Envía a Discogs el artista y el título de los temas sin género"
+"Not available in this build" = "No disponible en esta versión"

@@ -15,6 +15,10 @@ struct TrackInfo
     double bpm = 0.0;        // 0 = unknown
     double firstBeat = -1.0; // beat grid anchor in seconds, -1 = unknown (analysis only)
     MusicalKey key;
+    juce::String genre;      // as the tags or the source write it ("Deep House")
+    // Where a genre the app found came from ("Discogs") and its page there, for the
+    // attribution link. Empty for the file's own genre.
+    juce::String genreSource, genreUrl;
     double duration = 0.0;   // seconds
     juce::int64 modified = 0; // file modification time (ms since epoch)
     juce::int64 size = 0;

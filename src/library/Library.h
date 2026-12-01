@@ -41,6 +41,9 @@ public:
 
     /** Stores an analysis result (and the file's new date/size if its tags were rewritten). */
     void applyAnalysis (const juce::File&, double bpm, const MusicalKey&, double firstBeat = -1.0);
+
+    /** Stores a genre found for a track (and the file's new date/size if it was written). */
+    void applyGenre (const juce::File&, const juce::String& genre, const juce::String& source, const juce::String& url);
     int getScannedCount() const { return scannedCount; }
 
     //== Import from other apps =====================================================

@@ -3,6 +3,7 @@
 #include "ui/AudioSetupPanel.h"
 #include "ui/KeyboardPanel.h"
 #include "ui/BatiLookAndFeel.h"
+#include "genre/Discogs.h"
 
 namespace bati
 {
@@ -67,8 +68,19 @@ GeneralPanel::GeneralPanel (Settings& s, Localisation& l)
                                     });
     };
 
+    genresLabel.setText (TRANS ("Genres") + ":", juce::dontSendNotification);
+    genresLabel.setJustificationType (juce::Justification::centredRight);
+    onlineGenresToggle.setButtonText (TRANS ("Look up missing genres online (Discogs)"));
+    onlineGenresToggle.setToggleState (settings.getOnlineGenreLookup(), juce::dontSendNotification);
+    onlineGenresToggle.setTooltip (discogs::isAvailable()
+                                       ? TRANS ("Sends the artist and title of tracks without a genre to Discogs")
+                                       : TRANS ("Not available in this build"));
+    onlineGenresToggle.setEnabled (discogs::isAvailable());
+    onlineGenresToggle.onClick = [this] { settings.setOnlineGenreLookup (onlineGenresToggle.getToggleState()); };
+
     for (auto* c : std::initializer_list<juce::Component*> { &languageLabel, &languageBox, &notationLabel, &notationBox,
-                                                             &recordFormatLabel, &recordFormatBox, &recordFolderLabel, &recordFolderButton })
+                                                             &recordFormatLabel, &recordFormatBox, &recordFolderLabel, &recordFolderButton,
+                                                             &genresLabel, &onlineGenresToggle })
         addAndMakeVisible (c);
 }
 
@@ -79,11 +91,13 @@ void GeneralPanel::resized()
     for (auto [label, box] : { std::pair<juce::Label*, juce::Component*> { &languageLabel, &languageBox },
                                std::pair<juce::Label*, juce::Component*> { &notationLabel, &notationBox },
                                std::pair<juce::Label*, juce::Component*> { &recordFormatLabel, &recordFormatBox },
-                               std::pair<juce::Label*, juce::Component*> { &recordFolderLabel, &recordFolderButton } })
+                               std::pair<juce::Label*, juce::Component*> { &recordFolderLabel, &recordFolderButton },
+                               std::pair<juce::Label*, juce::Component*> { &genresLabel, &onlineGenresToggle } })
     {
         auto row = area.removeFromTop (28);
         label->setBounds (row.removeFromLeft (row.getWidth() / 3));
-        const auto width = box == &recordFolderButton ? juce::jmin (row.getWidth() - 16, 420) : 240;
+        const auto wide = box == &recordFolderButton || box == &onlineGenresToggle;
+        const auto width = wide ? juce::jmin (row.getWidth() - 16, 420) : 240;
         box->setBounds (row.reduced (8, 0).withWidth (width));
         area.removeFromTop (10);
     }

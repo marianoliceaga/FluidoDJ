@@ -218,6 +218,10 @@ public:
                     g.drawText (formatDuration (track.duration), area.reduced (8.0f, 0.0f), juce::Justification::centredRight);
                 break;
 
+            case colGenre:
+                g.drawText (track.genre, area.reduced (4.0f, 0.0f), juce::Justification::centredLeft, true);
+                break;
+
             default:
                 break;
         }
@@ -239,6 +243,11 @@ public:
     {
         if (e.mods.isPopupMenu())
             panel.showTrackMenu (row);
+    }
+
+    void selectedRowsChanged (int) override
+    {
+        panel.updateGenreCredit();
     }
 
     juce::var getDragSourceDescription (const juce::SparseSet<int>& rows) override
@@ -473,6 +482,7 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
     header.addColumn ("BPM", colBpm, 70, 50, 120, sortable);
     header.addColumn ("Key", colKey, 60, 50, 100, sortable);
     header.addColumn ("Time", colDuration, 64, 50, 110, sortable);
+    header.addColumn ("Genre", colGenre, 140, 60, 400, sortable);
     header.setSortColumnId (colArtist, true);
 
     auto& streamHeader = streamTable.getHeader();
@@ -516,7 +526,7 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
     streamNotice.setFont (juce::FontOptions (12.0f));
     streamNotice.setMinimumHorizontalScale (0.8f);
 
-    for (auto* link : { &termsLink, &privacyLink })
+    for (auto* link : { &termsLink, &privacyLink, &genreCredit })
     {
         link->setFont (juce::FontOptions (12.0f), false, juce::Justification::centredRight);
         link->setColour (juce::HyperlinkButton::textColourId, Palette::accent);
@@ -526,7 +536,8 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
         addAndMakeVisible (c);
 
     for (auto* c : std::initializer_list<juce::Component*> { &exportTextButton, &exportCsvButton, &addFolderButton, &emptyMessage,
-                                                             &moreButton, &genreBox, &streamNotice, &termsLink, &privacyLink })
+                                                             &moreButton, &genreBox, &streamNotice, &termsLink, &privacyLink,
+                                                             &genreCredit })
         addChildComponent (c);
 
     for (auto* source : std::initializer_list<juce::ChangeBroadcaster*> { &library, &history, &focus, &settings, &localisation,
@@ -614,6 +625,13 @@ void LibraryPanel::resized()
 
         streamNotice.setBounds (footer);
     }
+    else if (genreCredit.isVisible())
+    {
+        auto footer = area.removeFromBottom (footerHeight);
+        genreCredit.setSize (10, footerHeight);
+        genreCredit.changeWidthToFitText();
+        genreCredit.setBounds (footer.removeFromRight (genreCredit.getWidth()));
+    }
 
     area.removeFromTop (6);
     collectionTable.setBounds (area);
@@ -662,6 +680,32 @@ void LibraryPanel::changeListenerCallback (juce::ChangeBroadcaster* source)
     }
 }
 
+void LibraryPanel::updateGenreCredit()
+{
+    const auto row = collectionTable.getSelectedRow();
+    const TrackInfo* track = nullptr;
+    if (view == View::collection && juce::isPositiveAndBelow (row, (int) visible.size()))
+        track = &library.getTracks()[(size_t) visible[(size_t) row]];
+
+    const auto show = track != nullptr && track->genreSource == "Discogs" && track->genreUrl.isNotEmpty();
+    if (show)
+    {
+        // Discogs' wording, kept in English as their terms give it.
+        genreCredit.setButtonText (TRANS ("Genre") + " \"" + track->genre + "\": Data provided by Discogs.");
+        genreCredit.setURL (juce::URL (track->genreUrl));
+    }
+
+    if (show != genreCredit.isVisible())
+    {
+        genreCredit.setVisible (show);
+        resized();
+    }
+    else if (show)
+    {
+        resized(); // the text, and so the width, may have changed
+    }
+}
+
 void LibraryPanel::retranslate()
 {
     for (auto* header : { &collectionTable.getHeader(), &streamTable.getHeader() })
@@ -670,9 +714,9 @@ void LibraryPanel::retranslate()
         header->setColumnName (colTitle, TRANS ("Title"));
         header->setColumnName (colKey, TRANS ("Key"));
         header->setColumnName (colDuration, TRANS ("Length"));
+        header->setColumnName (colGenre, TRANS ("Genre"));
     }
 
-    streamTable.getHeader().setColumnName (colGenre, TRANS ("Genre"));
     streamTable.getHeader().setColumnName (colLicence, TRANS ("Licence"));
 
     auto& historyHeader = historyTable.getHeader();
@@ -756,7 +800,7 @@ void LibraryPanel::refilter()
 
         if (! words.isEmpty())
         {
-            const auto haystack = (t.artist + " " + t.title + " " + t.file.getFileName()).toLowerCase();
+            const auto haystack = (t.artist + " " + t.title + " " + t.genre + " " + t.file.getFileName()).toLowerCase();
             bool all = true;
 
             for (const auto& w : words)
@@ -781,6 +825,7 @@ void LibraryPanel::refilter()
             case colBpm:      result = compareNumbers (x.bpm, y.bpm); break;
             case colKey:      result = x.key.sortIndex() - y.key.sortIndex(); break;
             case colDuration: result = compareNumbers (x.duration, y.duration); break;
+            case colGenre:    result = x.genre.compareNatural (y.genre); break;
             default:          result = x.artist.compareNatural (y.artist); break;
         }
 
@@ -808,6 +853,7 @@ void LibraryPanel::refilter()
         collectionTable.deselectAllRows();
 
     collectionTable.repaint();
+    updateGenreCredit();
     updateStatus();
 }
 
@@ -916,6 +962,7 @@ void LibraryPanel::updateView()
 
     for (auto* c : std::initializer_list<juce::Component*> { &streamNotice, &termsLink, &privacyLink })
         c->setVisible (showingStream());
+    updateGenreCredit();
 
     sidebar.repaint();
     retranslate();

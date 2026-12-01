@@ -37,7 +37,9 @@ namespace
                             + TRANS ("FluidoDJ is licensed to you under the end user license agreement below. "
                                      "It includes third-party components that keep their own licenses; "
                                      "their notices and full texts are in the second tab.") + "\n\n"
-                            + TRANS ("Support:") + " " + AboutWindow::supportEmail,
+                            + TRANS ("Support:") + " " + AboutWindow::supportEmail + "\n\n"
+                            // Required by Discogs' API terms, in these words.
+                            + "This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs.",
                             juce::dontSendNotification);
             notice.setFont (juce::FontOptions (13.5f));
             notice.setJustificationType (juce::Justification::topLeft);
@@ -81,7 +83,7 @@ namespace
             versionLabel.setBounds (header);
 
             area.removeFromTop (8);
-            notice.setBounds (area.removeFromTop (100));
+            notice.setBounds (area.removeFromTop (140));
             supportButton.setBounds (area.removeFromTop (28).removeFromLeft (220));
 
             area.removeFromTop (8);

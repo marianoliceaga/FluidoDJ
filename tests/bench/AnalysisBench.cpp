@@ -2,10 +2,12 @@
 //
 //   FluidoDJAnalysisBench generate <folder> [count]
 //       Writes `count` synthetic tracks (default 108) and truth.csv into the folder.
-//   FluidoDJAnalysisBench score <truth.csv> [results.csv]
+//   FluidoDJAnalysisBench score <truth.csv> [results.csv] [--genre]
 //       Analyses every file listed in truth.csv (paths relative to it, or absolute) and
 //       prints the accuracy. With results.csv (file,bpm,key from another analyser), scores
 //       those results instead, so other programs can be compared on the same files.
+//       With --genre, the style column is given to the analyser as the track's genre, as
+//       the app does when the tags have one.
 //
 // truth.csv columns: file,bpm,key,style. Leave bpm or key empty when unknown; the key
 // can be in any notation the app reads ("Am", "8A", "F# minor"). Use your own tracks by
@@ -141,7 +143,7 @@ namespace
         }
     };
 
-    int score (const juce::File& truthCsv, const juce::File& resultsCsv)
+    int score (const juce::File& truthCsv, const juce::File& resultsCsv, bool useGenre)
     {
         const auto truth = readCsv (truthCsv);
         std::map<juce::String, Row> external;
@@ -171,7 +173,9 @@ namespace
             else
             {
                 const auto start = juce::Time::getMillisecondCounterHiRes();
-                const auto result = TrackAnalyzer::analyseFile (file, formats);
+                const auto result = TrackAnalyzer::analyseFile (file, formats, nullptr,
+                                                                useGenre ? styles::tempoRanges (row.style)
+                                                                         : std::vector<styles::BpmRange> {});
                 seconds = (juce::Time::getMillisecondCounterHiRes() - start) / 1000.0;
                 bpm = result.bpm;
                 key = result.key;
@@ -205,9 +209,15 @@ int main (int argc, char* argv[])
                          args.size() > 2 ? args[2].getIntValue() : 108);
 
     if (args.size() >= 2 && args[0] == "score")
-        return score (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]),
-                      args.size() > 2 ? juce::File::getCurrentWorkingDirectory().getChildFile (args[2]) : juce::File());
+    {
+        auto rest = args;
+        const auto useGenre = rest.contains ("--genre");
+        rest.removeString ("--genre");
+        return score (juce::File::getCurrentWorkingDirectory().getChildFile (rest[1]),
+                      rest.size() > 2 ? juce::File::getCurrentWorkingDirectory().getChildFile (rest[2]) : juce::File(),
+                      useGenre);
+    }
 
-    std::cerr << "usage: FluidoDJAnalysisBench generate <folder> [count] | score <truth.csv> [results.csv]\n";
+    std::cerr << "usage: FluidoDJAnalysisBench generate <folder> [count] | score <truth.csv> [results.csv] [--genre]\n";
     return 2;
 }

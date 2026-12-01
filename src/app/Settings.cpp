@@ -78,6 +78,17 @@ void Settings::setRecordAsMp3 (bool mp3)
     file().saveIfNeeded();
 }
 
+bool Settings::getOnlineGenreLookup() const
+{
+    return file().getBoolValue ("onlineGenres", true);
+}
+
+void Settings::setOnlineGenreLookup (bool on)
+{
+    file().setValue ("onlineGenres", on);
+    file().saveIfNeeded();
+}
+
 double Settings::getInterfaceScale() const
 {
     return juce::jlimit (1.0, 2.0, file().getDoubleValue ("interfaceScale", 1.0));

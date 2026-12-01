@@ -2,6 +2,7 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include "genre/StyleCatalog.h"
 #include "library/MusicalKey.h"
 
 #include <atomic>
@@ -17,6 +18,8 @@ namespace bati
     half/double. The exact value comes from a fine search (+-1.5 BPM in 0.005 steps,
     interpolated) of the same periodicity without that preference, and is snapped to the
     whole number when within 0.03. The grid starts at the strongest kick phase.
+    When the track's genre is known, its typical tempo settles half or double readings
+    (hip-hop found at 174 becomes 87) before the exact value is searched.
 
     Key: a chromagram (energy per pitch class, 65 Hz - 2 kHz) summed over the whole
     track is correlated with Temperley's major and minor key profiles.
@@ -45,7 +48,10 @@ namespace TrackAnalyzer
         double firstBeat = -1.0; // position of a beat, 0 .. one beat period (seconds)
     };
 
-    Tempo detectTempo (const float* mono, int numSamples, double sampleRate);
+    /** `expected`: the typical tempo ranges of the track's genre (see
+        styles::tempoRanges), empty when unknown. */
+    Tempo detectTempo (const float* mono, int numSamples, double sampleRate,
+                       const std::vector<styles::BpmRange>& expected = {});
 
     /** For inspection: the low-band energy averaged over every beat (one value per
         millisecond, starting at the detected beat minus `before` seconds). */
@@ -56,7 +62,8 @@ namespace TrackAnalyzer
     KeyEstimate estimateKey (const float* mono, int numSamples, double sampleRate);
 
     /** Decodes and analyses a file. Stops early (ok = false) if cancel becomes true. */
-    Result analyseFile (const juce::File&, juce::AudioFormatManager&, const std::atomic<bool>* cancel = nullptr);
+    Result analyseFile (const juce::File&, juce::AudioFormatManager&, const std::atomic<bool>* cancel = nullptr,
+                        const std::vector<styles::BpmRange>& expected = {});
 }
 
 } // namespace bati

@@ -231,7 +231,7 @@ public:
         {
             const auto file = dir.getChildFile ("half.wav");
             writeWav (file);
-            expect (TagReader::writeBpmAndKey (file, 62.0, {}));
+            expect (TagReader::writeTags (file, 62.0, {}));
 
             queue.add ({ file });
             waitForQueue();
@@ -260,7 +260,7 @@ public:
             untagged.getParentDirectory().createDirectory();
             writeWav (tagged);
             writeWav (untagged);
-            expect (TagReader::writeBpmAndKey (tagged, 100.0, am));
+            expect (TagReader::writeTags (tagged, 100.0, am));
             const auto before = tagged.getLastModificationTime();
 
             expectEquals (queue.addFolder (folder), 2);
@@ -275,6 +275,71 @@ public:
             expectWithinAbsoluteError (filled.bpm, 124.0, 0.01);
             expect (filled.key == c);
             expectEquals (queue.getWriteFailures(), 0);
+        }
+
+        beginTest ("The genre in the tags settles a double-tempo reading");
+        {
+            // A hip-hop track the analyser hears at double tempo when it has no genre.
+            const auto corpus = bench::makeCorpus (108);
+            const auto hipHop = std::find_if (corpus.begin(), corpus.end(), [] (const bench::TrackSpec& t)
+                                              { return t.style == bench::Style::hipHop && t.bpm < 88.0; });
+            expect (hipHop != corpus.end());
+            const auto beat = bench::render (*hipHop, 44100.0);
+
+            const auto file = dir.getChildFile ("hiphop.wav");
+            juce::WavAudioFormat wav;
+            std::unique_ptr<juce::OutputStream> stream (file.createOutputStream().release());
+            std::unique_ptr<juce::AudioFormatWriter> writer (wav.createWriterFor (stream.get(), 44100.0, 1, 16, {}, 0));
+            stream.release();
+            const float* channels[] { beat.data() };
+            writer->writeFromFloatArrays (channels, 1, (int) beat.size());
+            writer.reset();
+
+            expect (TagReader::writeTags (file, 0.0, {}, "Hip-Hop/Rap"));
+            queue.add ({ file });
+            waitForQueue();
+
+            const auto tags = TagReader::read (file);
+            expectWithinAbsoluteError (tags.bpm, hipHop->bpm, 0.1);
+            expectEquals (tags.genre, juce::String ("Hip-Hop/Rap"), "the genre is kept");
+        }
+
+        beginTest ("A genre found online is written only when the file has none");
+        {
+            juce::StringArray asked;
+            queue.setOnlineGenreLookup ([] { return true; });
+            queue.setGenreLookup ([&asked] (const juce::String& artist, const juce::String& title)
+            {
+                asked.add (artist + " / " + title);
+                discogs::GenreMatch match;
+                match.genre = "Deep House";
+                match.family = "House";
+                match.confidence = 1.0;
+                match.releases = 2;
+                match.pageUrl = "https://www.discogs.com/release/1";
+                return match;
+            });
+
+            const auto folder = dir.getChildFile ("online");
+            const auto named = folder.getChildFile ("Kerri Chandler - Rain.wav"); // artist and title from the name
+            const auto withGenre = folder.getChildFile ("Someone - Else.wav");
+            folder.createDirectory();
+            writeWav (named);
+            writeWav (withGenre);
+            expect (TagReader::writeTags (withGenre, 0.0, {}, "Techno"));
+
+            queue.addFolder (folder);
+            waitForQueue();
+
+            expectEquals (TagReader::read (named).genre, juce::String ("Deep House"));
+            expectEquals (TagReader::read (withGenre).genre, juce::String ("Techno"), "never overwritten");
+            expectEquals (asked.joinIntoString ("|"), juce::String ("Kerri Chandler / Rain"), "no lookup for a file with a genre");
+
+            queue.add ({ named });
+            waitForQueue();
+            expectEquals (asked.size(), 1, "asked once per session");
+
+            queue.setOnlineGenreLookup ([] { return false; });
         }
 
         dir.deleteRecursively();
@@ -321,6 +386,18 @@ public:
             // Within 0.1 BPM, at the tempo or (hip-hop) its double.
             const auto near = [&] (double f) { return std::abs (tempo.bpm - spec.bpm * f) <= 0.1; };
             expect (near (1.0) || near (2.0) || near (0.5), bench::styleName (spec.style) + " tempo");
+        }
+
+        beginTest ("With the genre known, every hip-hop track at its own tempo");
+        for (const auto& spec : corpus)
+        {
+            if (spec.style != bench::Style::hipHop)
+                continue;
+
+            const auto audio = bench::render (spec, 44100.0);
+            const auto tempo = TrackAnalyzer::detectTempo (audio.data(), (int) audio.size(), 44100.0,
+                                                           styles::tempoRanges ("Hip-Hop"));
+            expectWithinAbsoluteError (tempo.bpm, spec.bpm, 0.1, "hip-hop at " + juce::String (spec.bpm));
         }
 
         // A floor just under today's result on these tracks (MIREX score 0.71 on the

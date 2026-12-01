@@ -31,8 +31,8 @@ atiende. Las decisiones heredadas de BatidoMix siguen en [BATIDOMIX-PLAN.md](BAT
 
 | Tema | Por ahora |
 |---|---|
-| Servicio de búsqueda de género en internet | A elegir según licencias (que permitan una app paga) |
-| Género con poca confianza | No se escribe en el archivo; se muestra con "?" en la biblioteca |
+| Servicio de búsqueda de género en internet | Discogs (elegido el 01/12/2026; ver [GENRE.md](GENRE.md)) |
+| Género con poca confianza | No se escribe en el archivo; se muestra con "?" en la biblioteca (desde la etapa 4) |
 | AlbumWall y el crossfader | El canal de AlbumWall no pasa por el crossfader (opción para asignarlo a A o B) |
 | Normalizar | Solo en el canal de AlbumWall |
 | Bandeja de "Take Over" | La que no suena; si las dos están libres, la que tiene el foco; con las dos sonando, el botón se desactiva |
@@ -46,7 +46,7 @@ Cada etapa termina en un pull request.
 
 1. **Esqueleto.** El código de BatidoMix renombrado a FluidoDJ, sin Linux ni macOS como productos, con los tests pasando.
 2. **Analizador unificado de BPM y tonalidad.** Banco de pruebas de precisión, análisis automático al cargar, escritura de etiquetas y análisis por carpeta. Resultados en [ANALYSIS.md](ANALYSIS.md).
-3. **Género con conexión.** Columna de género, familias de estilos, género de la fuente y búsqueda en internet. Con el género, corregir el BPM al rango típico del estilo (mitad o doble), como hace AlbumWall-DJ.
+3. **Género con conexión.** Columna de género, familias de estilos, género de la fuente y búsqueda en internet. Con el género, corregir el BPM al rango típico del estilo (mitad o doble), como hace AlbumWall-DJ. Detalles en [GENRE.md](GENRE.md).
 4. **Género sin conexión.** El modelo dentro de la app y cómo se entrena.
 5. **El cerebro de AlbumWall.** Planificador, curva, elección de transiciones y replanificación en C++, con los tests de TypeScript portados.
 6. **El canal de AlbumWall.** Tercera fuente del mixer, sus reproductores internos, las cuatro transiciones, cuadrar golpes, Drop y Normalizar.

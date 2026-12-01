@@ -138,6 +138,15 @@ else()
     target_compile_options(mp3lame PRIVATE -w)
 endif()
 
+# --- Online genre lookup ----------------------------------------------------------
+# Discogs credentials (https://www.discogs.com/settings/developers). Never commit them:
+# the release workflow passes them from GitHub secrets. Empty = online lookup off.
+set(FLUIDODJ_DISCOGS_KEY "" CACHE STRING "Discogs consumer key for the online genre lookup")
+set(FLUIDODJ_DISCOGS_SECRET "" CACHE STRING "Discogs consumer secret for the online genre lookup")
+mark_as_advanced(FLUIDODJ_DISCOGS_KEY FLUIDODJ_DISCOGS_SECRET)
+set_source_files_properties(src/genre/Discogs.cpp PROPERTIES COMPILE_DEFINITIONS
+    "FLUIDODJ_DISCOGS_KEY=\"${FLUIDODJ_DISCOGS_KEY}\";FLUIDODJ_DISCOGS_SECRET=\"${FLUIDODJ_DISCOGS_SECRET}\"")
+
 # --- Application ---------------------------------------------------------------
 juce_add_gui_app(FluidoDJ
     PRODUCT_NAME "FluidoDJ"
@@ -162,6 +171,9 @@ target_sources(FluidoDJ PRIVATE
     src/control/KeyMap.cpp
     src/control/MidiController.cpp
     src/control/MidiMapping.cpp
+    src/genre/Discogs.cpp
+    src/genre/StyleCatalog.cpp
+    src/genre/StyleCatalogData.cpp
     src/i18n/Localisation.cpp
     src/library/CollectionImporter.cpp
     src/library/Database.cpp
@@ -234,8 +246,12 @@ target_sources(FluidoDJTests PRIVATE
     tests/FxTests.cpp
     tests/ImportMidiTests.cpp
     tests/StreamingTests.cpp
+    tests/GenreTests.cpp
     tests/bench/SyntheticMusic.cpp
     src/analysis/AnalysisQueue.cpp
+    src/genre/Discogs.cpp
+    src/genre/StyleCatalog.cpp
+    src/genre/StyleCatalogData.cpp
     src/streaming/ArchiveProvider.cpp
     src/streaming/AudiusProvider.cpp
     src/control/MidiMapping.cpp
@@ -303,6 +319,8 @@ target_sources(FluidoDJAnalysisBench PRIVATE
     tests/bench/AnalysisBench.cpp
     tests/bench/SyntheticMusic.cpp
     src/analysis/TrackAnalyzer.cpp
+    src/genre/StyleCatalog.cpp
+    src/genre/StyleCatalogData.cpp
     src/library/MusicalKey.cpp)
 
 target_include_directories(FluidoDJAnalysisBench PRIVATE src tests/bench)
