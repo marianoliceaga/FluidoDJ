@@ -26,8 +26,9 @@ public:
 
         beginTest ("families in table order, Otros last");
         expectEquals (families().joinIntoString ("|"),
-                      u ("House|Disco y afines|Techno|Trance|Breaks y Electro|UK Bass y Club|Drum & Bass|Hard Dance|"
-                         "EDM y Crossover|Latino y urbano|Afro y global|Hip-hop y R&B|Otros"));
+                      u ("House|Minimal|Disco y afines|Techno|Dark Techno|Trance|Breakbeats|Electro|UK Bass y Club|"
+                         "Drum & Bass|Hard Dance|EDM y Crossover|Latino y urbano|Afro y global|Hip-hop y R&B|"
+                         "Tango Electr\xc3\xb3nico|Otros"));
 
         beginTest ("every style once, whatever the spelling");
         {
@@ -148,7 +149,22 @@ public:
                 { "Dubstep", "UK Bass y Club" },
                 { "Hardstyle", "Hard Dance" },
                 { "Reggae", "Afro y global" },
-                { "Electro", "Breaks y Electro" },
+                { "Electro", "Electro" },
+                { "Nu Rave", "Electro" },
+                { "Breakbeats", "Breakbeats" },
+                { "Nu Skool Breaks", "Breakbeats" },
+                { "Minimal", "Minimal" },
+                { "Minimal Techno", "Minimal" },
+                { "Tech House", "House" },
+                { "Dark Techno", "Dark Techno" },
+                { "Industrial", "Dark Techno" },
+                { "Detroit Techno", "Techno" },
+                { "Tango Electr\xc3\xb3nico", "Tango Electr\xc3\xb3nico" },
+                { "Tango Electronico", "Tango Electr\xc3\xb3nico" },
+                { "Electro Tango", "Tango Electr\xc3\xb3nico" },
+                { "Electronic Tango", "Tango Electr\xc3\xb3nico" },
+                { "Tango", "Otros" },
+                { "Hip Hop", "Hip-hop y R&B" },
                 { "Rock", "Otros" },
                 { "Jazz", "Otros" },
                 { "Electronic", "" },

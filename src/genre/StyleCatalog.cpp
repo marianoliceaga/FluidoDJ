@@ -206,17 +206,22 @@ namespace
     const std::vector<std::pair<const char*, std::vector<const char*>>>& keywordRules()
     {
         static const std::vector<std::pair<const char*, std::vector<const char*>>> rules {
-            { "Drum & Bass",     { "drum and bass", "jungle", "neurofunk", "liquid funk" } },
+            { "Tango Electr\xc3\xb3nico", { "electrotango", "neotango", "electro tango", "tango electronico",
+                                            "electronic tango" } }, // before "electro"
+            { "Drum & Bass",    { "drum and bass", "jungle", "neurofunk", "liquid funk" } },
             { "UK Bass y Club",  { "dubstep", "garage", "grime", "bassline", "uk funky" } },
             { "Hard Dance",      { "hardstyle", "hardcore", "gabber", "hard house", "jumpstyle" } },
             { "Trance",          { "trance", "psytrance", "psy", "goa" } },
             { "Latino y urbano", { "reggaeton", "perreo", "dembow", "cumbia", "cuarteto", "guaracha", "rkt",
                                    "trap latino", "latin", "latino", "salsa", "bachata", "merengue",
                                    "baile funk", "funk carioca", "urbano" } },
+            { "Dark Techno",     { "dark techno", "industrial", "ebm", "darkwave" } },
+            { "Minimal",         { "minimal", "microhouse" } },
             { "Techno",          { "techno" } },
             { "House",           { "house" } },
             { "Disco y afines",  { "disco", "synth pop", "electropop", "italo", "indie dance", "funk", "boogie" } },
-            { "Breaks y Electro", { "breakbeat", "breaks", "electro", "big beat" } },
+            { "Breakbeats",      { "breakbeat", "breakbeats", "breaks", "big beat" } },
+            { "Electro",         { "electro", "electroclash", "nu rave" } },
             { "EDM y Crossover", { "edm", "big room", "future bass", "dance pop", "eurodance", "moombahton",
                                    "phonk", "dance" } },
             { "Afro y global",   { "afrobeats", "afrobeat", "afro", "amapiano", "dancehall", "reggae", "kizomba",
@@ -368,7 +373,7 @@ juce::String genreFamily (const juce::String& genre)
         for (const auto& [family, words] : keywordRules())
             for (const auto* word : words)
                 if (mentions (text, word))
-                    return family;
+                    return utf8 (family);
     }
 
     // Too broad to place: the genre of most of a DJ's collection.

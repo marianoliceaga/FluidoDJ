@@ -79,10 +79,12 @@ namespace
         while (pool.getNumJobs() > 0)
             juce::Thread::sleep (200);
 
+        // Quoted, so file names and artists with commas stay one cell.
+        const auto cell = [] (const juce::String& s) { return "\"" + s.replace ("\"", "\"\"") + "\""; };
         juce::String text ("file,label,group," + genre::featureNames().joinIntoString (",") + "\n");
         for (const auto& row : rows)
             if (row.result.isNotEmpty())
-                text << row.file.getFileName() << "," << row.label << "," << row.group << row.result << "\n";
+                text << cell (row.file.getFileName()) << "," << cell (row.label) << "," << cell (row.group) << row.result << "\n";
 
         if (! out.replaceWithText (text))
         {

@@ -8,8 +8,15 @@ modelo propio dentro de la app).
 Son las familias de estilos de AlbumWall-DJ, con su tabla de estilos portada a C++
 (`src/genre/StyleCatalog.*`, con los tests de AlbumWall-DJ portados en `tests/GenreTests.cpp`):
 
-House · Disco y afines · Techno · Trance · Breaks y Electro · UK Bass y Club · Drum & Bass ·
-Hard Dance · EDM y Crossover · Latino y urbano · Afro y global · Hip-hop y R&B · Otros
+House · Minimal · Disco y afines · Techno · Dark Techno · Trance · Breakbeats · Electro ·
+UK Bass y Club · Drum & Bass · Hard Dance · EDM y Crossover · Latino y urbano · Afro y global ·
+Hip-hop y R&B · Tango Electrónico · Otros
+
+Minimal, Dark Techno, Breakbeats, Electro y Tango Electrónico se agregaron el 01/12/2026 (en los
+dos programas) para los géneros de la biblioteca propia: "Breaks y Electro" se partió en dos, Nu
+Rave pasó a Electro, Minimal House, Deep Tech, Minimal Techno y Microhouse a Minimal, e
+Industrial Techno, EBM y Darkwave a Dark Techno. "House" y "Techno" solos ahora son estilos de su
+familia.
 
 En el archivo se escribe el estilo tal como lo da la fuente ("Deep House", "Reggaetón"). La
 familia se calcula a partir de él (`styles::genreFamily`):
@@ -151,6 +158,16 @@ También se puede entrenar en una PC con Python:
 FluidoDJGenreTool features lista.csv numeros.csv   # lista.csv: file,label,group
 python tools/genre/train.py numeros.csv --real --out src/genre/GenreModelData.cpp --report informe.md
 ```
+
+**Con la biblioteca propia (01/12/2026).** El modelo actual se entrenó en la PC, con 2.168
+temas de la música propia etiquetados por carpeta (House, Electro, Hip Hop, Tango Electrónico,
+Breakbeats, Techno y Dark Techno; Minimal quedó afuera por tener 11 temas), más los clips libres
+de las familias que la biblioteca no tiene, y House y Hip-hop. Se dejaron afuera los clips libres
+de Techno y de "Breaks y Electro". La música no sale de la PC: solo se suben los pesos del modelo
+y su informe (`docs/genre-model-report.md`), no la lista de temas. Acierta el 37,6 % (antes,
+30,6 %) y escribe el género en el 6 % de los temas, con 85 % de aciertos. El techo lo ponen los
+114 números que escucha el modelo: para separar mejor Electro, Breakbeats o Techno de Dark Techno
+hacen falta números más ricos.
 
 La app usa el modelo solo si fue entrenado con música real (`--real`) y con la misma
 versión de los números (`genre::featureVersion`). El que viene en el código hasta el primer

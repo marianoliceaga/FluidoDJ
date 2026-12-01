@@ -58,11 +58,11 @@ struct Group
 
 const std::vector<Group>& suggestions();
 
-/** The thirteen family names, in table order, "Otros" last. */
+/** The family names, in table order, "Otros" last. */
 juce::StringArray families();
 
 /** Family of a style in the suggestions, empty when it is not one of them. Exact names
-    only, as AlbumWall-DJ does: plain "House" is in "Otros". For genre text from tags
+    only, as AlbumWall-DJ does: "Trance" alone is in "Otros". For genre text from tags
     or online services use genreFamily(). */
 juce::String familyOf (const juce::String& style);
 
