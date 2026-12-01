@@ -12,8 +12,8 @@ param(
     [Parameter(Mandatory)] [string] $Version,      # major.minor.patch
     [Parameter(Mandatory)] [string] $OutDir,
     [string] $Icon = "$PSScriptRoot\..\resources\icon\FluidoDJ.png",
-    # Identity reserved for the app in Partner Center (Product identity). TO CONFIRM: FluidoDJ's
-    # name is not reserved yet; copy Package/Identity/Name from Partner Center once it is.
+    # Identity reserved for the app in Partner Center (Product identity, Store ID 9MWMQDD4XTHV,
+    # reserved 2026-12-01).
     [string] $PackageName = '2036Mendoza.FluidoDJ',
     [string] $Publisher = 'CN=CEBE635E-D12C-469E-86DC-97E11F901971'
 )

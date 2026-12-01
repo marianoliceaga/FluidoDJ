@@ -7,8 +7,8 @@ están en inglés y en español, listos para pegar.
 
 | Paso | Estado |
 |---|---|
-| Reservar el nombre "FluidoDJ" en Partner Center | Pendiente |
-| Copiar `Package/Identity/Name` y `Publisher` de "Product identity" a `packaging/make-msix.ps1` | Pendiente (hoy tiene valores provisorios) |
+| Reservar el nombre "FluidoDJ" en Partner Center | Hecho (01/12/2026, Store ID 9MWMQDD4XTHV) |
+| Copiar `Package/Identity/Name` y `Publisher` de "Product identity" a `packaging/make-msix.ps1` | Hecho: coinciden (`2036Mendoza.FluidoDJ`, `CN=CEBE635E-…`) |
 | Publicar la política de privacidad ([PRIVACY.md](../PRIVACY.md)) en una página pública | Página en el repo ideaPixel (`/fluidodj/privacy`), falta desplegar el sitio en Vercel |
 | Secretos `DISCOGS_KEY` y `DISCOGS_SECRET` en el repo | Sin confirmar (sin ellos no hay búsqueda de género por internet) |
 | Acuerdo de licencia de ASIO con Steinberg | Sin confirmar (BATIDOMIX-PLAN.md: hay que firmarlo antes de publicar) |
@@ -20,8 +20,8 @@ están en inglés y en español, listos para pegar.
 
 | Campo | Valor |
 |---|---|
-| Precio | USD 79 (la Store usa escalones: el más cercano es USD 79.99) |
-| Prueba gratis | Sí (duración a definir) |
+| Precio | USD 79.99 (escalón de la Store; no hay 79.00) |
+| Prueba gratis | Sí, 7 días (cargado en Partner Center) |
 | Mercados | Todos |
 | Categoría | Music (subcategoría: none) |
 | Clasificación por edad (IARC) | Sin contenido propio, sin compras dentro de la app, sin intercambio entre usuarios. Accede a internet (streaming de Audius e Internet Archive), sin cuentas |
@@ -112,7 +112,7 @@ Internet Archive.
 **Descripción breve**
 
 Software de DJ para fiestas. Mezclá a mano con dos bandejas, o dejá que AlbumWall, el
-auto-DJ incluido, arme y mezcle la noche solo. Tomá el control cuando quieras y devolvéle la
+auto-DJ incluido, arme y mezcle la noche solo. Tomá el control cuando quieras y devolvele la
 mezcla cuando termines.
 
 **Descripción**
