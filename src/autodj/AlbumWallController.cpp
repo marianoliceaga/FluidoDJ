@@ -3,6 +3,8 @@
 #include "genre/StyleCatalog.h"
 #include "library/Library.h"
 
+#include <algorithm>
+
 namespace bati
 {
 

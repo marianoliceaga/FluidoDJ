@@ -1,5 +1,6 @@
 #include "audio/AlbumWallChannel.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace bati
