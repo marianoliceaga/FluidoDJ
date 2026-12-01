@@ -167,6 +167,8 @@ target_sources(FluidoDJ PRIVATE
     src/audio/DeckFx.cpp
     src/audio/Recorder.cpp
     src/autodj/AutoDjSession.cpp
+    src/autodj/Dynamics.cpp
+    src/autodj/MixAnalysis.cpp
     src/autodj/MixPlayer.cpp
     src/autodj/Music.cpp
     src/autodj/Planner.cpp
@@ -256,9 +258,12 @@ target_sources(FluidoDJTests PRIVATE
     tests/StreamingTests.cpp
     tests/GenreTests.cpp
     tests/AutoDjTests.cpp
+    tests/MixAnalysisTests.cpp
     tests/MixPlayerTests.cpp
     tests/bench/SyntheticMusic.cpp
     src/autodj/AutoDjSession.cpp
+    src/autodj/Dynamics.cpp
+    src/autodj/MixAnalysis.cpp
     src/autodj/MixPlayer.cpp
     src/autodj/Music.cpp
     src/autodj/Planner.cpp
