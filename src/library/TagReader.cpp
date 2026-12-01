@@ -47,7 +47,7 @@ namespace
     }
 }
 
-bool TagReader::writeBpmAndKey (const juce::File& file, double bpm, const MusicalKey& key)
+bool TagReader::writeTags (const juce::File& file, double bpm, const MusicalKey& key, const juce::String& genre)
 {
     try
     {
@@ -70,6 +70,9 @@ bool TagReader::writeBpmAndKey (const juce::File& file, double bpm, const Musica
         if (key.isValid())
             properties.replace ("INITIALKEY", TagLib::StringList (TagLib::String (key.toString (KeyNotation::musical).toRawUTF8(),
                                                                                    TagLib::String::UTF8)));
+
+        if (genre.isNotEmpty())
+            properties.replace ("GENRE", TagLib::StringList (TagLib::String (genre.toRawUTF8(), TagLib::String::UTF8)));
 
         ref.setProperties (properties);
         return ref.save();
@@ -104,6 +107,7 @@ TrackInfo TagReader::read (const juce::File& file)
         const auto properties = ref.properties();
         info.bpm = parseBpm (firstValue (properties, { "BPM", "TEMPO" }));
         info.key = MusicalKey::parse (firstValue (properties, { "INITIALKEY", "KEY" }));
+        info.genre = firstValue (properties, { "GENRE" });
 
         if (auto* audio = ref.audioProperties())
             info.duration = audio->lengthInMilliseconds() / 1000.0;

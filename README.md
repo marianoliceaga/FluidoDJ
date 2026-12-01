@@ -13,6 +13,7 @@ derechos reservados.** No publicar ni compartir este código.
 - Política de privacidad: [PRIVACY.md](PRIVACY.md). Hay que publicarla en una página propia
   de FluidoDJ (la URL que piden Partner Center y el EULA).
 - Plan y etapas: [docs/PLAN.md](docs/PLAN.md)
+- Género (familias, Discogs, credenciales): [docs/GENRE.md](docs/GENRE.md)
 
 ## Origen
 

@@ -93,6 +93,10 @@ private:
     juce::File getSelectedFile() const;
     juce::Array<juce::File> getSelectedFiles() const;
     void showTrackMenu (int row);
+
+    /** Shows "Data provided by Discogs" under the collection while the selected track's
+        genre came from Discogs (their API terms ask for it next to the data). */
+    void updateGenreCredit();
     bool showingCollection() const { return view == View::collection; }
     bool showingStream() const     { return view == View::streamTrending || view == View::streamSearch; }
     juce::TableListBox& currentTable();
@@ -126,7 +130,7 @@ private:
     juce::TextButton compatibleButton, exportTextButton, exportCsvButton, addFolderButton, moreButton;
     juce::ComboBox genreBox;
     juce::Label status, emptyMessage, streamNotice;
-    juce::HyperlinkButton termsLink, privacyLink;
+    juce::HyperlinkButton termsLink, privacyLink, genreCredit;
     juce::TableListBox collectionTable, historyTable, streamTable;
     std::unique_ptr<juce::FileChooser> chooser;
 

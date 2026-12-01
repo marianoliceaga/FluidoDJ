@@ -256,7 +256,8 @@ namespace
     }
 }
 
-TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSamples, double sampleRate)
+TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSamples, double sampleRate,
+                                                 const std::vector<styles::BpmRange>& expected)
 {
     double fps = 0.0;
     std::vector<float> envelope;
@@ -276,6 +277,10 @@ TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSampl
 
     if (best <= 0.0)
         return {};
+
+    // The genre's typical tempo settles half or double readings, as AlbumWall-DJ does.
+    // Done here rather than on the result so that the grid is found at the right tempo.
+    best = styles::correctOctave (best, expected).bpm;
 
     // Refine around the chosen region using periodicity alone, then interpolate between
     // the grid steps (parabola through the best step and its neighbours). Over a whole
@@ -446,7 +451,8 @@ MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double s
 }
 
 TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::AudioFormatManager& formats,
-                                                  const std::atomic<bool>* cancel)
+                                                  const std::atomic<bool>* cancel,
+                                                  const std::vector<styles::BpmRange>& expected)
 {
     Result result;
     std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
@@ -471,7 +477,7 @@ TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::
             mono[(size_t) (pos + i)] = 0.5f * (block.getSample (0, i) + block.getSample (1, i));
     }
 
-    const auto tempo = detectTempo (mono.data(), length, reader->sampleRate);
+    const auto tempo = detectTempo (mono.data(), length, reader->sampleRate, expected);
     result.bpm = tempo.bpm;
     result.firstBeat = tempo.firstBeat;
 

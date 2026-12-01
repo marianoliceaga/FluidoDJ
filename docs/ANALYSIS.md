@@ -16,6 +16,7 @@ progresiones de acordes por modo, tempos enteros y con decimales, desafinaciones
 FluidoDJAnalysisBench generate <carpeta> 108     # escribe los WAV y truth.csv
 FluidoDJAnalysisBench score <carpeta>/truth.csv  # analiza y muestra el resultado
 FluidoDJAnalysisBench score truth.csv otros.csv  # puntúa los resultados de otro programa
+FluidoDJAnalysisBench score truth.csv --genre    # con el estilo como género del tema
 ```
 
 Para medir con temas propios: un `truth.csv` con las columnas `file,bpm,key,style` (rutas
@@ -73,9 +74,9 @@ la segunda), para usarla más adelante.
   progresiones de menor natural (por ejemplo i–VI–III–VII) da la mayor relativa. Las dos
   tienen el mismo número en la rueda Camelot, así que para mezclar en armonía el número es
   correcto en el 96 % de los temas.
-- **Hip-hop al doble.** 5 de 12 temas de hip-hop (86–96 BPM) salen al doble. El rango
-  típico de cada estilo lo corrige en la etapa 3, cuando el tema tenga género (como ya
-  hace AlbumWall-DJ).
+- **Hip-hop al doble.** Sin género, 5 de 12 temas de hip-hop (86–96 BPM) salen al doble.
+  Desde la etapa 3, si el tema tiene género, el rango típico del estilo lo corrige: con
+  género, 100 % dentro de 0,1 BPM (ver [GENRE.md](GENRE.md); `score ... --genre`).
 - **Solo audio sintético.** La red de la nube no deja bajar audio real (bases como
   GiantSteps), así que no hay medición con música real todavía. Se puede hacer con temas
   propios y un `truth.csv` (ver arriba).

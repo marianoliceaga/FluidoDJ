@@ -4,6 +4,7 @@
 #include <juce_events/juce_events.h>
 
 #include "audio/AudioEngine.h"
+#include "genre/Discogs.h"
 #include "library/Library.h"
 
 #include <deque>
@@ -18,7 +19,12 @@ namespace bati
     Only the "Analyse BPM/Key" command on chosen tracks replaces what a file already
     has. Everything else (tracks loaded on a deck, "Analyse all tracks without
     BPM/Key", folders) only fills in what is missing: a BPM or key already in the
-    file's tags is never overwritten. */
+    file's tags is never overwritten.
+
+    Genre: the file's own, else the one its streaming service gives, else (when the
+    online lookup is on) Discogs'. A genre found online is written to the tags only when
+    Discogs is sure enough (see discogs::GenreMatch); a genre is never overwritten. The
+    genre's typical tempo settles half or double BPM readings. */
 class AnalysisQueue : public juce::ChangeBroadcaster,
                       private juce::Thread
 {
@@ -44,6 +50,10 @@ public:
         The result goes to the library and, for a local file, fills in the BPM and key
         its tags lack. Streamed tracks (temporary downloads) only get it on the deck. */
     void analyseLoaded (LoadedTrack::Ptr);
+
+    /** For a loaded track that already has its beat grid but no genre: looks only the
+        genre up (and writes it to a local file's tags). */
+    void findGenreOfLoaded (LoadedTrack::Ptr);
     void cancelAll();
 
     bool isBusy() const;
@@ -53,8 +63,20 @@ public:
     /** Files whose tags could not be written (read-only or in use) in the current batch. */
     int getWriteFailures() const { return writeFailures.load(); }
 
+    /** Whether to look missing genres up online (Discogs), asked before each lookup
+        from the analysis thread. Default: when the build has a Discogs key. */
+    void setOnlineGenreLookup (std::function<bool()> allowed);
+
+    /** Replaces the online lookup (tests). */
+    using GenreLookup = std::function<discogs::GenreMatch (const juce::String& artist, const juce::String& title)>;
+    void setGenreLookup (GenreLookup);
+
 private:
     void run() override;
+
+    /** A genre for a track whose tags have none, from Discogs: once per artist and
+        title per session, and only with the lookup on. Analysis thread only. */
+    discogs::GenreMatch findGenreOnline (const TrackInfo&, const juce::File&);
 
     Library& library;
     AudioEngine& engine;
@@ -63,11 +85,16 @@ private:
     mutable juce::CriticalSection lock;
     struct Job { juce::File file; Mode mode; };
     std::deque<Job> pending;
-    std::deque<LoadedTrack::Ptr> loadedPending;
+    struct LoadedJob { LoadedTrack::Ptr track; bool genreOnly = false; };
+    std::deque<LoadedJob> loadedPending;
     juce::WaitableEvent wakeUp;
     std::atomic<bool> cancelCurrent { false };
     std::atomic<int> done { 0 }, total { 0 }, writeFailures { 0 };
     std::atomic<bool> working { false };
+
+    std::function<bool()> onlineAllowed; // guarded by lock
+    GenreLookup genreLookup;             // guarded by lock
+    juce::StringArray triedOnline;    // analysis thread only
 
     JUCE_DECLARE_WEAK_REFERENCEABLE (AnalysisQueue)
 };

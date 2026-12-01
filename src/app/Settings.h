@@ -44,6 +44,10 @@ public:
     bool getRecordAsMp3() const;
     void setRecordAsMp3 (bool);
 
+    /** Look missing genres up online (Discogs; sends artist and title). Default on. */
+    bool getOnlineGenreLookup() const;
+    void setOnlineGenreLookup (bool);
+
     /** Interface scale chosen for the screen the window was on (restored before the
         window position, which is stored in scaled coordinates). */
     double getInterfaceScale() const;

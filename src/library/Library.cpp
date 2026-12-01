@@ -21,6 +21,9 @@ namespace
         t.key      = MusicalKey::parse (row.getString (6));
         t.duration = row.getDouble (7);
         t.firstBeat = row.getDouble (8);
+        t.genre    = row.getString (9);
+        t.genreSource = row.getString (10);
+        t.genreUrl = row.getString (11);
         return t;
     }
 }
@@ -116,6 +119,10 @@ Library::Library (Database& database)
     db.execute ("ALTER TABLE tracks ADD COLUMN first_beat REAL DEFAULT -1;");
     // Added in stage 8: tracks imported from other apps stay even outside the folders.
     db.execute ("ALTER TABLE tracks ADD COLUMN imported INTEGER DEFAULT 0;");
+    // Added in FluidoDJ (genre detection).
+    db.execute ("ALTER TABLE tracks ADD COLUMN genre TEXT DEFAULT '';");
+    db.execute ("ALTER TABLE tracks ADD COLUMN genre_source TEXT DEFAULT '';");
+    db.execute ("ALTER TABLE tracks ADD COLUMN genre_url TEXT DEFAULT '';");
 
     // Beat grids stored before the kick-based detection (schema version < 2) could sit
     // on the bass line instead of the kick: forget them once, they are recomputed when
@@ -126,6 +133,17 @@ Library::Library (Database& database)
         {
             db.execute ("UPDATE tracks SET first_beat = -1;");
             db.execute ("PRAGMA user_version = 2;");
+        }
+    }
+
+    // Libraries stored before the genre column (version < 3): read every file's tags
+    // again on the next scan to fill it in.
+    {
+        Database::Statement version (db, "PRAGMA user_version;");
+        if (version.step() && version.getInt (0) < 3)
+        {
+            db.execute ("UPDATE tracks SET modified = 0;");
+            db.execute ("PRAGMA user_version = 3;");
         }
     }
     loadFromDatabase();
@@ -142,7 +160,7 @@ void Library::loadFromDatabase()
     tracks.clear();
     indexByPath.clear();
 
-    Database::Statement query (db, "SELECT path, modified, size, artist, title, bpm, musical_key, duration, first_beat FROM tracks;");
+    Database::Statement query (db, "SELECT path, modified, size, artist, title, bpm, musical_key, duration, first_beat, genre, genre_source, genre_url FROM tracks;");
 
     while (query.step())
     {
@@ -216,14 +234,15 @@ void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders)
 
     // A rescan reads tags, which never contain the beat grid: keep the stored one
     // unless the BPM changed.
-    Database::Statement (db, "INSERT INTO tracks (path, folder, modified, size, artist, title, bpm, musical_key, duration, first_beat)"
-                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    Database::Statement (db, "INSERT INTO tracks (path, folder, modified, size, artist, title, bpm, musical_key, duration, first_beat, genre, genre_source, genre_url)"
+                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                              " ON CONFLICT (path) DO UPDATE SET folder = excluded.folder, modified = excluded.modified,"
                              " size = excluded.size, artist = excluded.artist, title = excluded.title,"
                              " first_beat = CASE WHEN excluded.first_beat >= 0 THEN excluded.first_beat"
                              "                   WHEN abs (excluded.bpm - tracks.bpm) < 0.005 THEN tracks.first_beat"
                              "                   ELSE -1 END,"
-                             " bpm = excluded.bpm, musical_key = excluded.musical_key, duration = excluded.duration;")
+                             " bpm = excluded.bpm, musical_key = excluded.musical_key, duration = excluded.duration,"
+                             " genre = excluded.genre, genre_source = excluded.genre_source, genre_url = excluded.genre_url;")
         .bind (1, t.file.getFullPathName())
         .bind (2, folder)
         .bind (3, t.modified)
@@ -234,6 +253,9 @@ void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders)
         .bind (8, t.key.toCamelot())
         .bind (9, t.duration)
         .bind (10, t.firstBeat)
+        .bind (11, t.genre)
+        .bind (12, t.genreSource)
+        .bind (13, t.genreUrl)
         .run();
 }
 
@@ -292,12 +314,50 @@ void Library::applyAnalysis (const juce::File& file, double bpm, const MusicalKe
     sendChangeMessage();
 }
 
+void Library::applyGenre (const juce::File& file, const juce::String& genre, const juce::String& source,
+                          const juce::String& url)
+{
+    const auto it = indexByPath.find (file.getFullPathName());
+    if (it == indexByPath.end() || genre.isEmpty())
+        return;
+
+    auto& track = tracks[it->second];
+    track.genre = genre;
+    track.genreSource = source;
+    track.genreUrl = url;
+    track.modified = file.getLastModificationTime().toMilliseconds();
+    track.size = file.getSize();
+
+    store (track, getFolders());
+    sendChangeMessage();
+}
+
 void Library::applyBatch (std::vector<TrackInfo> changed, int scannedSoFar)
 {
     scannedCount = scannedSoFar;
 
     if (! changed.empty())
     {
+        // A file read again keeps what the library knew and its tags lack: BPM and key
+        // imported from other apps, and the beat grid while the BPM is the same.
+        for (auto& t : changed)
+        {
+            if (const auto it = indexByPath.find (t.file.getFullPathName()); it != indexByPath.end())
+            {
+                const auto& existing = tracks[it->second];
+                if (t.bpm <= 0.0)          t.bpm = existing.bpm;
+                if (! t.key.isValid())     t.key = existing.key;
+                if (t.genre.isEmpty())     t.genre = existing.genre;
+                if (t.genre == existing.genre)
+                {
+                    t.genreSource = existing.genreSource; // written by the app: keep its origin
+                    t.genreUrl = existing.genreUrl;
+                }
+                if (t.firstBeat < 0.0 && std::abs (t.bpm - existing.bpm) < 0.005)
+                    t.firstBeat = existing.firstBeat;
+            }
+        }
+
         const auto folders = getFolders();
         db.transaction ([&] { for (const auto& t : changed) store (t, folders); });
 
@@ -307,10 +367,7 @@ void Library::applyBatch (std::vector<TrackInfo> changed, int scannedSoFar)
 
             if (const auto it = indexByPath.find (path); it != indexByPath.end())
             {
-                auto& existing = tracks[it->second];
-                if (t.firstBeat < 0.0 && std::abs (t.bpm - existing.bpm) < 0.005)
-                    t.firstBeat = existing.firstBeat;
-                existing = std::move (t);
+                tracks[it->second] = std::move (t);
             }
             else
             {

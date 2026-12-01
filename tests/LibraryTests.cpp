@@ -187,16 +187,24 @@ public:
             else
                 writeTaggedWav (file, "Artist", "Title", "", "");
 
-            expect (TagReader::writeBpmAndKey (file, 133.0, MusicalKey { 4, false }), fileName);
+            expect (TagReader::writeTags (file, 133.0, MusicalKey { 4, false }), fileName);
             auto info = TagReader::read (file);
             expectWithinAbsoluteError (info.bpm, 133.0, 0.001, fileName);
             expect (info.key == MusicalKey { 4, false }, fileName);
             expectEquals (info.artist, juce::String ("Artist"), "other tags are kept");
 
-            expect (TagReader::writeBpmAndKey (file, 126.45, MusicalKey { 11, true }));
+            expect (TagReader::writeTags (file, 126.45, MusicalKey { 11, true }));
             info = TagReader::read (file);
             expectWithinAbsoluteError (info.bpm, 126.45, 0.001, "decimals kept when needed");
             expect (info.key == MusicalKey { 11, true });
+
+            expect (TagReader::writeTags (file, 0.0, {}, juce::String::fromUTF8 ("Reggaet\xc3\xb3n")));
+            info = TagReader::read (file);
+            expectEquals (info.genre, juce::String::fromUTF8 ("Reggaet\xc3\xb3n"), fileName);
+            expectWithinAbsoluteError (info.bpm, 126.45, 0.001, "an empty value leaves the tag as it is");
+
+            expect (TagReader::writeTags (file, 127.0, {}));
+            expectEquals (TagReader::read (file).genre, juce::String::fromUTF8 ("Reggaet\xc3\xb3n"), "genre kept");
         }
 
         beginTest ("Missing tags and unreadable files");
