@@ -191,6 +191,12 @@ void KeyboardController::trigger (Action action, int deckIndex)
         return;
     }
 
+    if (action >= Action::samplerPad1 && action <= Action::samplerPad8)
+    {
+        engine.getSampler().trigger ((int) action - (int) Action::samplerPad1);
+        return;
+    }
+
     switch (action)
     {
         case Action::playPause:        engine.getDeck (deckIndex).togglePlay(); break;
@@ -211,6 +217,7 @@ void KeyboardController::trigger (Action action, int deckIndex)
         case Action::recordToggle:     if (onToggleRecording != nullptr) onToggleRecording(); break;
         case Action::albumWallTakeOver: if (onAlbumWallTakeOver != nullptr) onAlbumWallTakeOver(); break;
         case Action::albumWallBack:    if (onAlbumWallBack != nullptr) onAlbumWallBack(); break;
+        case Action::albumWallToggle:  if (onAlbumWallToggle != nullptr) onAlbumWallToggle(); break;
         case Action::fxToggle:
         {
             auto& fx = engine.getFx (deckIndex);

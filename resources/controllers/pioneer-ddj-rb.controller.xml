@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pioneer DJ DDJ-RB. Source: "DDJ-RB List of MIDI messages" (Pioneer DJ).
+     Pad modes are switched by the controller itself: each mode sends its own notes
+     (HOT CUE, PAD FX1, SLICER, SAMPLER; with SHIFT: BEAT JUMP, PAD FX2, SLICER LOOP,
+     SEQUENCE CALL). FluidoDJ has no slicer: the SLICER pads hold the loop controls.
+     Shift is handled by the controller too (shifted controls send other notes). -->
+<CONTROLLER id="pioneer-ddj-rb" name="Pioneer DDJ-RB" match="ddjrb"
+            source="Pioneer DJ, DDJ-RB List of MIDI messages" verified="no">
+  <GLOBAL ch="7">
+    <MAP cc="0x40" mode="relative" target="library.scroll"/>
+    <MAP cc="0x64" mode="relative" target="library.scroll"/>
+    <MAP note="0x46" target="library.load@0"/>
+    <MAP note="0x47" target="library.load@1"/>
+    <!-- SHIFT + LOAD: AlbumWall Take Over / Back -->
+    <MAP note="0x58" target="global.albumWallToggle"/>
+    <MAP note="0x59" target="global.albumWallToggle"/>
+    <MAP cc="0x1F" target="master.crossfader"/>
+    <MAP cc="0x08" target="master.volume"/>
+    <MAP cc="0x0D" target="master.phones"/>
+    <MAP cc="0x17" target="mixer.filter@0"/>
+    <MAP cc="0x18" target="mixer.filter@1"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <!-- The browser knob's push is listed on the deck channels. -->
+    <MAP note="0x41" target="library.mode"/>
+    <MAP note="0x0B" target="deck.play"/>
+    <MAP note="0x0C" target="deck.cue"/>
+    <MAP note="0x58" target="deck.sync"/>
+    <MAP note="0x5C" target="deck.master"/>
+    <MAP cc="0x00" target="deck.tempo" invert="yes"/>
+    <MAP cc="0x05" target="deck.tempo" invert="yes"/>
+    <MAP cc="0x22" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x23" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x21" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x1F" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x26" mode="relative64" target="deck.jog"/>
+    <MAP note="0x10" target="deck.loopIn"/>
+    <MAP note="0x11" target="deck.loopOut"/>
+    <MAP note="0x4C" target="deck.loop"/>
+    <MAP note="0x4D" target="deck.loopDouble"/>
+    <MAP note="0x54" target="deck.headphoneCue"/>
+    <MAP cc="0x13" target="mixer.volume"/>
+    <MAP cc="0x04" target="mixer.gain"/>
+    <MAP cc="0x07" target="mixer.high"/>
+    <MAP cc="0x0B" target="mixer.mid"/>
+    <MAP cc="0x0F" target="mixer.low"/>
+  </DECKS>
+  <!-- FX1 drives deck 1's effect, FX2 deck 2's. -->
+  <DECKS ch="5 6">
+    <MAP cc="0x02" target="fx.wet"/>
+    <MAP cc="0x12" target="fx.amount"/>
+    <MAP note="0x47" target="deck.fx"/>
+    <MAP note="0x63" target="deck.fxNext"/>
+    <MAP note="0x4A" target="deck.fxAmountDown"/>
+    <MAP note="0x4B" target="deck.fxAmountUp"/>
+  </DECKS>
+  <!-- Performance pads (SHIFT + pad sends the pad's note + 8) -->
+  <DECKS ch="8 9">
+    <PADS note="0x00" count="8" target="deck.hotcue{n}"/>
+    <PADS note="0x08" count="8" target="deck.deleteHotcue{n}"/>
+    <MAP note="0x10" target="deck.fx"/>
+    <MAP note="0x11" target="deck.fxNext"/>
+    <MAP note="0x12" target="deck.fxAmountDown"/>
+    <MAP note="0x13" target="deck.fxAmountUp"/>
+    <MAP note="0x14" target="deck.fxWetDown"/>
+    <MAP note="0x15" target="deck.fxWetUp"/>
+    <MAP note="0x20" target="deck.loop"/>
+    <MAP note="0x21" target="deck.loopHalve"/>
+    <MAP note="0x22" target="deck.loopDouble"/>
+    <MAP note="0x23" target="deck.loopIn"/>
+    <MAP note="0x24" target="deck.loopOut"/>
+    <MAP note="0x26" target="deck.jumpBack"/>
+    <MAP note="0x27" target="deck.jumpForward"/>
+    <PADS note="0x30" count="8" target="global.sampler{n}"/>
+    <PADS note="0x38" count="8" target="global.sampler{n}"/>
+    <MAP note="0x40" target="deck.jumpBack"/>
+    <MAP note="0x41" target="deck.jumpForward"/>
+    <MAP note="0x44" target="deck.jumpBack"/>
+    <MAP note="0x45" target="deck.jumpForward"/>
+  </DECKS>
+</CONTROLLER>

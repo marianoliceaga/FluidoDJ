@@ -1,6 +1,7 @@
 #include "ui/PreferencesWindow.h"
 
 #include "ui/AudioSetupPanel.h"
+#include "ui/ControllersPanel.h"
 #include "ui/KeyboardPanel.h"
 #include "ui/BatiLookAndFeel.h"
 #include "genre/Discogs.h"
@@ -278,12 +279,15 @@ namespace
     class PreferencesContent : public juce::TabbedComponent
     {
     public:
-        PreferencesContent (AudioEngine& engine, KeyMap& keyMap, Settings& settings, Localisation& localisation, Library& library)
+        PreferencesContent (AudioEngine& engine, KeyMap& keyMap, Settings& settings, Localisation& localisation, Library& library,
+                            MidiController& midi)
             : juce::TabbedComponent (juce::TabbedButtonBar::TabsAtTop)
         {
             const auto background = Palette::panel;
             addTab (TRANS ("Audio"),    background, new AudioSetupPanel (engine), true);
             addTab (TRANS ("Keyboard"), background, new KeyboardPanel (keyMap), true);
+            addTab (TRANS ("Controllers"), background, new ControllersPanel (midi), true);
+            addTab (TRANS ("Sampler"),  background, new SamplerPanel (engine, settings), true);
             addTab (TRANS ("Library"),  background, new LibraryPrefsPanel (library), true);
             addTab (TRANS ("General"),  background, new GeneralPanel (settings, localisation), true);
             setSize (680, 600);
@@ -293,7 +297,8 @@ namespace
     juce::Component::SafePointer<juce::DialogWindow> openWindow;
 }
 
-void PreferencesWindow::show (AudioEngine& engine, KeyMap& keyMap, Settings& settings, Localisation& localisation, Library& library)
+void PreferencesWindow::show (AudioEngine& engine, KeyMap& keyMap, Settings& settings, Localisation& localisation, Library& library,
+                              MidiController& midi)
 {
     if (openWindow != nullptr)
     {
@@ -302,7 +307,7 @@ void PreferencesWindow::show (AudioEngine& engine, KeyMap& keyMap, Settings& set
     }
 
     juce::DialogWindow::LaunchOptions options;
-    options.content.setOwned (new PreferencesContent (engine, keyMap, settings, localisation, library));
+    options.content.setOwned (new PreferencesContent (engine, keyMap, settings, localisation, library, midi));
     options.dialogTitle                  = TRANS ("Preferences");
     options.dialogBackgroundColour       = Palette::panel;
     options.escapeKeyTriggersCloseButton = true;

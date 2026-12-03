@@ -4,16 +4,23 @@
 
 #include "audio/AudioEngine.h"
 #include "control/KeyboardController.h"
+#include "control/ControllerPresets.h"
 #include "control/MidiMapping.h"
 
+#include <array>
 #include <map>
 #include <optional>
 
 namespace bati
 {
 
-/** Generic MIDI control: opens every MIDI input, drives actions and parameters from
-    the learned mappings, and sends LED feedback to the matching MIDI outputs.
+/** MIDI control: opens every MIDI input, drives actions and parameters from the
+    built-in mapping of known controllers and from the learned mappings, and sends LED
+    feedback to the matching MIDI outputs.
+
+    Built-in mappings (ControllerPresets) load by themselves for known controllers. What
+    the user learns on a control replaces the built-in mapping of that control; removing
+    a learned control's target in LEARN also silences the built-in controls for it.
 
     Learn: while learning, the UI selects a target (selectLearnTarget) and the next
     control moved on the hardware is assigned to it.
@@ -48,6 +55,34 @@ public:
 
     juce::StringArray getInputNames() const;
 
+    //== Built-in controller mappings ===============================================
+    struct Connected
+    {
+        juce::String device;
+        const ControllerPreset* preset = nullptr; // known model, even if turned off
+        bool enabled = true;
+        int userMappings = 0;                     // learned on this device
+    };
+
+    std::vector<Connected> getControllers() const;
+
+    /** Devices whose built-in mapping is off (saved by the app). */
+    void setPresetsOff (const juce::StringArray& devices);
+    const juce::StringArray& getPresetsOff() const { return presetsOff; }
+    void setPresetEnabled (const juce::String& device, bool enabled);
+
+    /** Forgets what was learned on a device (back to its built-in mapping). */
+    void resetUserMappings (const juce::String& device);
+
+    /** Called on the message thread when a controller appears or a preset is turned on/off. */
+    std::function<void()> onControllersChanged;
+
+    /** Treats a device as connected (tests, and inputs opened elsewhere). */
+    void addDevice (const juce::String& name);
+
+    /** Decks the FX controls of one-FX-section controllers drive (the FX channel switch). */
+    bool isFxRouted (int deck) const { return fxRoute[(size_t) juce::jlimit (0, 1, deck)]; }
+
     //== Value helpers (also used by tests) ========================================
     /** Parameter value as 0..1, the way a knob or fader sends it. */
     std::optional<float> getParameter (const MidiTarget&) const;
@@ -67,7 +102,13 @@ private:
     void openNewDevices();
     void learnFrom (const juce::String& device, const juce::MidiMessage&);
     void finishLearning();
-    void apply (const MidiMapping&, const juce::MidiMessage&);
+    void apply (const juce::String& device, const MidiMapping&, const juce::MidiMessage&);
+    bool applySpecial (const juce::String& device, const MidiMapping&, const juce::MidiMessage&, bool down);
+    void jog (int deck, int steps);
+    void releaseJogs();
+    std::vector<int> decksFor (const MidiTarget&) const;
+    void sendLed (const juce::String& device, const MidiMapping&, bool on);
+    ControllerState* stateFor (const juce::String& device);
     void updateLeds();
     juce::MidiOutput* getOutput (const juce::String& name);
 
@@ -94,6 +135,15 @@ private:
     std::map<juce::String, Takeover> takeover;
     std::map<juce::String, bool> pressed;   // buttons held down
     std::map<juce::String, int> ledsSent;   // -1 unknown, 0 off, 1 on
+
+    // Connected devices with a known model (by input name).
+    std::map<juce::String, ControllerState> controllers;
+    juce::StringArray presetsOff;
+    std::array<bool, 2> fxRoute { true, true };
+
+    // Jog wheels: nudge until the wheel stops for a moment.
+    std::array<double, 2> lastJogMs { 0.0, 0.0 };
+    std::array<bool, 2> jogging { false, false };
 
     int ticks = 0;
 

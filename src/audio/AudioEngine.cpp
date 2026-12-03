@@ -52,8 +52,27 @@ AudioEngine::~AudioEngine()
     loaderPool.removeAllJobs (true, 5000);
 }
 
+void AudioEngine::loadSamplerSettings()
+{
+    sampler.volume = settings.getSamplerVolume();
+
+    for (int slot = 0; slot < Sampler::numSlots; ++slot)
+    {
+        const auto file = settings.getSamplerFile (slot);
+        auto sound = file.existsAsFile() ? Sampler::load (formatManager, file) : nullptr;
+        const auto current = sampler.getSound (slot);
+
+        if (sound != nullptr)
+            sampler.setSound (slot, sound);
+        else if (current == nullptr || current->file != juce::File())
+            sampler.setSound (slot, Sampler::makeBuiltIn (slot));
+    }
+}
+
 void AudioEngine::start()
 {
+    loadSamplerSettings();
+
     constexpr int outputsWanted = 4;
 
     const auto savedState = settings.getAudioDeviceState();
@@ -288,6 +307,7 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
     }
 
     albumWall.prepare (sampleRate, blockSize);
+    sampler.prepare (sampleRate);
     albumWallStrip.prepare (sampleRate, blockSize);
     albumWallBuffer.setSize (2, blockSize);
     albumWallOutGain.reset (sampleRate, 0.02);
@@ -423,6 +443,9 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
         masterBus.addFrom (0, 0, left, numSamples);
         masterBus.addFrom (1, 0, right, numSamples);
     }
+
+    // Sampler pads, straight to the master.
+    sampler.render (masterBus.getWritePointer (0), masterBus.getWritePointer (1), numSamples);
 
     if (handing >= 0)
     {

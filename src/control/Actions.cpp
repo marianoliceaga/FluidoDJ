@@ -79,6 +79,15 @@ namespace
         { Action::recordToggle,     "global.record",      "Record on/off",             S::global,      K::trigger,    false },
         { Action::albumWallTakeOver, "global.albumWallTakeOver", "AlbumWall: Take Over", S::global,   K::trigger,    false },
         { Action::albumWallBack,    "global.albumWallBack", "Back to AlbumWall",       S::global,      K::trigger,    false },
+        { Action::albumWallToggle,  "global.albumWallToggle", "AlbumWall: Take Over / Back", S::global, K::trigger,  false },
+        { Action::samplerPad1,      "global.sampler1",    "Sampler 1",                 S::global,      K::trigger,    false },
+        { Action::samplerPad2,      "global.sampler2",    "Sampler 2",                 S::global,      K::trigger,    false },
+        { Action::samplerPad3,      "global.sampler3",    "Sampler 3",                 S::global,      K::trigger,    false },
+        { Action::samplerPad4,      "global.sampler4",    "Sampler 4",                 S::global,      K::trigger,    false },
+        { Action::samplerPad5,      "global.sampler5",    "Sampler 5",                 S::global,      K::trigger,    false },
+        { Action::samplerPad6,      "global.sampler6",    "Sampler 6",                 S::global,      K::trigger,    false },
+        { Action::samplerPad7,      "global.sampler7",    "Sampler 7",                 S::global,      K::trigger,    false },
+        { Action::samplerPad8,      "global.sampler8",    "Sampler 8",                 S::global,      K::trigger,    false },
     } };
 }
 

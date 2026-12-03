@@ -100,6 +100,13 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     keyboard.onToggleLibraryMode = [this] { toggleLibraryMode(); };
     keyboard.onAlbumWallTakeOver = [this] { albumWall.takeOver(); };
     keyboard.onAlbumWallBack     = [this] { albumWall.backToAlbumWall(); };
+    keyboard.onAlbumWallToggle   = [this]
+    {
+        if (albumWall.isTakenOver())
+            albumWall.backToAlbumWall();
+        else
+            albumWall.takeOver();
+    };
     albumWall.focusedDeck        = [this] { return deckFocus.get(); };
     libraryPanel.onReturnFocus   = [this] { grabKeyboardFocus(); };
 
@@ -130,6 +137,8 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     // MIDI: mappings in the data folder; LEARN shows the overlay.
     midi.setFile (Settings::getDataFolder().getChildFile ("mappings.batimidi"));
     midi.onLearnChanged = [this] { updateLearnState(); };
+    midi.setPresetsOff (settings.getMidiPresetsOff());
+    midi.onControllersChanged = [this] { settings.setMidiPresetsOff (midi.getPresetsOff()); };
     learnButton.setButtonText ("LEARN");
     learnButton.setIcon (Icons::midi());
     learnButton.setColour (juce::TextButton::buttonOnColourId, Palette::learn);
@@ -352,7 +361,7 @@ void MainComponent::focusLost (FocusChangeType)
 void MainComponent::openPreferences()
 {
     keyboard.releaseAll();
-    PreferencesWindow::show (engine, keyMap, settings, localisation, library);
+    PreferencesWindow::show (engine, keyMap, settings, localisation, library, midi);
 }
 
 void MainComponent::changeListenerCallback (juce::ChangeBroadcaster* source)

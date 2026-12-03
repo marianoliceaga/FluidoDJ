@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AlphaTheta / Pioneer DJ DDJ-FLX4. Source: "DDJ-FLX4 MIDI message List" E1 (ver 1.0).
+     Pad modes are switched by the controller itself: each mode sends its own notes.
+     Shift is handled by the controller too (shifted controls send other notes). -->
+<CONTROLLER id="pioneer-ddj-flx4" name="Pioneer DDJ-FLX4" match="ddjflx4"
+            source="AlphaTheta, DDJ-FLX4 MIDI message List E1" verified="no">
+  <GLOBAL ch="7">
+    <MAP cc="0x40" mode="relative" target="library.scroll"/>
+    <MAP cc="0x64" mode="relative" target="library.scroll"/>
+    <MAP note="0x41" target="library.mode"/>
+    <MAP note="0x46" target="library.load@0"/>
+    <MAP note="0x47" target="library.load@1"/>
+    <!-- SHIFT + LOAD: AlbumWall Take Over / Back -->
+    <MAP note="0x68" target="global.albumWallToggle"/>
+    <MAP note="0x7A" target="global.albumWallToggle"/>
+    <MAP cc="0x1F" target="master.crossfader"/>
+    <MAP cc="0x08" target="master.volume"/>
+    <MAP cc="0x0C" target="master.cueMix"/>
+    <MAP cc="0x0D" target="master.phones"/>
+    <MAP cc="0x17" target="mixer.filter@0"/>
+    <MAP cc="0x18" target="mixer.filter@1"/>
+  </GLOBAL>
+  <!-- FX: one unit; the FX CH SELECT switch (CH1, CH2, CH1&CH2) turns each deck on or off. -->
+  <GLOBAL ch="5">
+    <MAP note="0x10" target="fx.route@0"/>
+    <MAP note="0x47" target="deck.fx" deck="fx"/>
+    <MAP note="0x63" target="deck.fxNext" deck="fx"/>
+    <MAP note="0x4A" target="deck.fxAmountDown" deck="fx"/>
+    <MAP note="0x4B" target="deck.fxAmountUp" deck="fx"/>
+    <MAP cc="0x02" target="fx.wet" deck="fx"/>
+  </GLOBAL>
+  <GLOBAL ch="6">
+    <MAP note="0x11" target="fx.route@1"/>
+    <MAP note="0x47" target="deck.fx" deck="fx"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x0B" target="deck.play"/>
+    <MAP note="0x0C" target="deck.cue"/>
+    <MAP note="0x58" target="deck.sync"/>
+    <MAP note="0x60" target="deck.master"/>
+    <MAP cc="0x00" target="deck.tempo" invert="yes"/>
+    <MAP cc="0x22" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x23" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x21" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x29" mode="relative64" target="deck.jog"/>
+    <MAP note="0x10" target="deck.loopIn"/>
+    <MAP note="0x11" target="deck.loopOut"/>
+    <MAP note="0x4D" target="deck.loop"/>
+    <MAP note="0x4C" target="deck.loopHalve"/>
+    <MAP note="0x4E" target="deck.loopDouble"/>
+    <MAP note="0x51" target="deck.jumpBack"/>
+    <MAP note="0x53" target="deck.jumpForward"/>
+    <MAP note="0x54" target="deck.headphoneCue"/>
+    <MAP cc="0x13" target="mixer.volume"/>
+    <MAP cc="0x04" target="mixer.gain"/>
+    <MAP cc="0x07" target="mixer.high"/>
+    <MAP cc="0x0B" target="mixer.mid"/>
+    <MAP cc="0x0F" target="mixer.low"/>
+  </DECKS>
+  <!-- Performance pads, without SHIFT -->
+  <DECKS ch="8 10">
+    <PADS note="0x00" count="8" target="deck.hotcue{n}"/>
+    <MAP note="0x60" target="deck.loop"/>
+    <MAP note="0x61" target="deck.loopHalve"/>
+    <MAP note="0x62" target="deck.loopDouble"/>
+    <MAP note="0x63" target="deck.loopIn"/>
+    <MAP note="0x64" target="deck.loopOut"/>
+    <MAP note="0x66" target="deck.jumpBack"/>
+    <MAP note="0x67" target="deck.jumpForward"/>
+    <MAP note="0x20" target="deck.jumpBack"/>
+    <MAP note="0x21" target="deck.jumpForward"/>
+    <MAP note="0x24" target="deck.jumpBack"/>
+    <MAP note="0x25" target="deck.jumpForward"/>
+    <PADS note="0x30" count="8" target="global.sampler{n}"/>
+    <MAP note="0x10" target="deck.fx"/>
+    <MAP note="0x11" target="deck.fxNext"/>
+    <MAP note="0x12" target="deck.fxAmountDown"/>
+    <MAP note="0x13" target="deck.fxAmountUp"/>
+    <MAP note="0x14" target="deck.fxWetDown"/>
+    <MAP note="0x15" target="deck.fxWetUp"/>
+  </DECKS>
+  <!-- Performance pads with SHIFT -->
+  <DECKS ch="9 11">
+    <PADS note="0x00" count="8" target="deck.deleteHotcue{n}"/>
+    <PADS note="0x30" count="8" target="global.sampler{n}"/>
+  </DECKS>
+</CONTROLLER>

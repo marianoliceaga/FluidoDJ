@@ -5,6 +5,7 @@
 #include "app/Settings.h"
 #include "audio/AudioEngine.h"
 #include "control/KeyMap.h"
+#include "control/MidiController.h"
 #include "i18n/Localisation.h"
 #include "library/Library.h"
 
@@ -57,11 +58,12 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
 };
 
-/** Preferences window with Audio, Keyboard and General tabs. Only one is open at a time. */
+/** Preferences window with Audio, Keyboard, Controllers, Sampler, Library and General
+    tabs. Only one is open at a time. */
 class PreferencesWindow
 {
 public:
-    static void show (AudioEngine&, KeyMap&, Settings&, Localisation&, Library&);
+    static void show (AudioEngine&, KeyMap&, Settings&, Localisation&, Library&, MidiController&);
 };
 
 } // namespace bati
