@@ -45,6 +45,13 @@ struct TrackInfo
         return artist.isNotEmpty() ? artist + " - " + title : title;
     }
 
+    /** The name of the folder the file is in ("__Otros Aires" for
+        D:\\Music\\___TangoElectronico\\__Otros Aires\\track.mp3). Empty for streamed tracks. */
+    juce::String getFolderName() const
+    {
+        return isStreamed() ? juce::String() : file.getParentDirectory().getFileName();
+    }
+
     juce::String getTitleOrFileName() const
     {
         return title.isNotEmpty() ? title : file.getFileNameWithoutExtension();

@@ -60,7 +60,7 @@ private:
     friend class HistoryModel;
     friend class StreamModel;
 
-    enum Column { colPlayed = 1, colArtist, colTitle, colBpm, colKey, colDuration, colGenre, colLicence };
+    enum Column { colPlayed = 1, colArtist, colTitle, colBpm, colKey, colDuration, colGenre, colLicence, colFolder };
     enum HistoryColumn { hTime = 1, hDeck, hArtist, hTitle };
 
     /** What the right side shows. */

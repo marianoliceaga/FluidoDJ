@@ -204,6 +204,10 @@ public:
                     drawCheck (g, area, Palette::accent);
                 break;
 
+            case colFolder:
+                g.drawText (track.getFolderName(), area.reduced (4.0f, 0.0f), juce::Justification::centredLeft, true);
+                break;
+
             case colArtist:
                 g.drawText (track.artist, area.reduced (4.0f, 0.0f), juce::Justification::centredLeft, true);
                 break;
@@ -487,6 +491,7 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
     const int sortable = F::visible | F::resizable | F::sortable;
     auto& header = collectionTable.getHeader();
     header.addColumn ({}, colPlayed, 26, 26, 26, F::visible);
+    header.addColumn ("Folder", colFolder, 160, 60, 1000, sortable);
     header.addColumn ("Artist", colArtist, 220, 60, 2000, sortable);
     header.addColumn ("Title", colTitle, 320, 60, 3000, sortable);
     header.addColumn ("BPM", colBpm, 70, 50, 120, sortable);
@@ -735,6 +740,7 @@ void LibraryPanel::retranslate()
         header->setColumnName (colGenre, TRANS ("Genre"));
     }
 
+    collectionTable.getHeader().setColumnName (colFolder, TRANS ("Folder"));
     streamTable.getHeader().setColumnName (colLicence, TRANS ("Licence"));
 
     auto& historyHeader = historyTable.getHeader();
@@ -818,7 +824,7 @@ void LibraryPanel::refilter()
 
         if (! words.isEmpty())
         {
-            const auto haystack = (t.artist + " " + t.title + " " + t.genre + " " + t.file.getFileName()).toLowerCase();
+            const auto haystack = (t.artist + " " + t.title + " " + t.genre + " " + t.file.getFileName() + " " + t.getFolderName()).toLowerCase();
             bool all = true;
 
             for (const auto& w : words)
@@ -844,6 +850,7 @@ void LibraryPanel::refilter()
             case colKey:      result = x.key.sortIndex() - y.key.sortIndex(); break;
             case colDuration: result = compareNumbers (x.duration, y.duration); break;
             case colGenre:    result = x.genre.compareNatural (y.genre); break;
+            case colFolder:   result = x.getFolderName().compareNatural (y.getFolderName()); break;
             default:          result = x.artist.compareNatural (y.artist); break;
         }
 

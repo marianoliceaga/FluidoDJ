@@ -220,6 +220,17 @@ public:
             expect (TagReader::read (junk).title.isEmpty(), "does not throw");
         }
 
+        beginTest ("Folder name is the file's own folder");
+        {
+            TrackInfo local;
+            local.file = dir.getChildFile ("___TangoElectronico").getChildFile ("__Otros Aires").getChildFile ("Sin Rumbo.mp3");
+            expectEquals (local.getFolderName(), juce::String ("__Otros Aires"));
+
+            TrackInfo streamed = local;
+            streamed.source = "Audius";
+            expect (streamed.getFolderName().isEmpty(), "streamed tracks have no folder");
+        }
+
         dir.deleteRecursively();
     }
 };
