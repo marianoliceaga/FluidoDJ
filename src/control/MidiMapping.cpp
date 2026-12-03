@@ -20,6 +20,12 @@ bool MidiParams::isParameter (const juce::String& id)
     return false;
 }
 
+bool MidiSpecial::isSpecial (const juce::String& id)
+{
+    return id == jog || id == scroll || id == fxRoute || id == fxRouteOnly || id == none
+        || id.startsWith (setPrefix) || id.startsWith (cyclePrefix);
+}
+
 //==============================================================================
 bool MidiMapping::matches (const juce::String& deviceName, const juce::MidiMessage& m) const
 {
@@ -44,7 +50,12 @@ std::unique_ptr<juce::XmlElement> MidiMapping::toXml() const
     e->setAttribute ("channel", channel);
     e->setAttribute ("type", isNote ? "note" : "cc");
     e->setAttribute ("number", number);
-    e->setAttribute ("mode", mode == Mode::button ? "button" : mode == Mode::absolute ? "absolute" : "relative");
+    e->setAttribute ("mode", mode == Mode::button ? "button" : mode == Mode::absolute ? "absolute"
+                           : mode == Mode::relative ? "relative" : "relative64");
+    if (invert)
+        e->setAttribute ("invert", true);
+    if (when.isNotEmpty())
+        e->setAttribute ("when", when);
     e->setAttribute ("target", target.toString());
     return e;
 }
@@ -57,7 +68,10 @@ std::optional<MidiMapping> MidiMapping::fromXml (const juce::XmlElement& e)
     m.isNote  = e.getStringAttribute ("type") == "note";
     m.number  = e.getIntAttribute ("number", -1);
     const auto mode = e.getStringAttribute ("mode");
-    m.mode = mode == "absolute" ? Mode::absolute : mode == "relative" ? Mode::relative : Mode::button;
+    m.mode = mode == "absolute" ? Mode::absolute : mode == "relative" ? Mode::relative
+           : mode == "relative64" ? Mode::relativeOffset : Mode::button;
+    m.invert = e.getBoolAttribute ("invert");
+    m.when = e.getStringAttribute ("when");
     m.target = MidiTarget::fromString (e.getStringAttribute ("target"));
 
     if (m.channel < 1 || m.channel > 16 || m.number < 0 || m.number > 127 || ! m.target.isValid())
@@ -80,9 +94,9 @@ void MidiMap::set (const MidiMapping& mapping)
 {
     mappings.erase (std::remove_if (mappings.begin(), mappings.end(), [&] (const MidiMapping& m)
     {
-        const auto sameControl = m.device == mapping.device && m.channel == mapping.channel
-                              && m.isNote == mapping.isNote && m.number == mapping.number;
-        return sameControl || m.target == mapping.target;
+        // Several controls may be set to do nothing.
+        const auto sameTarget = m.target == mapping.target && mapping.target.id != MidiSpecial::none;
+        return m.sameControl (mapping) || sameTarget;
     }), mappings.end());
 
     mappings.push_back (mapping);

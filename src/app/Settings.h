@@ -61,6 +61,16 @@ public:
     bool getDeckRowsFolded (int deck) const;
     void setDeckRowsFolded (int deck, bool);
 
+    /** Sampler: the file in each slot (empty = the built-in sound) and the sampler's level. */
+    juce::File getSamplerFile (int slot) const;
+    void setSamplerFile (int slot, const juce::File&);
+    float getSamplerVolume() const;
+    void setSamplerVolume (float);
+
+    /** MIDI controllers whose built-in mapping the user turned off (device names). */
+    juce::StringArray getMidiPresetsOff() const;
+    void setMidiPresetsOff (const juce::StringArray&);
+
     KeyNotation getKeyNotation() const;
     void setKeyNotation (KeyNotation);
 

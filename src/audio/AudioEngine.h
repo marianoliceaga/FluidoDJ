@@ -8,6 +8,7 @@
 #include "audio/Deck.h"
 #include "audio/DeckFx.h"
 #include "audio/Recorder.h"
+#include "audio/Sampler.h"
 
 #include <array>
 #include <optional>
@@ -82,6 +83,12 @@ public:
 
     //== Recording (message thread) =================================================
     Recorder& getRecorder() { return recorder; }
+
+    /** The SAMPLER pads' sounds, played over the master. */
+    Sampler& getSampler() { return sampler; }
+
+    /** Puts the saved sampler sounds (or the built-in ones) and level in place. */
+    void loadSamplerSettings();
 
     /** Starts recording the master to a new file in the folder; returns false on failure. */
     bool startRecording (const juce::File& folder, Recorder::Format);
@@ -178,6 +185,7 @@ private:
     ChannelStrip albumWallStrip;
     std::atomic<int> albumWallAssign { 0 };
     Recorder recorder;
+    Sampler sampler;
     std::atomic<double> currentSampleRate { 44100.0 };
     MasterParams master;
 

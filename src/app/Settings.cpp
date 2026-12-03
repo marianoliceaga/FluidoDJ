@@ -124,6 +124,40 @@ void Settings::setInterfaceScale (double scale)
     file().saveIfNeeded();
 }
 
+juce::File Settings::getSamplerFile (int slot) const
+{
+    const auto path = file().getValue ("samplerFile" + juce::String (slot));
+    return juce::File::isAbsolutePath (path) ? juce::File (path) : juce::File();
+}
+
+void Settings::setSamplerFile (int slot, const juce::File& f)
+{
+    file().setValue ("samplerFile" + juce::String (slot), f.getFullPathName());
+    file().saveIfNeeded();
+}
+
+float Settings::getSamplerVolume() const
+{
+    return (float) file().getDoubleValue ("samplerVolume", 0.8);
+}
+
+void Settings::setSamplerVolume (float v)
+{
+    file().setValue ("samplerVolume", (double) v);
+    file().saveIfNeeded();
+}
+
+juce::StringArray Settings::getMidiPresetsOff() const
+{
+    return juce::StringArray::fromLines (file().getValue ("midiPresetsOff"));
+}
+
+void Settings::setMidiPresetsOff (const juce::StringArray& names)
+{
+    file().setValue ("midiPresetsOff", names.joinIntoString ("\n"));
+    file().saveIfNeeded();
+}
+
 bool Settings::getDeckRowsFolded (int deck) const
 {
     return file().getBoolValue ("deckRowsFolded" + juce::String (deck), false);

@@ -180,6 +180,7 @@ target_sources(FluidoDJ PRIVATE
     src/audio/PlaybackGate.cpp
     src/audio/DeckFx.cpp
     src/audio/Recorder.cpp
+    src/audio/Sampler.cpp
     src/autodj/AlbumWallController.cpp
     src/autodj/AlbumWallForm.cpp
     src/autodj/AutoDjSession.cpp
@@ -193,6 +194,7 @@ target_sources(FluidoDJ PRIVATE
     src/control/Actions.cpp
     src/control/KeyboardController.cpp
     src/control/KeyMap.cpp
+    src/control/ControllerPresets.cpp
     src/control/MidiController.cpp
     src/control/MidiMapping.cpp
     src/genre/Discogs.cpp
@@ -217,6 +219,7 @@ target_sources(FluidoDJ PRIVATE
     src/ui/AudioSetupPanel.cpp
     src/ui/BatiLookAndFeel.cpp
     src/ui/Controls.cpp
+    src/ui/ControllersPanel.cpp
     src/ui/DeckPanel.cpp
     src/ui/KeyboardPanel.cpp
     src/ui/LibraryPanel.cpp
@@ -229,12 +232,14 @@ target_sources(FluidoDJ PRIVATE
 
 target_include_directories(FluidoDJ PRIVATE src)
 
-# Translation files are embedded in the executable.
+# Translation files and the built-in MIDI controller mappings are embedded in the executable.
+file(GLOB FLUIDODJ_CONTROLLER_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/controllers/*.controller.xml")
 juce_add_binary_data(FluidoDJData
     HEADER_NAME BinaryData.h
     NAMESPACE   BinaryData
     SOURCES     resources/translations/es.txt
                 resources/icon/FluidoDJLogo.png
+                ${FLUIDODJ_CONTROLLER_FILES}
                 EULA.md
                 THIRD-PARTY-NOTICES.md
                 docs/manual/FluidoDJ-Manual-en.pdf
@@ -279,6 +284,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/CueLoopTests.cpp
     tests/FxTests.cpp
     tests/ImportMidiTests.cpp
+    tests/ControllerTests.cpp
     tests/StreamingTests.cpp
     tests/GenreTests.cpp
     tests/AlbumWallChannelTests.cpp
@@ -308,6 +314,7 @@ target_sources(FluidoDJTests PRIVATE
     src/streaming/ArchiveProvider.cpp
     src/streaming/AudiusProvider.cpp
     src/streaming/StreamingService.cpp
+    src/control/ControllerPresets.cpp
     src/control/MidiMapping.cpp
     src/app/Settings.cpp
     src/app/Licence.cpp
@@ -320,6 +327,7 @@ target_sources(FluidoDJTests PRIVATE
     src/audio/PlaybackGate.cpp
     src/audio/DeckFx.cpp
     src/audio/Recorder.cpp
+    src/audio/Sampler.cpp
     src/control/Actions.cpp
     src/control/KeyMap.cpp
     src/library/CollectionImporter.cpp
