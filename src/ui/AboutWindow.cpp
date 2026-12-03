@@ -21,7 +21,7 @@ namespace
     public:
         AboutContent()
         {
-            logo = juce::ImageCache::getFromMemory (BinaryData::FluidoDJ64_png, BinaryData::FluidoDJ64_pngSize);
+            logo = juce::ImageCache::getFromMemory (BinaryData::FluidoDJLogo_png, BinaryData::FluidoDJLogo_pngSize);
 
             const juce::String version (JUCE_APPLICATION_VERSION_STRING);
 
