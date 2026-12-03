@@ -1,0 +1,537 @@
+---
+title: Manual de FluidoDJ
+subtitle: Versión 1.0 · Windows
+lang: es
+---
+
+# Bienvenido
+
+FluidoDJ es un programa de DJ para fiestas. Tiene dos bandejas para mezclar a mano y
+**AlbumWall**, un auto-DJ que arma una sesión con tu música y la mezcla solo, para que la
+música siga aunque no haya nadie en la computadora. Podés tomar el control en cualquier
+momento sin cortar, y devolverle la mezcla a AlbumWall cuando termines.
+
+Este manual tiene dos partes:
+
+- **Inicio rápido**: para el anfitrión de la fiesta que quiere música sonando en cinco minutos.
+- **Referencia**: cada parte del programa en detalle, para DJs que quieren conocerlo todo.
+
+![La ventana de FluidoDJ](manual/images/es-main.jpg)
+
+# Parte 1 · Inicio rápido
+
+## 1. Instalar y abrir
+
+Instalá FluidoDJ desde Microsoft Store o con el instalador de ideapixel.com.ar, y abrilo. La
+primera vez empieza una **prueba de 7 días** con todo habilitado (ver
+[Prueba y licencia](#prueba-y-licencia)).
+
+## 2. Elegir por dónde sale el sonido
+
+Hacé clic en **Preferencias** (arriba a la derecha, o `Ctrl + ,`) y abrí la pestaña **Audio**.
+
+- **Salida Master**: los parlantes o el equipo de sonido.
+- **Salida de auriculares (Cue)**: opcional, para escuchar un tema antes de que lo escuche la
+  pista. Dejala en *Ninguna* si tenés una sola salida.
+
+Apretá **Probar** para escuchar un tono. Cerrá la ventana.
+
+## 3. Agregar tu música
+
+Hacé clic en **Agregar carpeta de música...** en la librería (abajo de la ventana), o andá a
+**Preferencias > Librería**, y elegí la carpeta donde tenés la música. FluidoDJ la escanea con
+sus subcarpetas. Lee archivos MP3, WAV, AIFF y FLAC.
+
+## 4. Dejar que toque AlbumWall
+
+1. En la barra lateral de la librería, hacé clic en **AlbumWall**.
+2. En **Estilos**, escribí o elegí los estilos que querés (por ejemplo *house, disco*), o
+   dejalo vacío para cualquier estilo.
+3. En **Duración**, escribí cuántos minutos dura la fiesta, o marcá **Sin fin**.
+4. Elegí la **Curva** de tempo: *Subiendo* para calentar, *Estable*, *Bajando* para cerrar, o
+   *En ondas*.
+5. Apretá **Generar sesión** y después **Play** en la tira de AlbumWall del mixer.
+
+Listo: AlbumWall elige los temas, empareja su tempo y su tonalidad, y los mezcla. Los temas
+que todavía no tienen BPM se analizan de fondo y se suman a la sesión apenas están listos.
+
+> **Consejo.** ¿No tenés música propia? Marcá **Audius** o **Internet Archive** en
+> **Fuentes**: AlbumWall busca en internet temas libres de tus estilos.
+
+## 5. Tomar la mezcla a mano (opcional)
+
+Apretá **Tomar el control** en la tira de AlbumWall. El tema que suena pasa a una bandeja
+libre, en el mismo punto y sin corte, y ahora mezclás vos con las dos bandejas. Cuando
+termines, apretá **Volver a AlbumWall**: toma el tema que estás tocando y sigue desde ahí.
+
+## 6. Grabar la noche (opcional)
+
+Apretá **REC** arriba (o `Ctrl + R`) para grabar todo lo que sale por el master. Apretalo otra
+vez para parar. Las grabaciones van a *Música\FluidoDJ*, salvo que elijas otra en
+**Preferencias > General**.
+
+# Parte 2 · Referencia
+
+## La ventana
+
+De arriba hacia abajo:
+
+| Zona | Qué tiene |
+|---|---|
+| Barra superior | Estado del dispositivo de audio, medidor del master, **Q** (quantize), **REC**, **LEARN** (MIDI), **Librería** (modo librería), **Preferencias**, estado de la prueba o licencia, **Acerca de**, **Manual** |
+| Formas de onda | Las formas de onda de las dos bandejas, una sobre otra, coloreadas por frecuencia (graves rojo/naranja, medios verde, agudos azul) |
+| Bandejas y mixer | Bandeja A (izquierda, azul), el mixer (centro) y la bandeja B (derecha, naranja) |
+| Librería | Barra lateral (Colección, AlbumWall, Streaming, Historial) y la lista de temas |
+
+**Foco.** Una bandeja por vez tiene el foco del teclado (se ilumina su borde). Teclas como
+Espacio o Q/W actúan sobre esa bandeja. Hacé clic en una bandeja o apretá `Tab` para cambiar.
+
+**Modo librería.** Apretá **Librería** o `F5` para agrandar la librería tapando las bandejas y
+el mixer, cómodo para recorrer una colección grande. Apretalo de nuevo para volver.
+
+La ventana se adapta a pantallas chicas (hasta 1366×768): en una notebook, las filas de
+hotcues, loop y FX de cada bandeja pasan a ser pestañas.
+
+## Bandejas
+
+![Una bandeja](manual/images/es-deck.jpg)
+
+### Cargar un tema
+
+- Arrastrá un archivo desde la librería o desde el Explorador de Windows a una bandeja.
+- O elegí un tema en la librería y apretá `Enter` (se carga en la bandeja con foco).
+- O clic derecho en un tema > **Cargar en bandeja A / B**.
+- O el botón **Cargar** de la bandeja.
+
+La bandeja muestra título, artista, BPM, tonalidad (Key) y tiempo. Hacé clic en el tiempo para
+alternar entre transcurrido y restante.
+
+### Transporte
+
+| Control | Tecla | Qué hace |
+|---|---|---|
+| Play / Pausa | `Espacio` | Arranca o pausa la bandeja |
+| Cue | `C` | Parada: marca el punto de cue. Sonando: vuelve al punto de cue y para. Mantenelo apretado para escuchar desde el cue |
+
+### Tempo
+
+- El **fader de tempo** cambia la velocidad. Doble clic lo vuelve a 0 %.
+- `Q` / `W` bajan / suben el tempo (con `Shift`, en pasos más finos).
+- El rango de tempo pasa por ±8 %, ±16 % y ±50 % (botón debajo del fader).
+- El **nudge** (`E` / `R`) frena o acelera la bandeja un momento para alinear los beats a mano.
+
+### Formas de onda
+
+- La forma de onda grande se desplaza con la música. **Arrastrala** mientras suena para hacer
+  nudge; **arrastrala** con la bandeja parada para scratchear y buscar un punto. La rueda del
+  mouse hace zoom (también `Ctrl + =` / `Ctrl + -`).
+- La vista general (todo el tema, en la bandeja) muestra lo que ya sonó. Clic o arrastrar ahí
+  salta a ese punto.
+
+### Sync y Master
+
+- **SYNC** (`S`) iguala el tempo de la bandeja con la bandeja Master y alinea los beats;
+  mientras está activo, los beats se mantienen alineados.
+- **MASTER** (`T`) hace de esta bandeja la referencia de tempo. FluidoDJ también la elige solo:
+  la bandeja que suena sola.
+- El **medidor de fase** sobre la forma de onda muestra cuánto se separan los beats de la Master
+  (verde = alineados), aun sin Sync.
+- Si hacés nudge o scratch con Sync activo, al soltar se conserva el nuevo desfase; apretá SYNC
+  de nuevo para alinear exacto.
+
+### Tonalidad (Key)
+
+- **Key Lock** (`K`, botón del candado): el tempo no cambia el tono.
+- **Key − / +** (`[` / `]`): transpone el tema un semitono.
+- **Key Sync** (`'`, o clic en el chip de Key): transpone lo mínimo para que la Key combine con
+  la otra bandeja.
+- La notación (Camelot, Open Key o musical) se elige en **Preferencias > General**.
+
+### Hotcues
+
+Ocho hotcues por bandeja, que se guardan con el tema.
+
+- Clic en un pad vacío (o `1`–`8`) lo guarda; clic en uno guardado salta ahí.
+- Clic derecho (o `Shift + 1`–`8`) lo borra.
+
+### Loops y beatjump
+
+| Control | Tecla | Qué hace |
+|---|---|---|
+| Loop | `L` | Activa o desactiva un loop del tamaño que se ve |
+| ½ / ×2 | `,` / `.` | Loop a la mitad o al doble |
+| Entrada / salida de loop | `I` / `O` | Marca un loop a mano |
+| Beatjump | `←` / `→` | Salta atrás o adelante el tamaño del loop |
+
+Con **Q** (quantize, en la barra superior, activado de fábrica) los hotcues y loops se ajustan a
+la grilla de beats y los saltos conservan la fase, así no se pierde el Sync.
+
+### Grilla de beats
+
+La pestaña **GRID** sirve para corregir un tema con las líneas de beat corridas: hacelo sonar y
+apretá **Beat acá** sobre un golpe para mover la grilla ahí.
+
+### Efectos
+
+Una unidad de efectos por bandeja, después del fader del canal (las colas del delay y la reverb
+siguen sonando cuando bajás el fader).
+
+| Efecto | Parámetro |
+|---|---|
+| Delay | División sincronizada al BPM (de 1/8 a 2 beats) |
+| Eco | Realimentación (repeticiones que se oscurecen) |
+| Reverb | Tamaño |
+| Beatmasher | Largo del fragmento que se repite (de 1 a 1/8 de beat) |
+| Gater | Ritmo del corte sobre la grilla (de 1/2 a 1/16 de beat) |
+
+Teclas: `F` activar/desactivar, `G` cambiar efecto, `A` / `D` Dry/Wet, `Y` / `U` parámetro.
+Doble clic en una perilla la restablece.
+
+## Mixer
+
+![El mixer con la tira de AlbumWall](manual/images/es-mixer.jpg)
+
+### Canales A y B
+
+Cada canal tiene **Gain**, tres bandas de EQ (**Agudos**, **Medios**, **Graves**) con un botón
+**Kill** cada una (`B` / `N` / `M` cortan graves, medios y agudos de la bandeja con foco), un
+**Filtro** (a la izquierda pasa-bajos, a la derecha pasa-altos), el botón de **cue de
+auriculares** (`H`), el fader de **volumen** y un medidor de nivel.
+
+### Crossfader y master
+
+- **Crossfader**: `Z` / `X` lo mueven a la izquierda / derecha, `V` lo centra.
+- **Master**: el nivel general de salida.
+- **Mezcla Cue** y **Auriculares**: qué escuchás en los auriculares (del cue al master) y a qué
+  volumen. Funcionan solo con una salida de auriculares elegida en Preferencias > Audio.
+- Teclas de volumen: `F1` / `F2` canal A, `F3` / `F4` canal B.
+
+### La tira de AlbumWall
+
+AlbumWall es un tercer canal del mixer, con su propio **Gain**, EQ, **Filtro**, cue, fader y
+medidor, y además:
+
+| Botón | Qué hace |
+|---|---|
+| **Play / Pausa** | Toca la sesión de AlbumWall. Si todavía no hay, arma una con los últimos valores de la pestaña AlbumWall |
+| **Saltar** | Mezcla ya a la pista siguiente |
+| **Drop** | Un drop en el próximo golpe: subida, un golpe de silencio y después la pista siguiente (*Drop a la pista siguiente*) o la misma otra vez (*Drop de esta pista otra vez*) |
+| **Normalizar** | Nivela todos los temas al mismo volumen y mantiene los picos debajo de −3 dB |
+| **A / – / B** | De qué lado del crossfader está AlbumWall. Sin lado, va directo al master |
+| **Tomar el control** | Ver [Tomar el control y Volver a AlbumWall](#tomar-el-control-y-volver-a-albumwall) |
+| **Volver a AlbumWall** | Ídem |
+
+## Librería
+
+![La librería](manual/images/es-library.jpg)
+
+### Barra lateral
+
+| Fila | Qué muestra |
+|---|---|
+| **Colección** | Todos los temas de tus carpetas de música (y de colecciones importadas) |
+| **AlbumWall** | El formulario y la sesión del auto-DJ (ver [AlbumWall](#albumwall)) |
+| **Streaming** | *Audius* e *Internet Archive*: tendencias y búsqueda. *Beatport* llega próximamente |
+| **Historial** | Los temas tocados en cada sesión (una por cada vez que abrís el programa; si lo volvés a abrir antes de una hora, sigue la misma). *Sesión actual* es la de ahora |
+
+### Colección
+
+- Columnas: Artista, Título, BPM, Key, Duración y Género. Clic en un encabezado ordena.
+- **Buscar** (`Ctrl + F`) busca en artista, título y género.
+- Lista de **Género**: muestra uno solo.
+- **Sólo compatibles**: muestra sólo los temas cuya Key combina con la bandeja con foco (mezcla
+  armónica).
+- `↑` / `↓` recorren la lista, `Enter` carga en la bandeja con foco.
+- Clic derecho en un tema: **Analizar BPM/Key**, **Analizar todos los temas sin BPM/Key**,
+  **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis** y **Cargar en bandeja A /
+  B**.
+
+### Carpetas de música
+
+**Preferencias > Librería** muestra las carpetas que escanea FluidoDJ (con sus subcarpetas).
+**Agregar carpeta...**, **Quitar** y **Re-escanear** las administran. Los archivos nuevos
+aparecen al re-escanear o al abrir el programa.
+
+### Importar desde otros programas de DJ
+
+**Preferencias > Librería > Importar colección...** lee una colección exportada de iTunes
+(*Library.xml*), Traktor (*collection.nml*) o Rekordbox (*Archivo > Exportar colección en
+formato xml*). Agrega los temas y completa BPM, Key y grilla solo donde FluidoDJ todavía no los
+conoce. No se importan hotcues ni listas.
+
+### Análisis: BPM, Key y género
+
+FluidoDJ detecta el BPM, la grilla de beats y la tonalidad de cada tema, y **los escribe en las
+etiquetas del archivo** para que otros programas también los aprovechen. Un tema se analiza al
+cargarlo en una bandeja, cuando AlbumWall lo necesita, o cuando lo pedís desde el menú del clic
+derecho. Si un archivo es de sólo lectura, la librería avisa cuántos no se pudieron etiquetar.
+
+El **género** sale, en este orden, de:
+
+1. La etiqueta de género del propio archivo (nunca se reemplaza).
+2. El servicio de streaming, para temas de Audius o Internet Archive.
+3. **Discogs**, si está activado *Buscar en internet los géneros que faltan (Discogs)* en
+   Preferencias > General. Solo se envían el artista y el título. Cuando un género viene de
+   Discogs, la librería muestra *Data provided by Discogs* debajo de la lista.
+4. El detector de género **sin conexión** de FluidoDJ, que escucha el tema. Si está seguro, lo
+   escribe en el archivo; si duda, solo lo muestra en la librería, en gris y con "?" (por
+   ejemplo *House?*).
+
+Los géneros se agrupan en **familias** (House, Minimal, Disco y afines, Techno, Dark Techno,
+Trance, Breakbeats, Electro, UK Bass y Club, Drum & Bass, Hard Dance, EDM y Crossover, Latino y
+urbano, Afro y global, Hip-hop y R&B, Tango Electrónico, Otros), que AlbumWall usa para elegir
+temas que combinen.
+
+### Historial
+
+Cada tema que suena 30 segundos en el master queda anotado con su hora y su bandeja.
+**Exportar texto** y **Exportar CSV** guardan la lista de una sesión, por ejemplo para informar
+la música pasada.
+
+## Streaming
+
+**Audius** e **Internet Archive** son música libre en internet que podés tocar en las bandejas y
+en AlbumWall. Hace falta conexión a internet.
+
+- **Tendencias** muestra lo que está sonando ahora; la lista de **Género** la acota.
+- **Buscar** encuentra un artista, un título o un género. **Más resultados** carga más.
+- Cargá un tema como siempre: primero se descarga (*Descargando...*).
+- Clic derecho > **Abrir en Audius / Internet Archive** abre su página.
+- Cada tema muestra su licencia. La música de Audius está bajo la Audius Open Music License, y
+  la de Internet Archive bajo licencias Creative Commons que permiten uso comercial.
+- **Beatport** (próximamente) va a permitir tocar el catálogo de Beatport con una suscripción
+  de Beatport.
+
+## AlbumWall
+
+![La pestaña AlbumWall](manual/images/es-albumwall.jpg)
+
+AlbumWall es un auto-DJ por reglas: no usa inteligencia artificial. Describís la sesión en el
+formulario; él elige las pistas, planifica una curva de tempo y mezcla cada pista con la
+siguiente emparejando beats y tonalidades.
+
+### El formulario
+
+| Campo | Significado |
+|---|---|
+| **Estilos** | Los estilos a tocar, separados por comas (*house, techno*), o elegidos con *Agregar un estilo*. Vacío = cualquier estilo |
+| **Duración** | *Total*: minutos de la sesión (hasta 12 horas). *Por tramos*: la sesión dura lo que suman sus tramos |
+| **Sin fin** | No termina nunca: AlbumWall planifica lo que sigue sobre la marcha |
+| **BPM** | El rango general de tempo (mínimo y máximo), o vacío |
+| **Curva** | Cómo se mueve el tempo en la sesión: *Subiendo*, *Estable*, *Bajando*, *En ondas* |
+| **Fuentes** | **Librería** (tu colección), **Audius**, **Internet Archive** |
+
+**Por tramos.** Armá la sesión por partes con **Agregar tramo**. Cada tramo tiene sus minutos,
+su tempo y, si querés, sus propios estilos:
+
+- un tempo: `124`
+- una rampa: `124>128` (va de 124 a 128 BPM)
+- un rango: `120-124`
+
+**AVANZADO**
+
+| Campo | Significado |
+|---|---|
+| **Crossfade (s)** | Cuánto dura cada transición (hasta 30 segundos) |
+| **Tolerancia (%)** | Cuánto puede alejarse de la curva el tempo de una pista |
+| **Mitad y doble tempo** | Una pista a la mitad o al doble del tempo cuenta como dentro de la curva (una de 64 BPM entra en una curva de 128) |
+| **Recorte máx. (s)** | Lo máximo que se puede cortar del final de una pista para que un tramo termine a tiempo (0 nunca corta; hasta 3 minutos) |
+| **Semilla** | La misma semilla y el mismo formulario dan la misma sesión. Vacía = una nueva cada vez |
+
+Apretá **Generar sesión** para planificarla. Si no alcanzan las pistas, AlbumWall afloja las
+reglas de a poco (más tolerancia de tempo, mitad y doble tempo, estilos vecinos, artistas que
+se repiten antes) y lo avisa debajo del gráfico.
+
+Mientras suena una sesión, el botón pasa a ser **Aplicar desde la pista actual**: cambiá el
+formulario y el resto de la sesión se vuelve a planificar desde la pista que suena.
+
+### El gráfico
+
+La curva de tempo (la franja es la tolerancia) con un punto por pista. Las pistas fijadas
+tienen un aro, y una línea marca por dónde va la sesión. **Clic en un punto** toca desde esa
+pista.
+
+### El plan
+
+| Columna | Significado |
+|---|---|
+| Pista | Artista y título, y de dónde viene (Librería, Audius, Archive) |
+| Inicio | Cuándo empieza en la sesión |
+| BPM, Key | Los de la pista, y de dónde sale el BPM (*tags*, el análisis o *a mano*) |
+| Objetivo | El tempo que pide la curva en ese momento |
+| Δ % | Cuánto se aleja el tempo de la pista del objetivo |
+| Tramo | A qué tramo pertenece |
+| Transición | Para la pista actual y la siguiente: *Fundido*, *Corte*, *Mezcla de una frase*, *Cambio de bajos* o *Drop* |
+
+Botones de cada fila (también en el menú del clic derecho):
+
+- **Fijar / Soltar**: una pista fijada queda en su lugar cuando se vuelve a planificar el resto.
+- **Otra**: una pista parecida en su lugar.
+- **Quitar**: la pista no vuelve en esta sesión. **Recuperar quitadas** lo deshace.
+- Clic en el BPM para poner el **BPM y tono a mano** (queda para la sesión, y en la librería
+  para tus temas).
+- Doble clic en una fila toca desde esa pista.
+
+### Cómo mezcla AlbumWall
+
+Para cada par de pistas elige la transición según lo que sabe de sus beats: **cambio de bajos**
+(entran los graves de la nueva mientras salen los de la anterior), **mezcla de una frase**,
+**corte** sobre el golpe, o **fundido** cuando una pista no tiene un beat claro. Arranca la
+siguiente sobre el beat, la mantiene en tiempo y lleva cada pista de vuelta a su propio tempo
+unos segundos después de la transición. Con **Normalizar** activado, todas suenan igual de
+fuerte.
+
+Las pistas de Audius e Internet Archive se descargan un poco antes de su turno a una carpeta
+temporal, y se borran después de sonar.
+
+## Tomar el control y Volver a AlbumWall
+
+**Tomar el control** (disponible mientras AlbumWall toca una sola pista, no durante una
+transición):
+
+- La pista pasa a la bandeja que no suena (si las dos están libres, a la que tiene foco) en la
+  misma posición y tempo, con Key Lock activado, y con el EQ, el filtro y el nivel de la tira de
+  AlbumWall.
+- Si el crossfader tapara esa bandeja, se mueve a su lado.
+- AlbumWall se detiene pero guarda su plan y su reloj. La tira dice *Estás mezclando a mano*.
+
+![Después de Tomar el control: la pista suena en una bandeja y la tira dice *Estás mezclando a mano*](manual/images/es-takeover.jpg)
+
+Ahora mezclás como siempre con las dos bandejas.
+
+**Volver a AlbumWall** (disponible mientras suena una bandeja y AlbumWall no):
+
+- AlbumWall toma el tema que suena (si suenan las dos: la Master del Sync, o la que se escucha
+  más fuerte) en el mismo punto, sin corte. La bandeja se detiene y se vacía.
+- Elige una pista siguiente que encaje (tempo cercano, Key compatible, misma familia de
+  estilos) y la mezcla al final del tema. **Saltar** lo hace ya.
+- Los temas que tocaste a mano no se repiten, y después la sesión vuelve de a poco a su curva.
+
+Los dos también son acciones de teclado y MIDI (sin tecla de fábrica; asignale una en
+**Preferencias > Teclado**). Apretar **Play** en la tira de AlbumWall mientras mezclás a mano
+hace lo mismo que Volver a AlbumWall.
+
+## Grabación
+
+**REC** (`Ctrl + R`) graba la salida Master en un archivo con la fecha y la hora en el nombre.
+El botón muestra el tiempo transcurrido, y su globo de ayuda el archivo. En
+**Preferencias > General** elegís el **Formato de grabación** (WAV 24 bits o MP3 320 kbps) y la
+**Carpeta de grabaciones**.
+
+## Atajos de teclado
+
+Todas las teclas se pueden cambiar en **Preferencias > Teclado**: clic en **Cambiar** al lado de
+una acción y apretá la nueva tecla (`Esc` cancela), o **Quitar** para sacarla.
+**Restaurar predeterminados** vuelve a estas. **Exportar...** e **Importar...** guardan y cargan
+tus atajos en un archivo.
+
+### Bandeja con foco
+
+| Tecla | Acción |
+|---|---|
+| `Espacio` | Play / Pausa |
+| `C` | Cue |
+| `Q` / `W` | Bajar / subir tempo (`Shift` = fino) |
+| `E` / `R` | Nudge atrás / adelante |
+| `S` | Sync activar/desactivar |
+| `T` | Hacer Master |
+| `K` | Key Lock activar/desactivar |
+| `[` / `]` | Bajar / subir Key un semitono |
+| `'` | Key Sync |
+| `1`–`8` | Hotcues (`Shift` + número borra) |
+| `L` | Loop activar/desactivar |
+| `,` / `.` | Loop a la mitad / al doble |
+| `I` / `O` | Entrada / salida de loop |
+| `←` / `→` | Beatjump atrás / adelante |
+| `B` / `N` / `M` | Kill graves / medios / agudos |
+| `H` | Cue auriculares |
+| `F` | FX activar/desactivar |
+| `G` | Cambiar efecto |
+| `A` / `D` | FX Dry/Wet − / + |
+| `Y` / `U` | FX parámetro − / + |
+
+### Globales
+
+| Tecla | Acción |
+|---|---|
+| `Tab` | Cambiar bandeja con foco |
+| `Z` / `X` / `V` | Crossfader a la izquierda / derecha / centro |
+| `F1` / `F2` | Bajar / subir volumen A |
+| `F3` / `F4` | Bajar / subir volumen B |
+| `↑` / `↓` | Librería: tema anterior / siguiente |
+| `Enter` | Cargar tema seleccionado |
+| `Ctrl + F` | Buscar en la librería |
+| `F5` | Modo librería |
+| `Ctrl + R` | Grabar activar/desactivar |
+| `Ctrl + =` / `Ctrl + -` | Acercar / alejar las formas de onda |
+| `Ctrl + ,` | Preferencias |
+| (ninguna) | AlbumWall: tomar el control / Volver a AlbumWall |
+
+Las teclas de fábrica son las de un teclado en inglés (US); en otro idioma de teclado, algunas
+de signos (`[`, `]`, `'`) quedan en otro lugar.
+
+## Controladores MIDI
+
+FluidoDJ funciona con cualquier controlador MIDI de DJ. Conectalo antes de abrir el programa:
+todas las entradas MIDI se abren al iniciar.
+
+### MIDI Learn
+
+1. Apretá **LEARN** en la barra superior.
+2. Hacé clic en un control de la pantalla (perilla, fader o botón), o tocá su tecla.
+3. Mové la perilla, el fader o el botón del controlador. La asignación aparece al lado del
+   control.
+4. Repetí con cada control. Clic derecho en un control borra su asignación.
+5. Apretá **LEARN** otra vez para terminar.
+
+Se pueden asignar todas las acciones del teclado, todas las perillas y faders (EQ, filtro, gain,
+volumen, crossfader, tempo, FX, Dry/Wet, master, mezcla cue, auriculares), y Tomar el control /
+Volver a AlbumWall. Las perillas absolutas toman el valor suavemente (sin saltos) y los encoders
+sin fin se detectan solos. Los botones con luz (Play, Cue, Sync, Master, Key Lock, hotcues,
+loop, FX y kills) se encienden en el controlador. Las asignaciones se guardan solas.
+
+<!-- Mapeos listos para controladores: sección a completar cuando salgan. -->
+
+## Preferencias
+
+| Pestaña | Opciones |
+|---|---|
+| **Audio** | Tipo de dispositivo (ASIO, Windows Audio/WASAPI...), salida Master, salida de auriculares (Cue), frecuencia de muestreo, tamaño de buffer, panel de control del dispositivo, tono de prueba |
+| **Teclado** | Atajos (ver arriba) |
+| **Librería** | Carpetas de música, Re-escanear, Importar colección |
+| **General** | Idioma (español, inglés o el del sistema), notación de Key, formato y carpeta de grabación, buscar en internet los géneros que faltan (Discogs) |
+
+**Consejos de audio.** Usá ASIO si tu placa de sonido tiene driver: da la menor latencia. Con un
+controlador de DJ que tiene placa propia, elegilo como dispositivo, con las salidas 1-2 como
+master y 3-4 como auriculares. Si el sonido chisporrotea, subí el tamaño de buffer.
+
+## Prueba y licencia
+
+- Los primeros **7 días** funciona todo. La barra superior muestra los días que quedan.
+- Cuando termina la prueba, FluidoDJ sigue abriendo con tu librería y tu configuración, pero no
+  reproduce hasta que lo compres.
+- **Microsoft Store**: compralo desde la ventana de licencia (**Comprar en Microsoft Store**);
+  la licencia queda en tu cuenta de Microsoft.
+- **ideapixel.com.ar**: después de comprar te llega una clave de licencia por mail. Hacé clic en
+  el estado de la prueba en la barra superior, pegá la clave en **Clave de licencia** y apretá
+  **Activar** (necesita internet una vez). Para pasar una clave a otra computadora, escribí a
+  soporte.
+
+## Ayuda y soporte
+
+- **Manual** (barra superior) abre este manual en el idioma del programa.
+- **Acerca de** muestra la versión, el contrato de licencia, los avisos de terceros y un enlace
+  **Escribir a soporte**.
+- Política de privacidad: <https://sites.google.com/view/fluidodj-privacy-policy>
+
+## Problemas frecuentes
+
+| Problema | Qué hacer |
+|---|---|
+| No suena nada | Preferencias > Audio: revisá el dispositivo y la salida Master, apretá **Probar**. Revisá los faders del master y del canal, y el crossfader |
+| Chisporroteos o cortes | Subí el tamaño de buffer; usá ASIO; cerrá otros programas pesados |
+| Un tema no tiene BPM o los beats se corren | Clic derecho > **Analizar BPM/Key**; corregí la grilla con **Beat acá** |
+| "archivos no se pudieron etiquetar (¿sólo lectura?)" | Los archivos o la carpeta son de sólo lectura. FluidoDJ guarda el análisis en su librería igual |
+| AlbumWall dice que no hay temas suficientes | Sumá estilos o fuentes, ampliá el rango de BPM o la tolerancia, marcá **Mitad y doble tempo** |
+| Streaming dice *no se pudo conectar* | Revisá la conexión a internet; el servicio puede estar caído un rato |
+| El controlador no hace nada | Conectalo antes de abrir FluidoDJ y asigná sus controles con **LEARN** |

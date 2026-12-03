@@ -1,0 +1,527 @@
+---
+title: FluidoDJ User Manual
+subtitle: Version 1.0 · Windows
+lang: en
+---
+
+# Welcome
+
+FluidoDJ is DJ software for parties. It has two decks for mixing by hand, and **AlbumWall**, an
+auto-DJ that builds a session from your music and mixes it by itself, so the music keeps going
+when nobody is at the computer. You can take over from AlbumWall at any moment without a cut,
+and hand the mix back to it when you are done.
+
+This manual has two parts:
+
+- **Quick start**: for the party host who just wants music playing in five minutes.
+- **Reference**: every part of the app in detail, for DJs who want to know it all.
+
+![The FluidoDJ window](manual/images/en-main.jpg)
+
+# Part 1 · Quick start
+
+## 1. Install and open
+
+Install FluidoDJ from the Microsoft Store or with the installer from ideapixel.com.ar, then open
+it. The first time it starts a **7-day trial** with everything enabled (see
+[Trial and licence](#trial-and-licence)).
+
+## 2. Choose where the sound goes
+
+Click **Preferences** (top right, or `Ctrl + ,`) and open the **Audio** tab.
+
+- **Master output**: the speakers or the sound system.
+- **Headphones (cue) output**: optional, for listening to a track before the crowd hears it.
+  Leave it on *None* if you only have one output.
+
+Press **Test** to hear a tone. Close the window.
+
+## 3. Add your music
+
+Click **Add music folder...** in the library (bottom of the window), or go to
+**Preferences > Library**, and choose the folder where your music is. FluidoDJ scans it and
+its subfolders. It reads MP3, WAV, AIFF and FLAC files.
+
+## 4. Let AlbumWall play
+
+1. In the library sidebar, click **AlbumWall**.
+2. In **Styles**, type or pick the styles you want (for example *house, disco*), or leave it
+   empty for any style.
+3. In **Length**, type how many minutes the party lasts, or tick **Endless**.
+4. Choose the tempo **Curve**: *Rising* to warm up, *Steady*, *Falling* to wind down, or
+   *In waves*.
+5. Press **Generate session**, then **Play** on the AlbumWall strip in the mixer.
+
+That is all: AlbumWall picks the tracks, matches their tempo and key, and mixes them.
+Tracks that do not have a BPM yet are analysed in the background and join the session as
+soon as they are ready.
+
+> **Tip.** No music of your own? Tick **Audius** or **Internet Archive** under **Sources**:
+> AlbumWall finds free tracks of your styles on the internet.
+
+## 5. Take the mix by hand (optional)
+
+Press **Take Over** on the AlbumWall strip. The track that is playing moves to a free deck,
+at the same point and with no cut, and now you mix with the two decks. When you are done,
+press **Back to AlbumWall**: it takes the track you are playing and goes on from there.
+
+## 6. Record the night (optional)
+
+Press **REC** at the top (or `Ctrl + R`) to record everything that comes out of the master.
+Press it again to stop. Recordings go to *Music\FluidoDJ* unless you choose another one in
+**Preferences > General**.
+
+# Part 2 · Reference
+
+## The window
+
+From top to bottom:
+
+| Area | What it holds |
+|---|---|
+| Top bar | Audio device status, master level meter, **Q** (quantize), **REC**, **LEARN** (MIDI), **Library** (library mode), **Preferences**, trial/licence status, **About**, **Manual** |
+| Waveforms | The two decks' scrolling waveforms, one over the other, coloured by frequency (red/orange lows, green mids, blue highs) |
+| Decks and mixer | Deck A (left, blue), the mixer (centre) and deck B (right, orange) |
+| Library | Sidebar (Collection, AlbumWall, Streaming, History) and the track list |
+
+**Focus.** One deck at a time has the keyboard focus (its border lights up). Keys like Space
+or Q/W act on that deck. Click a deck or press `Tab` to switch.
+
+**Library mode.** Press **Library** or `F5` to enlarge the library over the decks and mixer,
+handy for browsing a big collection. Press it again to go back.
+
+The window adapts to small screens (down to 1366×768): on a laptop the hotcue, loop and FX
+rows of each deck become tabs.
+
+## Decks
+
+![A deck](manual/images/en-deck.jpg)
+
+### Loading a track
+
+- Drag a file from the library or from Windows Explorer onto a deck.
+- Or select a track in the library and press `Enter` (loads on the focused deck).
+- Or right-click a track > **Load on deck A / B**.
+- Or press the deck's **Load** button.
+
+The deck shows title, artist, BPM, key and time. Click the time to switch between elapsed and
+remaining.
+
+### Transport
+
+| Control | Key | What it does |
+|---|---|---|
+| Play / Pause | `Space` | Starts or pauses the deck |
+| Cue | `C` | Stopped: sets the cue point. Playing: goes back to the cue point and stops. Hold it to preview from the cue point |
+
+### Tempo
+
+- The **tempo fader** changes the speed. Double-click it to go back to 0 %.
+- `Q` / `W` lower / raise the tempo (with `Shift`, in finer steps).
+- The tempo range cycles through ±8 %, ±16 % and ±50 % (button next to the fader).
+- **Nudge** (`E` / `R`) slows down or speeds up the deck for a moment to line up beats by hand.
+
+### Waveforms
+
+- The big waveform scrolls with the music. **Drag it** while playing to nudge; **drag it**
+  while stopped to scratch through the track and find a point. The mouse wheel zooms
+  (`Ctrl + =` / `Ctrl + -` too).
+- The overview (the whole track, on the deck) shows what has played. Click or drag on it to
+  jump.
+
+### Sync and Master
+
+- **SYNC** (`S`) matches the deck's tempo to the master deck and lines up the beats; while it
+  is on, the beats stay aligned.
+- **MASTER** (`T`) makes this deck the tempo reference. FluidoDJ also chooses one by itself:
+  the deck that plays alone.
+- The **phase meter** over the waveform shows how far the beats are from the master (green =
+  aligned), even without sync.
+- Nudging or scratching while synced keeps the new offset when you let go; press SYNC again
+  to realign exactly.
+
+### Key
+
+- **Key Lock** (`K`, padlock button): tempo changes do not change the pitch.
+- **Key − / +** (`[` / `]`): transposes the track one semitone.
+- **Key Sync** (`'`, or click the key chip): transposes the least possible so the key matches
+  the other deck.
+- The key notation (Camelot, Open Key or musical) is chosen in **Preferences > General**.
+
+### Hotcues
+
+Eight hotcues per deck, saved with the track.
+
+- Click an empty pad (or press `1`–`8`) to set it; click a set pad to jump to it.
+- Right-click (or `Shift + 1`–`8`) deletes it.
+
+### Loops and beatjump
+
+| Control | Key | What it does |
+|---|---|---|
+| Loop | `L` | Turns a loop of the shown size on or off |
+| ½ / ×2 | `,` / `.` | Halves or doubles the loop size |
+| Loop in / out | `I` / `O` | Sets a loop by hand |
+| Beatjump | `←` / `→` | Jumps back or forward by the loop size |
+
+With **Q** (quantize, top bar, on by default) hotcues and loops snap to the beat grid and
+jumps keep the phase, so sync is not lost.
+
+### Beat grid
+
+The **GRID** tab lets you fix a track whose beat lines are off: play it, and press
+**Beat here** on a beat to move the grid there.
+
+### Effects
+
+One effect unit per deck, after the channel fader (the tails of delay and reverb keep sounding
+when you pull the fader down).
+
+| Effect | Parameter |
+|---|---|
+| Delay | Beat division synced to the BPM (1/8 to 2 beats) |
+| Echo | Feedback (repeats that get darker) |
+| Reverb | Size |
+| Beatmasher | Length of the repeated slice (1 to 1/8 beat) |
+| Gater | Gate rhythm on the grid (1/2 to 1/16 beat) |
+
+Keys: `F` on/off, `G` next effect, `A` / `D` Dry/Wet, `Y` / `U` parameter. Double-click a
+knob to reset it.
+
+## Mixer
+
+![The mixer with the AlbumWall strip](manual/images/en-mixer.jpg)
+
+### Channels A and B
+
+Each channel has **Gain**, three EQ bands (**High**, **Mid**, **Low**) with a **Kill** button
+each (`B` / `N` / `M` cut lows, mids and highs of the focused deck), a **Filter** (left low-pass,
+right high-pass), the **headphone cue** button (`H`), the **volume** fader and a level meter.
+
+### Crossfader and master
+
+- **Crossfader**: `Z` / `X` move it left / right, `V` centres it.
+- **Master**: overall output level.
+- **Cue mix** and **Phones**: what you hear in the headphones (from cue to master) and how
+  loud. They only work with a headphones output chosen in Preferences > Audio.
+- Volume keys: `F1` / `F2` channel A, `F3` / `F4` channel B.
+
+### The AlbumWall strip
+
+AlbumWall is a third channel of the mixer, with its own **Gain**, EQ, **Filter**, cue, fader
+and meter, plus:
+
+| Button | What it does |
+|---|---|
+| **Play / Pause** | Plays the AlbumWall session. With no session yet, makes one from the AlbumWall tab's last values |
+| **Skip** | Mixes into the next track now |
+| **Drop** | A drop on the next beat: build-up, one beat of silence, then the next track (*Drop into the next track*) or the same one again (*Drop this track again*) |
+| **Normalize** | Levels every track to the same loudness and keeps the peaks under −3 dB |
+| **A / – / B** | Which side of the crossfader AlbumWall is on. With none, it goes straight to the master |
+| **Take Over** | See [Take Over and Back to AlbumWall](#take-over-and-back-to-albumwall) |
+| **Back to AlbumWall** | Same |
+
+## Library
+
+![The library](manual/images/en-library.jpg)
+
+### Sidebar
+
+| Row | What it shows |
+|---|---|
+| **Collection** | All the tracks in your music folders (and imported collections) |
+| **AlbumWall** | The auto-DJ's form and session (see [AlbumWall](#albumwall)) |
+| **Streaming** | *Audius* and *Internet Archive*: trending tracks and search. *Beatport* is coming soon |
+| **History** | The tracks played in each session (one per time you open the app; reopening within an hour continues the same one). *Current session* is the one now |
+
+### Collection
+
+- Columns: Artist, Title, BPM, Key, Length and Genre. Click a header to sort.
+- **Search** (`Ctrl + F`) looks in artist, title and genre.
+- **Genre** list: shows only one genre.
+- **Compatible only**: shows only the tracks whose key mixes well with the focused deck
+  (harmonic mixing).
+- `↑` / `↓` move through the list, `Enter` loads on the focused deck.
+- Right-click a track for **Analyse BPM/Key**, **Analyse all tracks without BPM/Key**,
+  **Analyse a folder and its subfolders...**, **Cancel analysis** and **Load on deck A / B**.
+
+### Music folders
+
+**Preferences > Library** lists the folders FluidoDJ scans (subfolders included). **Add
+folder...**, **Remove** and **Rescan** manage them. New files appear when you rescan or open the
+app.
+
+### Importing from other DJ software
+
+**Preferences > Library > Import collection...** reads a collection exported from iTunes
+(*Library.xml*), Traktor (*collection.nml*) or Rekordbox (*File > Export Collection in xml
+format*). It adds the tracks and fills in BPM, key and beat grid only where FluidoDJ does not
+know them yet. Hotcues and playlists are not imported.
+
+### Analysis: BPM, key and genre
+
+FluidoDJ detects the BPM, the beat grid and the key of each track, and **writes them into the
+file's tags** so other programs can use them too. A track is analysed when you load it on a
+deck, when AlbumWall needs it, or when you ask for it from the right-click menu. If a file is
+read-only, the library says how many could not be tagged.
+
+The **genre** comes, in this order, from:
+
+1. The file's own genre tag (never replaced).
+2. The streaming service, for tracks from Audius or the Internet Archive.
+3. **Discogs**, when *Look up missing genres online (Discogs)* is on in Preferences > General.
+   Only the artist and title are sent. When a genre comes from Discogs, the library shows
+   *Data provided by Discogs* under the list.
+4. FluidoDJ's own **offline** genre detector, which listens to the track. A confident guess is
+   written to the file; a doubtful one is only shown in the library, in grey with a "?"
+   (for example *House?*).
+
+Genres are grouped into **families** (House, Minimal, Disco, Techno, Dark Techno, Trance,
+Breakbeats, Electro, UK Bass, Drum & Bass, Hard Dance, EDM, Latin and urban, Afro and global,
+Hip-hop and R&B, Tango Electrónico, Other), which AlbumWall uses to choose tracks that go
+together.
+
+### History
+
+Every track heard on the master for 30 seconds is logged with its time and deck. **Export text** and
+**Export CSV** save a session's list, for example to report the music played.
+
+## Streaming
+
+**Audius** and **Internet Archive** are free music on the internet that you can play on the
+decks and in AlbumWall. You need an internet connection.
+
+- **Trending** lists what is popular now; use the **Genre** list to narrow it.
+- **Search** finds an artist, title or genre. **More results** loads more.
+- Load a track as usual: it downloads first (*Downloading...*).
+- Right-click > **Open on Audius / Internet Archive** opens its page.
+- Every track shows its licence. Audius music is under the Audius Open Music License, and
+  Internet Archive music under Creative Commons licences that allow commercial use.
+- **Beatport** (coming soon) will let you stream from the Beatport catalogue with a Beatport
+  subscription.
+
+## AlbumWall
+
+![The AlbumWall tab](manual/images/en-albumwall.jpg)
+
+AlbumWall is a rule-based auto-DJ: it does not use artificial intelligence. You describe the
+session in the form; it chooses the tracks, plans a tempo curve and mixes each track into the
+next one by matching beats and keys.
+
+### The form
+
+| Field | Meaning |
+|---|---|
+| **Styles** | The styles to play, separated by commas (*house, techno*), or chosen with *Add a style*. Empty = any style |
+| **Length** | *Total*: minutes of the session (up to 12 hours). *By segments*: the session lasts what its segments add up to |
+| **Endless** | Never ends: AlbumWall plans the next part as it plays |
+| **BPM** | The overall tempo range (minimum and maximum), or empty |
+| **Curve** | How the tempo moves along the session: *Rising*, *Steady*, *Falling*, *In waves* |
+| **Sources** | **Library** (your collection), **Audius**, **Internet Archive** |
+
+**By segments.** Build the session in parts with **Add segment**. Each segment has its minutes,
+its tempo and, optionally, its own styles:
+
+- a tempo: `124`
+- a ramp: `124>128` (goes from 124 to 128 BPM)
+- a range: `120-124`
+
+**ADVANCED**
+
+| Field | Meaning |
+|---|---|
+| **Crossfade (s)** | How long each transition lasts (up to 30 seconds) |
+| **Tolerance (%)** | How far from the curve a track's tempo may be |
+| **Half and double tempo** | A track at half or double the tempo counts as on the curve (a 64 BPM track fits a 128 curve) |
+| **Max trim (s)** | How much of a track's end may be cut so a segment ends on time (0 never cuts; up to 3 minutes) |
+| **Seed** | The same seed and form give the same session. Empty = a new one each time |
+
+Press **Generate session** to plan it. If there are not enough tracks, AlbumWall widens the
+rules step by step (more tempo tolerance, half and double tempo, neighbouring styles, artists
+repeating sooner) and says what it did in the notices under the chart.
+
+While a session plays, the button becomes **Apply from the current track**: change the form
+and the rest of the session is planned again from the track that is playing.
+
+### The chart
+
+The tempo curve (the band is the tolerance) with a dot for each track. Pinned tracks have a
+ring, and a line shows where the session is. **Click a dot** to play from that track.
+
+### The plan
+
+| Column | Meaning |
+|---|---|
+| Track | Artist and title, and where it comes from (Library, Audius, Archive) |
+| Start | When it starts in the session |
+| BPM, Key | The track's, and where the BPM comes from (*tags*, the analysis, or *by hand*) |
+| Target | The tempo the curve asks for there |
+| Δ % | How far the track's tempo is from the target |
+| Segment | Which segment it belongs to |
+| Transition | For the current and the next track: *Fade*, *Cut*, *Phrase mix*, *Bass swap* or *Drop* |
+
+Buttons on each row (and on the right-click menu):
+
+- **Pin / Unpin**: a pinned track stays in its place when the rest is planned again.
+- **Other**: a similar track in its place.
+- **Remove**: the track does not come back in this session. **Bring back removed tracks** undoes
+  it.
+- Click the BPM to set the **BPM and key by hand** (kept for the session, and in the library
+  for your own tracks).
+- Double-click a row to play from that track.
+
+### How AlbumWall mixes
+
+For each pair of tracks it chooses the transition from what it knows about their beats:
+a **bass swap** (the new track's bass comes in as the old one's goes out), a **phrase mix**,
+a **cut** on the beat, or a **fade** when a track has no clear beat. It starts the next track
+on the beat, keeps it in time, and eases each track back to its own tempo a few seconds after
+the transition. With **Normalize** on, every track sounds equally loud.
+
+Tracks from Audius and the Internet Archive are downloaded a little before their turn into a
+temporary folder, and deleted once played.
+
+## Take Over and Back to AlbumWall
+
+**Take Over** (enabled while AlbumWall plays a single track, not during a transition):
+
+- The track moves to the deck that is not playing (with both free, the focused deck) at the
+  same position and tempo, with Key Lock on, and the AlbumWall strip's EQ, filter and level.
+- If the crossfader would hide that deck, it moves to its side.
+- AlbumWall stops but keeps its plan and its clock. The strip says *You're mixing by hand*.
+
+![After Take Over: the track plays on a deck and the strip says *You're mixing by hand*](manual/images/en-takeover.jpg)
+
+Now mix as usual with the two decks.
+
+**Back to AlbumWall** (enabled while a deck plays and AlbumWall does not):
+
+- AlbumWall takes the track that is playing (with both decks playing: the sync master, or the
+  louder one) at the same point, with no cut. The deck stops and is emptied.
+- It picks a next track that suits it (close tempo, compatible key, same family of styles),
+  and mixes into it at the end of the track. **Skip** does it now.
+- Tracks you played by hand are not repeated, and the session then walks back to its curve.
+
+Both are also keyboard and MIDI actions (no key by default; set one in **Preferences >
+Keyboard**). Pressing **Play** on the AlbumWall strip while you mix by hand does the same as
+Back to AlbumWall.
+
+## Recording
+
+**REC** (`Ctrl + R`) records the master output to a file named with the date and time. The
+button shows the time elapsed, and its tooltip the file. In **Preferences > General** choose
+the **Recording format** (WAV 24-bit or MP3 320 kbps) and the **Recordings folder**.
+
+## Keyboard shortcuts
+
+All keys can be changed in **Preferences > Keyboard**: click **Change** next to an action and
+press the new key (`Esc` cancels), or **Clear** to remove it. **Restore defaults** goes back to
+these. **Export...** and **Import...** save and load your shortcuts to a file.
+
+### Focused deck
+
+| Key | Action |
+|---|---|
+| `Space` | Play / Pause |
+| `C` | Cue |
+| `Q` / `W` | Tempo down / up (`Shift` = fine) |
+| `E` / `R` | Nudge back / forward |
+| `S` | Sync on/off |
+| `T` | Make master |
+| `K` | Key Lock on/off |
+| `[` / `]` | Key down / up one semitone |
+| `'` | Key Sync |
+| `1`–`8` | Hotcues (`Shift` + number deletes) |
+| `L` | Loop on/off |
+| `,` / `.` | Halve / double loop size |
+| `I` / `O` | Loop in / out |
+| `←` / `→` | Beatjump back / forward |
+| `B` / `N` / `M` | Kill low / mid / high |
+| `H` | Headphone cue |
+| `F` | FX on/off |
+| `G` | Next effect |
+| `A` / `D` | FX Dry/Wet down / up |
+| `Y` / `U` | FX parameter down / up |
+
+### Global
+
+| Key | Action |
+|---|---|
+| `Tab` | Switch focused deck |
+| `Z` / `X` / `V` | Crossfader left / right / centre |
+| `F1` / `F2` | Volume A down / up |
+| `F3` / `F4` | Volume B down / up |
+| `↑` / `↓` | Library: previous / next track |
+| `Enter` | Load selected track |
+| `Ctrl + F` | Search the library |
+| `F5` | Library mode |
+| `Ctrl + R` | Record on/off |
+| `Ctrl + =` / `Ctrl + -` | Zoom waveforms in / out |
+| `Ctrl + ,` | Preferences |
+| (none) | AlbumWall: Take Over / Back to AlbumWall |
+
+The default keys are those of a US English keyboard; on other layouts some symbol keys (`[`, `]`, `'`) are elsewhere.
+
+## MIDI controllers
+
+FluidoDJ works with any MIDI DJ controller. Connect it before opening the app: every MIDI
+input is opened at start-up.
+
+### MIDI Learn
+
+1. Press **LEARN** in the top bar.
+2. Click a control on the screen (a knob, fader or button), or press its key.
+3. Move the knob, fader or button on the controller. The assignment shows next to the control.
+4. Repeat for every control. Right-click a control to remove its assignment.
+5. Press **LEARN** again to finish.
+
+Every keyboard action can be learned, plus every knob and fader (EQ, filter, gain, volume,
+crossfader, tempo, FX, Dry/Wet, master, cue mix, phones), and Take Over / Back to AlbumWall.
+Knobs that send absolute values pick up softly (no jumps); endless encoders are detected
+automatically. Buttons with lights (Play, Cue, Sync, Master, Key Lock, hotcues, loop, FX and
+kills) light up on the controller. Assignments are saved automatically.
+
+<!-- Ready-made controller mappings: section to fill in when they ship. -->
+
+## Preferences
+
+| Tab | Settings |
+|---|---|
+| **Audio** | Device type (ASIO, Windows Audio/WASAPI...), master output, headphones (cue) output, sample rate, buffer size, the device's control panel, test tone |
+| **Keyboard** | Shortcuts (see above) |
+| **Library** | Music folders, Rescan, Import collection |
+| **General** | Language (Spanish, English or system default), key notation, recording format and folder, look up missing genres online (Discogs) |
+
+**Audio tips.** Use ASIO if your sound card has a driver for it: it gives the lowest latency.
+With a DJ controller that has its own sound card, pick it as the device, with outputs 1-2 as
+master and 3-4 as headphones. If the sound crackles, raise the buffer size.
+
+## Trial and licence
+
+- The first **7 days** everything works. The top bar shows the days left.
+- When the trial ends FluidoDJ still opens, with your library and settings, but it does not
+  play until you buy it.
+- **Microsoft Store**: buy it from the licence window (**Buy in the Microsoft Store**); the
+  licence follows your Microsoft account.
+- **ideapixel.com.ar**: after buying you get a licence key by email. Click the trial status in
+  the top bar, paste the key in **Licence key** and press **Activate** (needs internet once).
+  To move a key to another computer, write to support.
+
+## Help and support
+
+- **Manual** (top bar) opens this manual in the app's language.
+- **About** shows the version, the licence agreement, third-party notices and a **Write to
+  support** link.
+- Privacy policy: <https://sites.google.com/view/fluidodj-privacy-policy>
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| No sound | Preferences > Audio: check the device and the master output, press **Test**. Check the master and channel faders and the crossfader |
+| Crackles or drop-outs | Raise the buffer size; use ASIO; close other heavy programs |
+| A track has no BPM or the beats drift | Right-click > **Analyse BPM/Key**; fix the grid with **Beat here** |
+| "files could not be tagged (read-only?)" | The files or the folder are read-only. FluidoDJ keeps the analysis in its library anyway |
+| AlbumWall says there are not enough tracks | Add styles or sources, widen the BPM range or the tolerance, tick **Half and double tempo** |
+| Streaming says *could not connect* | Check the internet connection; the service may be down for a while |
+| The controller does nothing | Connect it before opening FluidoDJ, then assign its controls with **LEARN** |

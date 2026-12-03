@@ -248,6 +248,7 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 
 "About FluidoDJ" = "Acerca de FluidoDJ"
 "About FluidoDJ: version, license and support" = "Acerca de FluidoDJ: versión, licencia y soporte"
+"User manual (PDF)" = "Manual de uso (PDF)"
 "Version" = "Versión"
 "All rights reserved." = "Todos los derechos reservados."
 "FluidoDJ is licensed to you under the end user license agreement below. It includes third-party components that keep their own licenses; their notices and full texts are in the second tab." = "FluidoDJ se te licencia según el contrato de licencia de usuario final de abajo. Incluye componentes de terceros que conservan sus propias licencias; sus avisos y textos completos están en la segunda pestaña."

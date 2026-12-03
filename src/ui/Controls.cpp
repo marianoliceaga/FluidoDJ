@@ -285,6 +285,23 @@ namespace Icons
         return p;
     }
 
+    juce::Path book()
+    {
+        // An open book: two pages leaning on the spine.
+        juce::Path p;
+        p.startNewSubPath (0.04f, 0.18f);
+        p.lineTo (0.46f, 0.26f);
+        p.lineTo (0.46f, 0.90f);
+        p.lineTo (0.04f, 0.82f);
+        p.closeSubPath();
+        p.startNewSubPath (0.96f, 0.18f);
+        p.lineTo (0.54f, 0.26f);
+        p.lineTo (0.54f, 0.90f);
+        p.lineTo (0.96f, 0.82f);
+        p.closeSubPath();
+        return p;
+    }
+
     juce::Path zoomIn()
     {
         juce::Path p;

@@ -58,6 +58,7 @@ private:
     void retranslate();
     void updateDeviceStatus();
     void openPreferences();
+    void openManual();
     void toggleLibraryMode();
     void updateLicenceButton();
 
@@ -74,7 +75,7 @@ private:
 
     juce::TooltipWindow tooltips { this };
     juce::Label appName, deviceStatus, masterLabel;
-    IconButton preferencesButton, libraryModeButton, quantizeButton, recordButton, aboutButton;
+    IconButton preferencesButton, libraryModeButton, quantizeButton, recordButton, aboutButton, manualButton;
     juce::TextButton licenceButton;
     juce::Label recordTime;
     LevelMeter masterMeter { [this] { return engine.takePeak (AudioEngine::meterMaster); } };

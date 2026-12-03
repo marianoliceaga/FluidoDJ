@@ -15,6 +15,10 @@ derechos reservados.** No publicar ni compartir este código.
 - Política de privacidad: [PRIVACY.md](PRIVACY.md), publicada en Google Sites:
   https://sites.google.com/view/fluidodj-privacy-policy (si cambia PRIVACY.md, hay que
   actualizar esa página a mano).
+- Manual de uso: [docs/MANUAL.es.md](docs/MANUAL.es.md) y [docs/MANUAL.en.md](docs/MANUAL.en.md). Los PDF
+  (`docs/manual/`) van dentro del ejecutable (botón del libro arriba a la derecha); después de
+  cambiar el manual o las capturas, regenerarlos con `tools/manual/build.sh` (pandoc + Node con
+  Playwright).
 - Plan y etapas: [docs/PLAN.md](docs/PLAN.md)
 - Género (familias, Discogs, credenciales): [docs/GENRE.md](docs/GENRE.md)
 

@@ -162,6 +162,10 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     aboutButton.onClick = [this] { AboutWindow::show(); };
     addAndMakeVisible (aboutButton);
 
+    manualButton.setIcon (Icons::book());
+    manualButton.onClick = [this] { openManual(); };
+    addAndMakeVisible (manualButton);
+
     licenceButton.onClick = [this] { LicenceWindow::show (licence); };
     licenceButton.setColour (juce::TextButton::buttonColourId, Palette::accent.darker (0.5f));
     addChildComponent (licenceButton);
@@ -239,6 +243,8 @@ void MainComponent::resized()
     appName.setBounds (topBar.removeFromLeft (112));
 
     aboutButton.setBounds (topBar.removeFromRight (38));
+    topBar.removeFromRight (gap);
+    manualButton.setBounds (topBar.removeFromRight (38));
     topBar.removeFromRight (gap);
 
     if (licenceButton.isVisible())
@@ -355,6 +361,29 @@ void MainComponent::openPreferences()
     PreferencesWindow::show (engine, keyMap, settings, localisation, library);
 }
 
+void MainComponent::openManual()
+{
+    // The manuals are embedded in the app; the one in the UI language is written to the
+    // temporary folder (again only if it changed) and opened with the PDF viewer.
+    const auto name = "FluidoDJ-Manual-" + juce::String (localisation.getEffectiveLanguage() == "es" ? "es" : "en") + ".pdf";
+
+    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+    {
+        if (name != BinaryData::originalFilenames[i])
+            continue;
+
+        int size = 0;
+        const auto* data = BinaryData::getNamedResource (BinaryData::namedResourceList[i], size);
+        const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (name);
+
+        if (file.getSize() != (juce::int64) size)
+            file.replaceWithData (data, (size_t) size);
+
+        file.startAsProcess();
+        return;
+    }
+}
+
 void MainComponent::changeListenerCallback (juce::ChangeBroadcaster* source)
 {
     if (source == &localisation)
@@ -393,6 +422,7 @@ void MainComponent::retranslate()
     libraryModeButton.setTooltip (TRANS ("Enlarge the library over the decks and mixer") + " (F5)");
 
     aboutButton.setTooltip (TRANS ("About FluidoDJ: version, license and support"));
+    manualButton.setTooltip (TRANS ("User manual (PDF)"));
     preferencesButton.setButtonText (TRANS ("Preferences"));
     preferencesButton.setTooltip (TRANS ("Audio, keyboard shortcuts and language") + " (Ctrl + ,)");
     updateDeviceStatus();

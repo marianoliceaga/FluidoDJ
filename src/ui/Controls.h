@@ -40,6 +40,7 @@ namespace Icons
     juce::Path chevronUp();
     juce::Path midi();
     juce::Path info();
+    juce::Path book();
     juce::Path zoomIn();
     juce::Path zoomOut();
 
