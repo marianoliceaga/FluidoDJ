@@ -1,6 +1,6 @@
 ; Inno Setup script. Build with:
 ;   ISCC /DAppVersion=1.0.0 /DSourceDir=path\with\exe-and-dll /DOutputDir=dist packaging\FluidoDJ.iss
-; SourceDir holds FluidoDJ.exe and libmp3lame.dll.
+; SourceDir holds FluidoDJ.exe and the files that go with it (see release.yml).
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -44,8 +44,9 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}\FluidoDJ.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\libmp3lame.dll"; DestDir: "{app}"; Flags: ignoreversion
+; Everything the release collects: the exe, the LAME and ONNX Runtime DLLs, the Visual C++
+; runtime they need, and the CLAP genre encoder (clap_audio.onnx).
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\EULA.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 

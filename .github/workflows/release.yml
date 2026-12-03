@@ -1,7 +1,7 @@
 name: Release
 
 # Builds FluidoDJ for Windows and publishes a GitHub release with:
-#   - FluidoDJ-<version>-portable-x64.zip   no installation (exe + libmp3lame.dll + texts)
+#   - FluidoDJ-<version>-portable-x64.zip   no installation (exe + DLLs + CLAP encoder + texts)
 #   - FluidoDJ-<version>-Setup.exe          Inno Setup installer
 #   - FluidoDJ-<version>-x64-store.msix     unsigned MSIX to upload to Partner Center
 #   - FluidoDJ-<version>-x64.msix           MSIX package (self-signed, see the release notes)
@@ -64,6 +64,34 @@ jobs:
         with:
           arch: x64
 
+      # The CLAP genre encoder (clap_audio.onnx, 69 MB, Apache-2.0): exported from the pinned
+      # Hugging Face checkpoint with the pinned versions below, and cached between releases.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Restore the CLAP encoder
+        id: clap-cache
+        uses: actions/cache@v4
+        with:
+          path: clap/clap_audio.onnx
+          key: clap-${{ hashFiles('tools/genre/clap_export.py', 'tools/genre/clap_fp16.py') }}-torch2.15.0-tf5.24.1
+
+      - name: Export the CLAP encoder
+        if: steps.clap-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          if ($LASTEXITCODE -ne 0) { throw 'pip failed' }
+          python -m pip install --disable-pip-version-check transformers==5.24.1 onnx==1.23.2 onnxruntime==1.32.0 onnxscript==0.7.2 numpy==2.5.5
+          if ($LASTEXITCODE -ne 0) { throw 'pip failed' }
+          New-Item clap -ItemType Directory -Force | Out-Null
+          python tools/genre/clap_export.py --out clap/clap_audio-fp32.onnx
+          if ($LASTEXITCODE -ne 0) { throw 'CLAP export failed' }
+          python tools/genre/clap_fp16.py clap/clap_audio-fp32.onnx clap/clap_audio.onnx
+          if ($LASTEXITCODE -ne 0) { throw 'CLAP fp16 failed' }
+          Remove-Item clap/clap_audio-fp32.onnx
+
       # Static C runtime: the portable exe runs without the Visual C++ redistributable.
       # The Discogs key and secret (repository secrets DISCOGS_KEY and DISCOGS_SECRET)
       # turn on the online genre lookup; without them the build works, with it off.
@@ -87,12 +115,14 @@ jobs:
           "-DFLUIDODJ_DISCOGS_SECRET=$env:DISCOGS_SECRET"
           "-DFLUIDODJ_POLAR_ORG=$env:POLAR_ORG_ID"
           "-DFLUIDODJ_BUY_URL=$env:BUY_URL"
+          "-DFLUIDODJ_CLAP_MODEL=$PWD/clap/clap_audio.onnx"
 
       - name: Build
         shell: pwsh
         run: cmake --build build --target FluidoDJ
 
-      # app\ holds what is installed: the exe and the LAME DLL (LGPL, kept replaceable).
+      # app\ holds what is installed: the exe, the LAME DLL (LGPL, kept replaceable), and
+      # ONNX Runtime with the CLAP encoder for the genre detection.
       - name: Collect the program
         shell: pwsh
         env:
@@ -100,10 +130,20 @@ jobs:
         run: |
           $exe = Get-ChildItem build -Recurse -Filter FluidoDJ.exe | Where-Object { $_.FullName -match 'FluidoDJ_artefacts' } | Select-Object -First 1
           if (-not $exe) { throw 'FluidoDJ.exe was not built' }
-          $dll = Join-Path $exe.DirectoryName 'libmp3lame.dll'
-          if (-not (Test-Path $dll)) { throw 'libmp3lame.dll is not next to the exe' }
           New-Item app, dist -ItemType Directory | Out-Null
-          Copy-Item $exe.FullName, $dll app
+          Copy-Item $exe.FullName app
+          foreach ($name in 'libmp3lame.dll', 'onnxruntime.dll', 'onnxruntime-ThirdPartyNotices.txt', 'clap_audio.onnx') {
+            $file = Join-Path $exe.DirectoryName $name
+            if (-not (Test-Path $file)) { throw "$name is not next to the exe" }
+            Copy-Item $file app
+          }
+          # onnxruntime.dll needs the Visual C++ runtime: installed next to it (app-local
+          # deployment of the Visual Studio redistributable files), as the exe is static.
+          $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
+          if (-not $crt) { throw 'Visual C++ runtime not found' }
+          foreach ($name in 'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item (Join-Path $crt.FullName $name) app
+          }
           "{0} MB" -f [math]::Round($exe.Length / 1MB, 1)
           (Get-Item $exe.FullName).VersionInfo | Format-List FileVersion, ProductVersion
 
@@ -166,7 +206,7 @@ jobs:
           | File | What it is |
           |---|---|
           | ``FluidoDJ-$env:VERSION-Setup.exe`` | Installer (per user, or for all users if you accept the admin prompt) |
-          | ``FluidoDJ-$env:VERSION-portable-x64.zip`` | Portable: unzip anywhere and run ``FluidoDJ.exe``; keep ``libmp3lame.dll`` next to it (settings are kept in ``%APPDATA%\FluidoDJ``) |
+          | ``FluidoDJ-$env:VERSION-portable-x64.zip`` | Portable: unzip anywhere and run ``FluidoDJ.exe``; keep the other files of the folder next to it (settings are kept in ``%APPDATA%\FluidoDJ``) |
           | ``FluidoDJ-$env:VERSION-x64-store.msix`` | Unsigned MSIX for the Microsoft Store: upload it to Partner Center (it does not install by double-click) |
           | ``FluidoDJ-$env:VERSION-x64.msix`` | MSIX package to install by hand (self-signed) |
           | ``FluidoDJ-signing-certificate.cer`` | Public certificate that signs the MSIX |

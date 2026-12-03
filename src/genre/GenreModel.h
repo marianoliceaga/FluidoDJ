@@ -16,7 +16,7 @@ namespace bati::genre
 /** The network and how it was trained, as GenreModelData.cpp defines it. */
 struct ModelData
 {
-    int featureVersion;          // genre::featureVersion it was trained with
+    int featureVersion;          // genre::featureVersion it was trained with (CLAP: clap::embeddingVersion)
     bool realMusic;              // trained on real (Creative Commons) tracks
     const char* trainedOn;       // short description of the training set
     std::vector<const char*> classes; // style families
@@ -28,6 +28,9 @@ struct ModelData
 };
 
 const ModelData& modelData();
+
+/** The classifier on CLAP embeddings (ClapModelData.cpp, see genre/ClapGenre.h). */
+const ModelData& clapModelData();
 
 struct Prediction
 {
@@ -46,6 +49,10 @@ bool isModelAvailable();
 
 /** Runs a model on features (genre::extract()). */
 Prediction predict (const std::vector<float>& features, const ModelData& = modelData());
+
+/** Runs any model on inputs of its size, whatever they are (features or a CLAP
+    embedding): the caller checks that the model fits them. Empty when the sizes differ. */
+Prediction runModel (const std::vector<float>& inputs, const ModelData&);
 
 /** The genre tag text for a family (see Prediction::tagText). */
 juce::String tagTextForFamily (const juce::String& family);

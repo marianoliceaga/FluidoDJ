@@ -12,6 +12,8 @@ at the end of this file. Versions are the ones pinned in the build.
 | TagLib | 2.3.2 | Reading and writing tags | Mozilla Public License 1.1 |
 | LAME | 3.100 | MP3 recording (`libmp3lame.dll`) | GNU Lesser General Public License 2 |
 | SQLite | 3.54.1 | Library database | Public domain |
+| ONNX Runtime | 1.32.0 | Runs the CLAP genre model (`onnxruntime.dll`) | MIT |
+| CLAP audio encoder (LAION, `laion/clap-htsat-unfused`) | 2023 | Offline genre detection (`clap_audio.onnx`) | Apache License 2.0 |
 
 Components included in JUCE: FLAC and Ogg Vorbis (BSD), zlib (zlib), libpng (zlib/libpng),
 the Independent JPEG Group's JPEG library (IJG), HarfBuzz (Old MIT) and SheenBidi (Apache 2.0).
@@ -62,6 +64,22 @@ API Terms of Use. This application uses Discogs' API but is not affiliated with,
 endorsed by Discogs. Genres found there are credited in the library with "Data provided by
 Discogs." and a link to the release page.
 
+## CLAP (Apache 2.0)
+
+The offline genre detection uses the audio encoder of CLAP (Contrastive Language-Audio
+Pretraining) by LAION, model `laion/clap-htsat-unfused` (<https://huggingface.co/laion/clap-htsat-unfused>,
+<https://github.com/LAION-AI/CLAP>), licensed under the Apache License 2.0 (text below, under
+SheenBidi). Modified by FluidoDJ: only the audio encoder is kept, converted to ONNX with its
+log-mel input stage rebuilt as matrix products, and its larger weights stored as 16-bit
+floats (`clap_audio.onnx`, made by `tools/genre/clap_export.py` and `clap_fp16.py` in the
+source code). A small classifier trained by FluidoDJ turns its output into a style family.
+
+## ONNX Runtime
+
+`onnxruntime.dll` is ONNX Runtime 1.32.0 by Microsoft, unmodified, from its official NuGet
+package. MIT License (text below). The notices of the components ONNX Runtime includes are in
+`onnxruntime-ThirdPartyNotices.txt`, installed next to it.
+
 ## Free Music Archive (genre model training data)
 
 The offline genre model was trained on 30-second clips from the Free Music Archive dataset
@@ -107,6 +125,32 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2025 Signalsmith Audio
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## ONNX Runtime (MIT)
+
+```text
+MIT License
+
+Copyright (c) Microsoft Corporation
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
