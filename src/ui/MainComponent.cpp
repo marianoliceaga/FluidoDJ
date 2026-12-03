@@ -103,7 +103,7 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     albumWall.focusedDeck        = [this] { return deckFocus.get(); };
     libraryPanel.onReturnFocus   = [this] { grabKeyboardFocus(); };
 
-    logo = juce::ImageCache::getFromMemory (BinaryData::FluidoDJ64_png, BinaryData::FluidoDJ64_pngSize);
+    logo = juce::ImageCache::getFromMemory (BinaryData::FluidoDJLogo_png, BinaryData::FluidoDJLogo_pngSize);
 
     quantizeButton.setButtonText ("Q");
     quantizeButton.setColour (juce::TextButton::buttonOnColourId, Palette::accent);

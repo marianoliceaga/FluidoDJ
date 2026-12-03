@@ -164,7 +164,8 @@ juce_add_gui_app(FluidoDJ
     VERSION      ${PROJECT_VERSION}
     BUNDLE_ID    "org.fluidodj.app"
     NEEDS_CURL   TRUE   # Linux only: JUCE's own HTTP client there has no HTTPS
-    ICON_BIG     "${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/FluidoDJ.png")
+    ICON_BIG     "${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/FluidoDJ.png"
+    ICON_SMALL   "${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/FluidoDJSmall.png")  # simpler drawing for 16-48 px
 
 target_sources(FluidoDJ PRIVATE
     src/app/Main.cpp
@@ -233,7 +234,7 @@ juce_add_binary_data(FluidoDJData
     HEADER_NAME BinaryData.h
     NAMESPACE   BinaryData
     SOURCES     resources/translations/es.txt
-                resources/icon/FluidoDJ64.png
+                resources/icon/FluidoDJLogo.png
                 EULA.md
                 THIRD-PARTY-NOTICES.md)
 
