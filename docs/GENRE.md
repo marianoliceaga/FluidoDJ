@@ -200,6 +200,10 @@ respaldo.
   en la PC con el modelo: `-DFLUIDODJ_CLAP_MODEL=ruta\clap_audio.onnx`.
 - **Las mismas huellas.** Las huellas que calcula la app y las de Python (`clap_features.py`,
   con las que se entrena) coinciden en 99,4-99,9 % (coseno), medido en temas de la biblioteca.
+- **Resultado (03/12/2026).** Con la biblioteca (2.157 temas) y los clips libres (2.550), las
+  mismas 13 familias y la misma validación por artista: acierta el 49,0 % (balanceado 41,3 %) y
+  escribe el género en el 25,5 % de los temas con 85 % de aciertos. El modelo de 114 números,
+  43,7 % y 17,9 %. Informe: `docs/genre-model-clap-report.md`.
 - **Entrenar.** `python tools/genre/clap_features.py features lista.csv huellas.csv --model
   clap_audio.onnx` y luego `python tools/genre/train.py huellas.csv --clap --real --out
   src/genre/ClapModelData.cpp`. `FluidoDJGenreTool clap` calcula lo mismo con el código de la
