@@ -236,14 +236,19 @@ and meter, plus:
 
 ### Collection
 
-- Columns: Artist, Title, BPM, Key, Length and Genre. Click a header to sort.
-- **Search** (`Ctrl + F`) looks in artist, title and genre.
+- Columns: Folder, Artist, Title, BPM, Key, Length and Genre. Click a header to sort.
+- **Folder** is the name of the folder the file is in (for `D:\Music\Tango\Otros Aires\track.mp3`
+  it shows *Otros Aires*), handy when your folders are your crates.
+- **Search** (`Ctrl + F`) looks in folder, artist, title and genre.
 - **Genre** list: shows only one genre.
 - **Compatible only**: shows only the tracks whose key mixes well with the focused deck
   (harmonic mixing).
 - `↑` / `↓` move through the list, `Enter` loads on the focused deck.
-- Right-click a track for **Analyse BPM/Key**, **Analyse all tracks without BPM/Key**,
-  **Analyse a folder and its subfolders...**, **Cancel analysis** and **Load on deck A / B**.
+- `Ctrl + A` selects every track the list shows (while searching, only the results), for
+  example to analyse them all at once. `Ctrl`-click and `Shift`-click select several.
+- Right-click a track for **Analyse BPM/Key/Genre**, **Analyse all tracks without
+  BPM/Key/Genre**, **Analyse a folder and its subfolders...**, **Cancel analysis** and
+  **Load on deck A / B**.
 
 ### Music folders
 
@@ -262,19 +267,26 @@ know them yet. Hotcues and playlists are not imported.
 
 FluidoDJ detects the BPM, the beat grid and the key of each track, and **writes them into the
 file's tags** so other programs can use them too. A track is analysed when you load it on a
-deck, when AlbumWall needs it, or when you ask for it from the right-click menu. If a file is
-read-only, the library says how many could not be tagged.
+deck, when AlbumWall needs it, or when you ask for it from the right-click menu. While it
+works, the status line under the list shows the progress in yellow (*Analysing
+BPM/Key/Genre... 12 / 300*). If a file is read-only, the library says how many could not be
+tagged.
+
+- **Analyse all tracks without BPM/Key/Genre** also picks up tracks that already have BPM and
+  key but no genre (only the genre is analysed on those).
+- **Analyse BPM/Key/Genre** on tracks you select looks their genre up again and **replaces**
+  the one in the file. If nothing is found, the old genre stays. Use it to fix wrong genres.
 
 The **genre** comes, in this order, from:
 
-1. The file's own genre tag (never replaced).
+1. The file's own genre tag (replaced only when you analyse the track by hand, see above).
 2. The streaming service, for tracks from Audius or the Internet Archive.
 3. **Discogs**, when *Look up missing genres online (Discogs)* is on in Preferences > General.
    Only the artist and title are sent. When a genre comes from Discogs, the library shows
    *Data provided by Discogs* under the list.
-4. FluidoDJ's own **offline** genre detector, which listens to the track. A confident guess is
-   written to the file; a doubtful one is only shown in the library, in grey with a "?"
-   (for example *House?*).
+4. FluidoDJ's own **offline** genre detector, which listens to the track. Its guess is written
+   to the file. When it is not sure, the library marks it in grey with a "?" (for example
+   *House?*), so you know which ones to check.
 
 Genres are grouped into **families** (House, Minimal, Disco, Techno, Dark Techno, Trance,
 Breakbeats, Electro, UK Bass, Drum & Bass, Hard Dance, EDM, Latin and urban, Afro and global,
@@ -403,7 +415,8 @@ Now mix as usual with the two decks.
 - Tracks you played by hand are not repeated, and the session then walks back to its curve.
 
 Both are also keyboard and MIDI actions (no key by default; set one in **Preferences >
-Keyboard**). Pressing **Play** on the AlbumWall strip while you mix by hand does the same as
+Keyboard**), and so is **AlbumWall: Take Over / Back**, one action that does whichever fits.
+On most DJ controllers it is **SHIFT + LOAD** (see [MIDI controllers](#midi-controllers)). Pressing **Play** on the AlbumWall strip while you mix by hand does the same as
 Back to AlbumWall.
 
 ## Recording
@@ -411,6 +424,21 @@ Back to AlbumWall.
 **REC** (`Ctrl + R`) records the master output to a file named with the date and time. The
 button shows the time elapsed, and its tooltip the file. In **Preferences > General** choose
 the **Recording format** (WAV 24-bit or MP3 320 kbps) and the **Recordings folder**.
+
+## Sampler
+
+Eight one-shot sounds that play over the mix (after the decks and AlbumWall, before the master
+level), for the classic air horn at the drop. Each slot has a built-in sound made by the app:
+**Air horn**, **Siren**, **Laser**, **Riser**, **Impact**, **Clap**, **Kick** and **Snare
+roll**.
+
+- Play them with the **SAMPLER** pads of your controller, or with the *Sampler 1* to
+  *Sampler 8* actions (no key by default; give them keys in Preferences > Keyboard).
+![Preferences > Sampler](manual/images/en-sampler.jpg)
+
+- In **Preferences > Sampler**, **Play** lets you hear a slot, **Choose file...** puts your own sound in a slot (an audio file
+  of up to 30 seconds), **Built-in sound** goes back to the app's one, and **Sampler level**
+  sets how loud they play.
 
 ## Keyboard shortcuts
 
@@ -454,18 +482,81 @@ these. **Export...** and **Import...** save and load your shortcuts to a file.
 | `↑` / `↓` | Library: previous / next track |
 | `Enter` | Load selected track |
 | `Ctrl + F` | Search the library |
+| `Ctrl + A` | Select all the tracks in the list |
 | `F5` | Library mode |
 | `Ctrl + R` | Record on/off |
 | `Ctrl + =` / `Ctrl + -` | Zoom waveforms in / out |
 | `Ctrl + ,` | Preferences |
-| (none) | AlbumWall: Take Over / Back to AlbumWall |
+| (none) | AlbumWall: Take Over, Back to AlbumWall, Take Over / Back |
+| (none) | Sampler 1–8 |
 
 The default keys are those of a US English keyboard; on other layouts some symbol keys (`[`, `]`, `'`) are elsewhere.
 
 ## MIDI controllers
 
-FluidoDJ works with any MIDI DJ controller. Connect it before opening the app: every MIDI
-input is opened at start-up.
+FluidoDJ works with any MIDI DJ controller. Plug it in by USB, before or after opening the
+app: it is found within a few seconds.
+
+### Controllers that work right away
+
+These controllers have a **built-in mapping**: connect one and it works, with no setup.
+
+| Brand | Models |
+|---|---|
+| Pioneer DJ / AlphaTheta | DDJ-RB, DDJ-400, DDJ-FLX4, DDJ-200, DDJ-FLX2 |
+| Hercules | DJControl Inpulse 200 MK3, DJControl Starlight |
+| Numark | Mixtrack Go, Party Mix II |
+
+The built-in mappings were made from the MIDI messages each brand publishes and have not all
+been tried on every controller yet. If a control does something else, fix it with MIDI Learn
+(below); what you learn replaces only that control.
+
+The same layout on every controller, as far as its controls allow:
+
+| Control | What it does |
+|---|---|
+| PLAY, CUE, SYNC | Play/pause, cue, sync. SHIFT + SYNC: make master (where it is free) |
+| Tempo fader | Tempo, with soft takeover (it moves once the fader passes the current value) |
+| Jog wheel | Nudge: speeds the deck up or slows it down while you turn it (no scratch) |
+| Channel fader, TRIM, EQ, FILTER | The deck's mixer channel |
+| Crossfader, MASTER, HEADPHONES level and mix, CUE | The master section |
+| Browser knob, push | Move through the track list, enlarge the library |
+| LOAD | Load the selected track on that deck |
+| **SHIFT + LOAD** | **AlbumWall: Take Over / Back** |
+| LOOP IN / OUT, RELOOP/EXIT, 4 BEAT | Loop in, loop out, loop on/off |
+| CUE/LOOP CALL ◀ ▶ | Beatjump back / forward |
+| FX buttons and knobs | The deck's effect: on/off, next effect, parameter, Dry/Wet |
+
+Pads, by pad mode:
+
+| Pad mode | Pads |
+|---|---|
+| HOT CUE | Hotcues 1–8 (1–4 on four-pad controllers). SHIFT + pad deletes |
+| BEAT LOOP / LOOP / ROLL (SLICER on the DDJ-RB) | 1 loop on/off, 2 halve, 3 double, 4 loop in, 5 loop out, 7 beatjump back, 8 forward |
+| BEAT JUMP | Beatjump back and forward |
+| PAD FX / FX | FX on/off, next effect, parameter, Dry/Wet |
+| SAMPLER | The [Sampler](#sampler) sounds 1–8 (on four-pad controllers, deck A plays 1–4 and deck B 5–8) |
+
+Notes by model:
+
+- **DDJ-RB**: SHIFT + pad mode button gives BEAT JUMP. FX1 and FX2 are the effects of deck 1
+  and deck 2.
+- **DDJ-400 / DDJ-FLX4**: the CH SELECT switch sends the BEAT FX to deck 1, deck 2 or both.
+- **DDJ-200**: no browser, LOAD, trim or master knob (load tracks from the app). Pads are
+  hotcues; SHIFT + pad plays the sampler.
+- **DDJ-FLX2**: no browser or LOAD. Pad modes with SHIFT + BEAT SYNC and a pad. **SMART FADER**
+  is AlbumWall Take Over / Back.
+- **Inpulse 200 MK3**: **ASSIST./PREP.** is AlbumWall Take Over / Back. SHIFT + HIGH: gain.
+- **Starlight**: no browser or LOAD. SHIFT + FILTER: FX Dry/Wet; SHIFT + BASS: FX parameter.
+- **Mixtrack Go**: MODE cycles the pads through hotcue, loop, FX and sampler.
+- **Party Mix II**: CUE, LOOP, SAMPLER and EFFECT choose the pad mode.
+- The **DDJ-200**, **Starlight** and **Party Mix II** have no free button for AlbumWall: use
+  the app's buttons or a key.
+
+![Preferences > Controllers](manual/images/en-controllers.jpg)
+
+**Preferences > Controllers** lists the connected controllers, turns a built-in mapping on or
+off, and **Back to the built-in mapping** forgets what you learned on that controller.
 
 ### MIDI Learn
 
@@ -475,13 +566,13 @@ input is opened at start-up.
 4. Repeat for every control. Right-click a control to remove its assignment.
 5. Press **LEARN** again to finish.
 
+Use it for any other controller, or to change a control of one with a built-in mapping.
+
 Every keyboard action can be learned, plus every knob and fader (EQ, filter, gain, volume,
 crossfader, tempo, FX, Dry/Wet, master, cue mix, phones), and Take Over / Back to AlbumWall.
 Knobs that send absolute values pick up softly (no jumps); endless encoders are detected
 automatically. Buttons with lights (Play, Cue, Sync, Master, Key Lock, hotcues, loop, FX and
 kills) light up on the controller. Assignments are saved automatically.
-
-<!-- Ready-made controller mappings: section to fill in when they ship. -->
 
 ## Preferences
 
@@ -490,6 +581,8 @@ kills) light up on the controller. Assignments are saved automatically.
 | **Audio** | Device type (ASIO, Windows Audio/WASAPI...), master output, headphones (cue) output, sample rate, buffer size, the device's control panel, test tone |
 | **Keyboard** | Shortcuts (see above) |
 | **Library** | Music folders, Rescan, Import collection |
+| **Controllers** | Connected MIDI controllers, built-in mappings on/off, back to the built-in mapping |
+| **Sampler** | The eight sampler sounds and the sampler level |
 | **General** | Language (Spanish, English or system default), key notation, recording format and folder, look up missing genres online (Discogs) |
 
 **Audio tips.** Use ASIO if your sound card has a driver for it: it gives the lowest latency.
@@ -524,4 +617,5 @@ master and 3-4 as headphones. If the sound crackles, raise the buffer size.
 | "files could not be tagged (read-only?)" | The files or the folder are read-only. FluidoDJ keeps the analysis in its library anyway |
 | AlbumWall says there are not enough tracks | Add styles or sources, widen the BPM range or the tolerance, tick **Half and double tempo** |
 | Streaming says *could not connect* | Check the internet connection; the service may be down for a while |
-| The controller does nothing | Connect it before opening FluidoDJ, then assign its controls with **LEARN** |
+| The controller does nothing | Check Preferences > Controllers: it should be listed. If its built-in mapping is off, turn it on; if it has none, assign its controls with **LEARN** |
+| A controller button does the wrong thing | Fix it with **LEARN**: click the control on the screen and press the button |

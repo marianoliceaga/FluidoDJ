@@ -236,15 +236,21 @@ medidor, y además:
 
 ### Colección
 
-- Columnas: Artista, Título, BPM, Key, Duración y Género. Clic en un encabezado ordena.
-- **Buscar** (`Ctrl + F`) busca en artista, título y género.
+- Columnas: Carpeta, Artista, Título, BPM, Key, Duración y Género. Clic en un encabezado ordena.
+- **Carpeta** es el nombre de la carpeta donde está el archivo (para
+  `D:\Music\Tango\Otros Aires\tema.mp3` muestra *Otros Aires*), útil si ordenás la música por
+  carpetas.
+- **Buscar** (`Ctrl + F`) busca en carpeta, artista, título y género.
 - Lista de **Género**: muestra uno solo.
 - **Sólo compatibles**: muestra sólo los temas cuya Key combina con la bandeja con foco (mezcla
   armónica).
 - `↑` / `↓` recorren la lista, `Enter` carga en la bandeja con foco.
-- Clic derecho en un tema: **Analizar BPM/Key**, **Analizar todos los temas sin BPM/Key**,
-  **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis** y **Cargar en bandeja A /
-  B**.
+- `Ctrl + A` selecciona todos los temas que muestra la lista (mientras buscás, solo los
+  resultados), por ejemplo para analizarlos todos juntos. `Ctrl` + clic y `Shift` + clic
+  seleccionan varios.
+- Clic derecho en un tema: **Analizar BPM/Key/Género**, **Analizar todos los temas sin
+  BPM/Key/Género**, **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis** y
+  **Cargar en bandeja A / B**.
 
 ### Carpetas de música
 
@@ -264,18 +270,27 @@ conoce. No se importan hotcues ni listas.
 FluidoDJ detecta el BPM, la grilla de beats y la tonalidad de cada tema, y **los escribe en las
 etiquetas del archivo** para que otros programas también los aprovechen. Un tema se analiza al
 cargarlo en una bandeja, cuando AlbumWall lo necesita, o cuando lo pedís desde el menú del clic
-derecho. Si un archivo es de sólo lectura, la librería avisa cuántos no se pudieron etiquetar.
+derecho. Mientras trabaja, la línea de estado debajo de la lista muestra el avance en amarillo
+(*Analizando BPM/Key/Género... 12 / 300*). Si un archivo es de sólo lectura, la librería avisa
+cuántos no se pudieron etiquetar.
+
+- **Analizar todos los temas sin BPM/Key/Género** también toma los temas que ya tienen BPM y
+  Key pero no género (en esos solo se analiza el género).
+- **Analizar BPM/Key/Género** sobre los temas que elegís vuelve a buscar su género y
+  **reemplaza** el del archivo. Si no encuentra nada, queda el que tenía. Sirve para corregir
+  géneros equivocados.
 
 El **género** sale, en este orden, de:
 
-1. La etiqueta de género del propio archivo (nunca se reemplaza).
+1. La etiqueta de género del propio archivo (solo se reemplaza cuando analizás el tema a mano,
+   ver arriba).
 2. El servicio de streaming, para temas de Audius o Internet Archive.
 3. **Discogs**, si está activado *Buscar en internet los géneros que faltan (Discogs)* en
    Preferencias > General. Solo se envían el artista y el título. Cuando un género viene de
    Discogs, la librería muestra *Data provided by Discogs* debajo de la lista.
-4. El detector de género **sin conexión** de FluidoDJ, que escucha el tema. Si está seguro, lo
-   escribe en el archivo; si duda, solo lo muestra en la librería, en gris y con "?" (por
-   ejemplo *House?*).
+4. El detector de género **sin conexión** de FluidoDJ, que escucha el tema. Lo que adivina se
+   escribe en el archivo. Cuando no está seguro, la librería lo marca en gris y con "?" (por
+   ejemplo *House?*), para que sepas cuáles revisar.
 
 Los géneros se agrupan en **familias** (House, Minimal, Disco y afines, Techno, Dark Techno,
 Trance, Breakbeats, Electro, UK Bass y Club, Drum & Bass, Hard Dance, EDM y Crossover, Latino y
@@ -408,7 +423,9 @@ Ahora mezclás como siempre con las dos bandejas.
 - Los temas que tocaste a mano no se repiten, y después la sesión vuelve de a poco a su curva.
 
 Los dos también son acciones de teclado y MIDI (sin tecla de fábrica; asignale una en
-**Preferencias > Teclado**). Apretar **Play** en la tira de AlbumWall mientras mezclás a mano
+**Preferencias > Teclado**), igual que **AlbumWall: tomar el control / volver**, una sola acción
+que hace lo que corresponda. En la mayoría de los controladores es **SHIFT + LOAD** (ver
+[Controladores MIDI](#controladores-midi)). Apretar **Play** en la tira de AlbumWall mientras mezclás a mano
 hace lo mismo que Volver a AlbumWall.
 
 ## Grabación
@@ -417,6 +434,21 @@ hace lo mismo que Volver a AlbumWall.
 El botón muestra el tiempo transcurrido, y su globo de ayuda el archivo. En
 **Preferencias > General** elegís el **Formato de grabación** (WAV 24 bits o MP3 320 kbps) y la
 **Carpeta de grabaciones**.
+
+## Sampler
+
+Ocho sonidos cortos que suenan sobre la mezcla (después de las bandejas y AlbumWall, antes del
+nivel Master), para la clásica bocina en el drop. Cada lugar trae un sonido incorporado hecho por
+el programa: **Bocina**, **Sirena**, **Láser**, **Subida**, **Impacto**, **Aplauso**, **Bombo** y
+**Redoble**.
+
+- Se tocan con los pads en modo **SAMPLER** del controlador, o con las acciones *Sampler 1* a
+  *Sampler 8* (sin tecla de fábrica; asignales teclas en Preferencias > Teclado).
+![Preferencias > Sampler](manual/images/es-sampler.jpg)
+
+- En **Preferencias > Sampler**, **Play** te deja escuchar cada sonido, **Elegir archivo...** pone un sonido tuyo en un lugar (un
+  archivo de audio de hasta 30 segundos), **Sonido incorporado** vuelve al del programa, y
+  **Nivel del sampler** ajusta el volumen.
 
 ## Atajos de teclado
 
@@ -461,19 +493,85 @@ tus atajos en un archivo.
 | `↑` / `↓` | Librería: tema anterior / siguiente |
 | `Enter` | Cargar tema seleccionado |
 | `Ctrl + F` | Buscar en la librería |
+| `Ctrl + A` | Seleccionar todos los temas de la lista |
 | `F5` | Modo librería |
 | `Ctrl + R` | Grabar activar/desactivar |
 | `Ctrl + =` / `Ctrl + -` | Acercar / alejar las formas de onda |
 | `Ctrl + ,` | Preferencias |
-| (ninguna) | AlbumWall: tomar el control / Volver a AlbumWall |
+| (ninguna) | AlbumWall: tomar el control, Volver a AlbumWall, tomar el control / volver |
+| (ninguna) | Sampler 1–8 |
 
 Las teclas de fábrica son las de un teclado en inglés (US); en otro idioma de teclado, algunas
 de signos (`[`, `]`, `'`) quedan en otro lugar.
 
 ## Controladores MIDI
 
-FluidoDJ funciona con cualquier controlador MIDI de DJ. Conectalo antes de abrir el programa:
-todas las entradas MIDI se abren al iniciar.
+FluidoDJ funciona con cualquier controlador MIDI de DJ. Conectalo por USB, antes o después de
+abrir el programa: aparece en unos segundos.
+
+### Controladores que funcionan solos
+
+Estos controladores tienen un **mapeo incorporado**: los conectás y funcionan, sin configurar
+nada.
+
+| Marca | Modelos |
+|---|---|
+| Pioneer DJ / AlphaTheta | DDJ-RB, DDJ-400, DDJ-FLX4, DDJ-200, DDJ-FLX2 |
+| Hercules | DJControl Inpulse 200 MK3, DJControl Starlight |
+| Numark | Mixtrack Go, Party Mix II |
+
+Los mapeos incorporados se hicieron con los mensajes MIDI que publica cada marca y todavía no se
+probaron todos en cada controlador. Si un control hace otra cosa, corregilo con MIDI Learn (más
+abajo); lo que aprendés reemplaza solo ese control.
+
+La misma distribución en todos, hasta donde sus controles lo permiten:
+
+| Control | Qué hace |
+|---|---|
+| PLAY, CUE, SYNC | Play/pausa, cue, sync. SHIFT + SYNC: hacer Master (donde está libre) |
+| Fader de tempo | Tempo, con toma suave (se mueve cuando el fader pasa por el valor actual) |
+| Jog wheel | Nudge: acelera o frena la bandeja mientras lo girás (sin scratch) |
+| Fader del canal, TRIM, EQ, FILTER | El canal del mixer de la bandeja |
+| Crossfader, MASTER, nivel y mezcla de HEADPHONES, CUE | La sección Master |
+| Perilla del navegador, apretarla | Moverse por la lista de temas, agrandar la librería |
+| LOAD | Cargar el tema elegido en esa bandeja |
+| **SHIFT + LOAD** | **AlbumWall: tomar el control / volver** |
+| LOOP IN / OUT, RELOOP/EXIT, 4 BEAT | Entrada de loop, salida de loop, loop activar/desactivar |
+| CUE/LOOP CALL ◀ ▶ | Beatjump atrás / adelante |
+| Botones y perillas de FX | El efecto de la bandeja: activar/desactivar, cambiar efecto, parámetro, Dry/Wet |
+
+Los pads, según el modo:
+
+| Modo de pads | Pads |
+|---|---|
+| HOT CUE | Hotcues 1–8 (1–4 en controladores de cuatro pads). SHIFT + pad borra |
+| BEAT LOOP / LOOP / ROLL (SLICER en el DDJ-RB) | 1 loop activar/desactivar, 2 a la mitad, 3 al doble, 4 entrada de loop, 5 salida, 7 beatjump atrás, 8 adelante |
+| BEAT JUMP | Beatjump atrás y adelante |
+| PAD FX / FX | FX activar/desactivar, cambiar efecto, parámetro, Dry/Wet |
+| SAMPLER | Los sonidos 1–8 del [Sampler](#sampler) (en controladores de cuatro pads, la bandeja A toca 1–4 y la B 5–8) |
+
+Notas por modelo:
+
+- **DDJ-RB**: SHIFT + botón de modo de pads da BEAT JUMP. FX1 y FX2 son los efectos de la
+  bandeja 1 y la 2.
+- **DDJ-400 / DDJ-FLX4**: la llave CH SELECT manda el BEAT FX a la bandeja 1, la 2 o las dos.
+- **DDJ-200**: no tiene navegador, LOAD, trim ni perilla Master (los temas se cargan desde el
+  programa). Los pads son hotcues; SHIFT + pad toca el sampler.
+- **DDJ-FLX2**: no tiene navegador ni LOAD. Modos de pads con SHIFT + BEAT SYNC y un pad.
+  **SMART FADER** es AlbumWall: tomar el control / volver.
+- **Inpulse 200 MK3**: **ASSIST./PREP.** es AlbumWall: tomar el control / volver. SHIFT + HIGH:
+  gain.
+- **Starlight**: no tiene navegador ni LOAD. SHIFT + FILTER: FX Dry/Wet; SHIFT + BASS: parámetro
+  del FX.
+- **Mixtrack Go**: MODE pasa los pads por hotcue, loop, FX y sampler.
+- **Party Mix II**: CUE, LOOP, SAMPLER y EFFECT eligen el modo de los pads.
+- El **DDJ-200**, el **Starlight** y el **Party Mix II** no tienen un botón libre para AlbumWall:
+  usá los botones del programa o una tecla.
+
+![Preferencias > Controladores](manual/images/es-controllers.jpg)
+
+**Preferencias > Controladores** muestra los controladores conectados, activa o apaga un mapeo
+incorporado, y **Volver al mapeo incorporado** olvida lo aprendido en ese controlador.
 
 ### MIDI Learn
 
@@ -484,13 +582,13 @@ todas las entradas MIDI se abren al iniciar.
 4. Repetí con cada control. Clic derecho en un control borra su asignación.
 5. Apretá **LEARN** otra vez para terminar.
 
+Sirve para cualquier otro controlador, o para cambiar un control de uno con mapeo incorporado.
+
 Se pueden asignar todas las acciones del teclado, todas las perillas y faders (EQ, filtro, gain,
 volumen, crossfader, tempo, FX, Dry/Wet, master, mezcla cue, auriculares), y Tomar el control /
 Volver a AlbumWall. Las perillas absolutas toman el valor suavemente (sin saltos) y los encoders
 sin fin se detectan solos. Los botones con luz (Play, Cue, Sync, Master, Key Lock, hotcues,
 loop, FX y kills) se encienden en el controlador. Las asignaciones se guardan solas.
-
-<!-- Mapeos listos para controladores: sección a completar cuando salgan. -->
 
 ## Preferencias
 
@@ -499,6 +597,8 @@ loop, FX y kills) se encienden en el controlador. Las asignaciones se guardan so
 | **Audio** | Tipo de dispositivo (ASIO, Windows Audio/WASAPI...), salida Master, salida de auriculares (Cue), frecuencia de muestreo, tamaño de buffer, panel de control del dispositivo, tono de prueba |
 | **Teclado** | Atajos (ver arriba) |
 | **Librería** | Carpetas de música, Re-escanear, Importar colección |
+| **Controladores** | Controladores MIDI conectados, mapeos incorporados activados o no, volver al mapeo incorporado |
+| **Sampler** | Los ocho sonidos del sampler y su nivel |
 | **General** | Idioma (español, inglés o el del sistema), notación de Key, formato y carpeta de grabación, buscar en internet los géneros que faltan (Discogs) |
 
 **Consejos de audio.** Usá ASIO si tu placa de sonido tiene driver: da la menor latencia. Con un
@@ -534,4 +634,5 @@ master y 3-4 como auriculares. Si el sonido chisporrotea, subí el tamaño de bu
 | "archivos no se pudieron etiquetar (¿sólo lectura?)" | Los archivos o la carpeta son de sólo lectura. FluidoDJ guarda el análisis en su librería igual |
 | AlbumWall dice que no hay temas suficientes | Sumá estilos o fuentes, ampliá el rango de BPM o la tolerancia, marcá **Mitad y doble tempo** |
 | Streaming dice *no se pudo conectar* | Revisá la conexión a internet; el servicio puede estar caído un rato |
-| El controlador no hace nada | Conectalo antes de abrir FluidoDJ y asigná sus controles con **LEARN** |
+| El controlador no hace nada | Mirá Preferencias > Controladores: tiene que aparecer. Si su mapeo incorporado está apagado, activalo; si no tiene, asigná sus controles con **LEARN** |
+| Un botón del controlador hace otra cosa | Corregilo con **LEARN**: clic en el control de la pantalla y apretá el botón |
