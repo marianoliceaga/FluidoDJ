@@ -351,7 +351,16 @@ void MainComponent::toggleLibraryMode()
 
 bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
-    return keyboard.keyPressed (key);
+    // A DJ action bound to the key wins; otherwise Ctrl+A selects every track.
+    if (keyboard.keyPressed (key))
+        return true;
+
+    const auto mods = key.getModifiers();
+    if (mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown()
+         && juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) key.getKeyCode()) == 'a')
+        return libraryPanel.selectAllTracks();
+
+    return false;
 }
 
 bool MainComponent::keyStateChanged (bool)

@@ -40,6 +40,10 @@ public:
     void moveSelection (int delta);
     void loadSelected (int deck);
 
+    /** Ctrl+A: selects every track the Collection shows (only the search results while
+        searching). False when the Collection is not the view on screen. */
+    bool selectAllTracks();
+
     /** AlbumWall's tab, shown in place of the tables when its sidebar row is chosen. */
     void setAlbumWallPanel (juce::Component*);
     void showAlbumWall();
