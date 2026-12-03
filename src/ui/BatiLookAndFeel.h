@@ -23,6 +23,7 @@ namespace Palette
     inline const juce::Colour cue        { 0xffffd84a };
     inline const juce::Colour record     { 0xffff4b4b };
     inline const juce::Colour learn      { 0xffffd34d };
+    inline const juce::Colour busy       { 0xffffee00 }; // bright yellow: work in progress (analysis)
 
     /** Colours of hotcues 1-8. */
     inline juce::Colour hotcue (int slot)

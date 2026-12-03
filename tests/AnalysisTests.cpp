@@ -261,7 +261,7 @@ public:
             untagged.getParentDirectory().createDirectory();
             writeWav (tagged);
             writeWav (untagged);
-            expect (TagReader::writeTags (tagged, 100.0, am));
+            expect (TagReader::writeTags (tagged, 100.0, am, "Techno"));
             const auto before = tagged.getLastModificationTime();
 
             expectEquals (queue.addFolder (folder), 2);
@@ -270,7 +270,7 @@ public:
             const auto kept = TagReader::read (tagged);
             expectWithinAbsoluteError (kept.bpm, 100.0, 0.001);
             expect (kept.key == am);
-            expect (tagged.getLastModificationTime() == before, "a file with both tags is not touched");
+            expect (tagged.getLastModificationTime() == before, "a file with BPM, key and genre is not touched");
 
             const auto filled = TagReader::read (untagged);
             expectWithinAbsoluteError (filled.bpm, 124.0, 0.01);
@@ -343,7 +343,7 @@ public:
             queue.setOnlineGenreLookup ([] { return false; });
         }
 
-        beginTest ("The offline model: sure guesses are written, others only shown");
+        beginTest ("The offline model: every guess is written, unsure ones marked in the library");
         {
             auto sure = true;
             queue.setGenreModel ([&sure] (const std::vector<float>& features)
@@ -370,9 +370,61 @@ public:
             expectEquals (TagReader::read (first).genre, juce::String ("Techno"));
 
             sure = false;
+            library.addFolder (folder);
+            {
+                const auto deadline = juce::Time::getMillisecondCounter() + 30000;
+                while (library.findTrack (second) == nullptr && juce::Time::getMillisecondCounter() < deadline)
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+            }
             queue.add ({ second });
             waitForQueue();
-            expect (TagReader::read (second).genre.isEmpty(), "a guess is not written");
+            expectEquals (TagReader::read (second).genre, juce::String ("Techno"), "an unsure guess is written too");
+            if (const auto* track = library.findTrack (second))
+            {
+                expect (track->isGenreGuess(), "marked as a guess in the library");
+                expectEquals (track->getDisplayGenre(), juce::String ("Techno?"));
+            }
+            else
+            {
+                expect (false, "the folder was scanned");
+            }
+
+            queue.setGenreModel (nullptr);
+        }
+
+        beginTest ("Analyse BPM/Key/Genre on chosen tracks replaces the genre too");
+        {
+            const auto folder = dir.getChildFile ("redo");
+            folder.createDirectory();
+            const auto file = folder.getChildFile ("labelled.wav");
+            writeWav (file);
+            expect (TagReader::writeTags (file, 124.0, c, "Trance"));
+
+            juce::String model = "House";
+            queue.setGenreModel ([&model] (const std::vector<float>& features)
+            {
+                genre::Prediction p;
+                if (features.size() == (size_t) genre::numFeatures())
+                {
+                    p.family = model;
+                    p.confidence = 0.95;
+                    p.sure = true;
+                }
+                return p;
+            });
+
+            queue.add ({ file });
+            waitForQueue();
+            expectEquals (TagReader::read (file).genre, juce::String ("Trance"), "filling in keeps the genre");
+
+            queue.add ({ file }, AnalysisQueue::Mode::replace);
+            waitForQueue();
+            expectEquals (TagReader::read (file).genre, juce::String ("House"), "replaced");
+
+            model = "Otros"; // no genre found: the old one stays
+            queue.add ({ file }, AnalysisQueue::Mode::replace);
+            waitForQueue();
+            expectEquals (TagReader::read (file).genre, juce::String ("House"));
 
             queue.setGenreModel (nullptr);
         }
