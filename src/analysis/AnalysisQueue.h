@@ -25,9 +25,9 @@ namespace bati
 
     Genre: the file's own, else the one its streaming service gives, else (when the
     online lookup is on) Discogs', else the offline model's (genre::predictWithBestModel).
-    A genre found online is used only when it is sure enough. The model's guess is always
-    written to the tags; an unsure one is marked in the library and shown with "?".
-    Replacing looks the genre up again and keeps the old one when nothing is found.
+    A genre found online is used only when it is sure enough. The model's guess is
+    always written to the tags; an unsure one is marked in the library and shown with
+    "?". Replacing looks the genre up again and keeps the old one when nothing is found.
     The genre's typical tempo settles half or double BPM readings. */
 class AnalysisQueue : public juce::ChangeBroadcaster,
                       private juce::Thread

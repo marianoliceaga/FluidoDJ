@@ -407,7 +407,8 @@ public:
             queue.setGenreModel ([&model] (const std::vector<float>& features)
             {
                 genre::Prediction p;
-                if (features.size() == (size_t) genre::numFeatures())
+                if (features.size() == (size_t) (genre::clap::isAvailable() ? genre::clap::embeddingSize
+                                                                             : genre::numFeatures()))
                 {
                     p.family = model;
                     p.confidence = 0.95;
