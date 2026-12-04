@@ -86,9 +86,9 @@ la segunda), para usarla más adelante.
 | Cuándo | Qué hace |
 |---|---|
 | Se carga un tema en una bandeja (sin grilla todavía) | Analiza en segundo plano. Si es un archivo local, escribe en las etiquetas el BPM y la tonalidad que les falten. Los temas de streaming solo lo muestran en la bandeja |
-| "Analizar todos los temas sin BPM/Key" | Completa solo lo que falta |
+| "Analizar todos los temas sin BPM/Key/Género" | Completa solo lo que falta. Incluye los temas que ya tienen BPM y tonalidad pero no género (a esos solo se les busca el género) |
 | "Analizar una carpeta y sus subcarpetas..." (nuevo) | Recorre la carpeta y completa solo lo que falta; los archivos que ya tienen BPM y tonalidad se saltean sin decodificarlos. No hace falta que la carpeta esté en la biblioteca |
-| "Analizar BPM/Key" sobre temas elegidos | Es el pedido explícito: reemplaza BPM y tonalidad |
+| "Analizar BPM/Key/Género" sobre temas elegidos | Es el pedido explícito: reemplaza BPM, tonalidad y género. Si no encuentra género, deja el que tenía |
 
 Un BPM de las etiquetas que difiere más de 0,5 del analizado (mitad, doble, o puesto a mano
 en otro programa) se respeta, y ese tema queda sin grilla.

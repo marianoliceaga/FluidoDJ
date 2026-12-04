@@ -18,16 +18,17 @@ namespace bati
     the library (database), written to the file's tags and shown on any deck that
     has the track loaded.
 
-    Only the "Analyse BPM/Key" command on chosen tracks replaces what a file already
-    has. Everything else (tracks loaded on a deck, "Analyse all tracks without
-    BPM/Key", folders) only fills in what is missing: a BPM or key already in the
-    file's tags is never overwritten.
+    Only the "Analyse BPM/Key/Genre" command on chosen tracks replaces what a file
+    already has (BPM, key and genre). Everything else (tracks loaded on a deck,
+    "Analyse all tracks without BPM/Key/Genre", folders) only fills in what is
+    missing: a BPM, key or genre already in the file's tags is never overwritten.
 
     Genre: the file's own, else the one its streaming service gives, else (when the
-    online lookup is on) Discogs', else the offline model's (genre::predictWithBestModel). A genre
-    found online or by the model is written to the tags only when it is sure enough;
-    the model's other guesses stay in the library, shown with "?". A genre is never
-    overwritten. The genre's typical tempo settles half or double BPM readings. */
+    online lookup is on) Discogs', else the offline model's (genre::predictWithBestModel).
+    A genre found online is used only when it is sure enough. The model's guess is
+    always written to the tags; an unsure one is marked in the library and shown with
+    "?". Replacing looks the genre up again and keeps the old one when nothing is found.
+    The genre's typical tempo settles half or double BPM readings. */
 class AnalysisQueue : public juce::ChangeBroadcaster,
                       private juce::Thread
 {
@@ -85,19 +86,21 @@ private:
 
     /** A genre for a track whose tags have none, from Discogs: once per artist and
         title per session, and only with the lookup on. Analysis thread only. */
-    discogs::GenreMatch findGenreOnline (const TrackInfo&, const juce::File&);
+    discogs::GenreMatch findGenreOnline (const TrackInfo&, const juce::File&, bool redo = false);
 
     /** The genre to use for a track, and what to do with it. */
     struct GenreGuess
     {
         juce::String genre;           // empty = unknown
         juce::String source, url;     // set when the app found it (store it in the library)
-        bool writeTag = false;        // sure enough for the file's tags
+        bool writeTag = false;        // goes into the file's tags
         std::vector<styles::BpmRange> ranges; // tempo to expect
     };
 
-    /** Tags, then Discogs, then the offline model (features computed only if needed). */
-    GenreGuess resolveGenre (const TrackInfo&, const juce::File&, const std::function<std::vector<float>()>& features);
+    /** Tags, then Discogs, then the offline model (features computed only if needed).
+        redo: ignore the genre the tags have and look again. */
+    GenreGuess resolveGenre (const TrackInfo&, const juce::File&, const std::function<std::vector<float>()>& features,
+                             bool redo = false);
 
     Library& library;
     AudioEngine& engine;

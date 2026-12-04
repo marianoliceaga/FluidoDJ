@@ -123,15 +123,15 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 "Remove" = "Quitar"
 "Rescan" = "Re-escanear"
 
-"Analyse BPM/Key" = "Analizar BPM/Key"
-"Analyse all tracks without BPM/Key" = "Analizar todos los temas sin BPM/Key"
+"Analyse BPM/Key/Genre" = "Analizar BPM/Key/Género"
+"Analyse all tracks without BPM/Key/Genre" = "Analizar todos los temas sin BPM/Key/Género"
 "Analyse a folder and its subfolders..." = "Analizar una carpeta y sus subcarpetas..."
 "Choose a folder to analyse" = "Elegí una carpeta para analizar"
 "No audio files in that folder" = "No hay archivos de audio en esa carpeta"
 "Cancel analysis" = "Cancelar análisis"
 "Load on deck A" = "Cargar en bandeja A"
 "Load on deck B" = "Cargar en bandeja B"
-"Analysing BPM/Key..." = "Analizando BPM/Key..."
+"Analysing BPM/Key/Genre..." = "Analizando BPM/Key/Género..."
 "files could not be tagged (read-only?)" = "archivos no se pudieron etiquetar (¿sólo lectura?)"
 
 "Sync on/off" = "Sync activar/desactivar"

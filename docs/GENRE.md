@@ -43,8 +43,10 @@ En este orden, y nunca se reemplaza un género que el archivo ya tiene:
 | Modelo propio sin conexión | Lo que todavía no tiene género, siempre que la app traiga un modelo entrenado con música real |
 
 La búsqueda en Discogs se hace al cargar un tema sin género en una bandeja (aunque ya tenga
-grilla), y en "Analizar todos los temas sin BPM/Key" y "Analizar una carpeta y sus
-subcarpetas...", incluso para archivos que ya tienen BPM y tonalidad. Usa el artista y el
+grilla), y en "Analizar todos los temas sin BPM/Key/Género" y "Analizar una carpeta y sus
+subcarpetas...", incluso para archivos que ya tienen BPM y tonalidad. "Analizar
+BPM/Key/Género" sobre temas elegidos vuelve a buscar el género aunque ya tengan uno, y lo
+reemplaza (si no encuentra nada, deja el que había). Usa el artista y el
 título de las etiquetas o, si faltan, el nombre del archivo ("Artista - Título.mp3"). Cada
 tema se busca una sola vez por sesión.
 
@@ -121,12 +123,13 @@ mismo en los dos lados.
 | Confianza | Archivo | Biblioteca |
 |---|---|---|
 | Alta (desde el umbral del entrenamiento) | Se escribe el género de la familia ("Techno", "Latin", "Hip-Hop") | Igual |
-| Baja | No se toca | Se muestra con "?" ("House?"), en gris |
+| Baja | También se escribe | Se muestra con "?" ("House?"), en gris |
 | "Otros" | No se toca (no es un género) | Nada |
 
 El umbral sale del entrenamiento: es la confianza desde la cual, en temas que el modelo no
-vio, acierta al menos el 85 %. Una adivinanza con "?" no se usa para corregir el BPM, y no
-impide que más adelante Discogs encuentre el género.
+vio, acierta al menos el 85 %. Una adivinanza con "?" no se usa para corregir el BPM. Como
+queda escrita en el archivo, para cambiarla hay que usar "Analizar BPM/Key/Género" sobre el
+tema (que busca de nuevo, también en Discogs).
 
 **Con qué se entrena.** Con clips de 30 segundos del
 [Free Music Archive](https://github.com/mdeff/fma) (FMA), y solo con los que tienen licencia

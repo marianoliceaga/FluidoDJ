@@ -76,15 +76,16 @@ void AnalysisQueue::setGenreModel (GenreModel model)
 }
 
 AnalysisQueue::GenreGuess AnalysisQueue::resolveGenre (const TrackInfo& info, const juce::File& file,
-                                                     const std::function<std::vector<float>()>& features)
+                                                     const std::function<std::vector<float>()>& features,
+                                                     bool redo)
 {
     GenreGuess guess;
 
-    if (info.genre.isNotEmpty())
+    if (info.genre.isNotEmpty() && ! redo)
     {
         guess.genre = info.genre;
     }
-    else if (const auto found = findGenreOnline (info, file); found.isConfident())
+    else if (const auto found = findGenreOnline (info, file, redo); found.isConfident())
     {
         guess = { found.genre, "Discogs", found.pageUrl, true, {} };
     }
@@ -100,9 +101,13 @@ AnalysisQueue::GenreGuess AnalysisQueue::resolveGenre (const TrackInfo& info, co
         {
             const auto prediction = model (features());
             if (const auto text = prediction.tagText(); text.isNotEmpty())
-                guess = { text, prediction.sure ? "FluidoDJ" : "FluidoDJ?", {}, prediction.sure, {} };
+                guess = { text, prediction.sure ? "FluidoDJ" : "FluidoDJ?", {}, true, {} };
         }
     }
+
+    // Looking again found nothing: the tags' genre stays.
+    if (guess.genre.isEmpty() && redo)
+        guess.genre = info.genre;
 
     // A guess is not trusted with the tempo either.
     if (! guess.source.endsWithChar ('?'))
@@ -116,7 +121,7 @@ void AnalysisQueue::setGenreLookup (GenreLookup lookup)
     genreLookup = std::move (lookup);
 }
 
-discogs::GenreMatch AnalysisQueue::findGenreOnline (const TrackInfo& info, const juce::File& file)
+discogs::GenreMatch AnalysisQueue::findGenreOnline (const TrackInfo& info, const juce::File& file, bool redo)
 {
     GenreLookup lookup;
     bool allowed = false;
@@ -126,7 +131,7 @@ discogs::GenreMatch AnalysisQueue::findGenreOnline (const TrackInfo& info, const
         allowed = onlineAllowed != nullptr && onlineAllowed();
     }
 
-    if (! allowed || lookup == nullptr || info.genre.isNotEmpty())
+    if (! allowed || lookup == nullptr || (info.genre.isNotEmpty() && ! redo))
         return {};
 
     // Without artist and title tags, a file name like "Artist - Title.mp3" will do.
@@ -146,9 +151,9 @@ discogs::GenreMatch AnalysisQueue::findGenreOnline (const TrackInfo& info, const
         return {};
 
     const auto key = (artist + "\n" + title).toLowerCase();
-    if (triedOnline.contains (key))
+    if (triedOnline.contains (key) && ! redo)
         return {};
-    triedOnline.add (key);
+    triedOnline.addIfNotAlreadyThere (key);
     return lookup (artist, title);
 }
 
@@ -341,9 +346,12 @@ void AnalysisQueue::run()
         }
 
         // Filling in: files whose tags already have both are not analysed (but may still
-        // get a genre). Either way the genre tells the analyser the tempo to expect.
+        // get a genre). Replacing finds the genre again too, over the one in the tags
+        // (kept when nothing is found). Either way the genre tells the analyser the
+        // tempo to expect.
         auto tags = TagReader::read (file);
-        const auto guess = resolveGenre (tags, file, [&] { return genre::modelInputFromFile (file, formats); });
+        const auto guess = resolveGenre (tags, file, [&] { return genre::modelInputFromFile (file, formats); },
+                                         mode == Mode::replace);
         const auto genreToWrite = guess.writeTag ? guess.genre : juce::String();
 
         if (mode == Mode::replace)
