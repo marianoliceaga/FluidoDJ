@@ -1,5 +1,6 @@
 #include <juce_core/juce_core.h>
 
+#include "genre/ClapGenre.h"
 #include "genre/Discogs.h"
 #include "genre/GenreFeatures.h"
 #include "genre/GenreModel.h"
@@ -26,7 +27,7 @@ public:
 
         beginTest ("families in table order, Otros last");
         expectEquals (families().joinIntoString ("|"),
-                      u ("House|Minimal|Disco y afines|Techno|Dark Techno|Trance|Breakbeats|Electro|UK Bass y Club|"
+                      u ("House|Minimal|Disco y afines|Techno|Trance|Breakbeats|Electro|UK Bass y Club|"
                          "Drum & Bass|Hard Dance|EDM y Crossover|Latino y urbano|Afro y global|Hip-hop y R&B|"
                          "Tango Electr\xc3\xb3nico|Otros"));
 
@@ -156,8 +157,8 @@ public:
                 { "Minimal", "Minimal" },
                 { "Minimal Techno", "Minimal" },
                 { "Tech House", "House" },
-                { "Dark Techno", "Dark Techno" },
-                { "Industrial", "Dark Techno" },
+                { "Dark Techno", "Techno" },
+                { "Industrial", "Techno" },
                 { "Detroit Techno", "Techno" },
                 { "Tango Electr\xc3\xb3nico", "Tango Electr\xc3\xb3nico" },
                 { "Tango Electronico", "Tango Electr\xc3\xb3nico" },
@@ -329,6 +330,39 @@ public:
         beginTest ("the app only uses a model trained on real music");
         expect (genre::isModelAvailable() == (genre::modelData().realMusic
                                                && genre::modelData().featureVersion == genre::featureVersion));
+
+        beginTest ("CLAP: its classifier is not run on features, nor the first model on embeddings");
+        {
+            const auto& c = genre::clap::classifierData();
+            expectEquals (c.featureVersion, genre::clap::embeddingVersion);
+            expect (c.mean.empty() || (int) c.mean.size() == genre::clap::embeddingSize);
+            expect (genre::predict (std::vector<float> ((size_t) genre::clap::embeddingSize, 0.0f)).family.isEmpty());
+            expect (genre::clap::predict (f).family.isEmpty());
+        }
+
+        beginTest ("CLAP: without it, the first model");
+        if (! genre::clap::isAvailable())
+        {
+            expect (genre::modelInput (audio.data(), (int) audio.size(), 44100.0) == f);
+            expect (genre::clap::embed (audio.data(), (int) audio.size(), 44100.0).empty());
+            const auto p = genre::predictWithBestModel (f);
+            expectEquals (p.family, genre::isModelAvailable() ? genre::predict (f).family : juce::String());
+        }
+
+        beginTest ("CLAP: an embedding when the encoder is next to the tests");
+        if (genre::clap::isAvailable())
+        {
+            const auto e = genre::clap::embed (audio.data(), (int) audio.size(), 44100.0);
+            expectEquals ((int) e.size(), genre::clap::embeddingSize);
+            expect (std::all_of (e.begin(), e.end(), [] (float v) { return std::isfinite (v); }));
+            expect (genre::modelInput (audio.data(), (int) audio.size(), 44100.0) == e);
+            expect (genre::predictWithBestModel (e).family.isNotEmpty());
+            expect (genre::clap::embed (audio.data(), 44100 * 9, 44100.0).empty(), "under 10 seconds");
+        }
+        else
+        {
+            logMessage ("CLAP not available here (no clap_audio.onnx next to the tests, or no CLAP model yet)");
+        }
     }
 };
 
