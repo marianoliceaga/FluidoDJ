@@ -292,7 +292,7 @@ El **género** sale, en este orden, de:
    escribe en el archivo. Cuando no está seguro, la librería lo marca en gris y con "?" (por
    ejemplo *House?*), para que sepas cuáles revisar.
 
-Los géneros se agrupan en **familias** (House, Minimal, Disco y afines, Techno, Dark Techno,
+Los géneros se agrupan en **familias** (House, Minimal, Disco y afines, Techno,
 Trance, Breakbeats, Electro, UK Bass y Club, Drum & Bass, Hard Dance, EDM y Crossover, Latino y
 urbano, Afro y global, Hip-hop y R&B, Tango Electrónico, Otros), que AlbumWall usa para elegir
 temas que combinen.

@@ -39,6 +39,58 @@ if(WIN32)
     FetchContent_MakeAvailable(asiosdk)
 endif()
 
+# --- ONNX Runtime (MIT): the CLAP genre model (Windows) --------------------------
+# The app looks for the CLAP encoder, clap_audio.onnx, next to the executable (made by
+# tools/genre/clap_export.py and clap_fp16.py; never committed). -DFLUIDODJ_CLAP_MODEL=path
+# copies one there after each build. Without it the app uses the first genre model.
+if(WIN32)
+    option(FLUIDODJ_CLAP "Genre detection with CLAP, through ONNX Runtime" ON)
+else()
+    option(FLUIDODJ_CLAP "Genre detection with CLAP, through ONNX Runtime (Windows only)" OFF)
+endif()
+set(FLUIDODJ_CLAP_MODEL "" CACHE FILEPATH "clap_audio.onnx to copy next to the executables (optional)")
+
+if(FLUIDODJ_CLAP)
+    if(NOT WIN32)
+        message(FATAL_ERROR "FLUIDODJ_CLAP is only set up for Windows")
+    endif()
+    # The official NuGet package: headers, import library and DLL.
+    FetchContent_Declare(
+        onnxruntime
+        URL      https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.32.0/microsoft.ml.onnxruntime.1.32.0.nupkg
+        URL_HASH SHA256=a9150bc2992cbbb6722070da9910e1ffa989a8bfc67bdd5bb8e745ca755641db
+        DOWNLOAD_NAME onnxruntime-1.32.0.zip
+        SOURCE_SUBDIR do-not-add-subdirectory)
+    FetchContent_MakeAvailable(onnxruntime)
+
+    add_library(onnxruntime SHARED IMPORTED)
+    set_target_properties(onnxruntime PROPERTIES
+        IMPORTED_LOCATION "${onnxruntime_SOURCE_DIR}/runtimes/win-x64/native/onnxruntime.dll"
+        IMPORTED_IMPLIB   "${onnxruntime_SOURCE_DIR}/runtimes/win-x64/native/onnxruntime.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${onnxruntime_SOURCE_DIR}/build/native/include")
+endif()
+
+# The CLAP genre code, and ONNX Runtime when the build has it. The DLL is delay-loaded:
+# the app starts (and falls back to the first model) without it.
+function(fluidodj_add_clap target)
+    target_sources(${target} PRIVATE src/genre/ClapGenre.cpp src/genre/ClapModelData.cpp)
+    if(FLUIDODJ_CLAP)
+        target_compile_definitions(${target} PRIVATE FLUIDODJ_CLAP=1)
+        target_link_libraries(${target} PRIVATE onnxruntime delayimp)
+        target_link_options(${target} PRIVATE /DELAYLOAD:onnxruntime.dll)
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:onnxruntime> $<TARGET_FILE_DIR:${target}>
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/ThirdPartyNotices.txt"
+                    "$<TARGET_FILE_DIR:${target}>/onnxruntime-ThirdPartyNotices.txt")
+        if(FLUIDODJ_CLAP_MODEL)
+            add_custom_command(TARGET ${target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${FLUIDODJ_CLAP_MODEL}" "$<TARGET_FILE_DIR:${target}>/clap_audio.onnx")
+        endif()
+    else()
+        target_compile_definitions(${target} PRIVATE FLUIDODJ_CLAP=0)
+    endif()
+endfunction()
+
 # --- TagLib (LGPL): audio file tags -------------------------------------------
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(BUILD_TESTING     OFF CACHE BOOL "" FORCE)
@@ -435,6 +487,10 @@ target_link_libraries(FluidoDJGenreTool
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
+
+fluidodj_add_clap(FluidoDJ)
+fluidodj_add_clap(FluidoDJTests)
+fluidodj_add_clap(FluidoDJGenreTool)
 
 # The LAME library goes next to each executable, and the executables look for it there.
 foreach(exe FluidoDJ FluidoDJTests)

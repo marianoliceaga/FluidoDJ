@@ -7,7 +7,7 @@
   installs the MSIX after that certificate is trusted ("Trusted People" store).
 #>
 param(
-    # Folder with FluidoDJ.exe and libmp3lame.dll.
+    # Folder with FluidoDJ.exe and the files that go with it (see release.yml).
     [Parameter(Mandatory)] [string] $AppDir,
     [Parameter(Mandatory)] [string] $Version,      # major.minor.patch
     [Parameter(Mandatory)] [string] $OutDir,
@@ -33,7 +33,7 @@ $work = Join-Path $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP 
 if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 New-Item "$work\Assets" -ItemType Directory | Out-Null
 New-Item $OutDir -ItemType Directory -Force | Out-Null
-foreach ($file in "FluidoDJ.exe", "libmp3lame.dll") { Copy-Item (Join-Path $AppDir $file) "$work\$file" }
+Copy-Item (Join-Path $AppDir '*') $work  # exe, DLLs, CLAP encoder
 foreach ($file in "EULA.md", "THIRD-PARTY-NOTICES.md") { Copy-Item "$PSScriptRoot\..\$file" "$work\$file" }
 
 # Logos from the app icon: the simpler drawing for the small ones.

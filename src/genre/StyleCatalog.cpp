@@ -215,7 +215,7 @@ namespace
             { "Latino y urbano", { "reggaeton", "perreo", "dembow", "cumbia", "cuarteto", "guaracha", "rkt",
                                    "trap latino", "latin", "latino", "salsa", "bachata", "merengue",
                                    "baile funk", "funk carioca", "urbano" } },
-            { "Dark Techno",     { "dark techno", "industrial", "ebm", "darkwave" } },
+            { "Techno",          { "dark techno", "industrial", "ebm", "darkwave" } }, // before "minimal"
             { "Minimal",         { "minimal", "microhouse" } },
             { "Techno",          { "techno" } },
             { "House",           { "house" } },

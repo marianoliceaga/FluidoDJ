@@ -288,7 +288,7 @@ The **genre** comes, in this order, from:
    to the file. When it is not sure, the library marks it in grey with a "?" (for example
    *House?*), so you know which ones to check.
 
-Genres are grouped into **families** (House, Minimal, Disco, Techno, Dark Techno, Trance,
+Genres are grouped into **families** (House, Minimal, Disco, Techno, Trance,
 Breakbeats, Electro, UK Bass, Drum & Bass, Hard Dance, EDM, Latin and urban, Afro and global,
 Hip-hop and R&B, Tango Electrónico, Other), which AlbumWall uses to choose tracks that go
 together.

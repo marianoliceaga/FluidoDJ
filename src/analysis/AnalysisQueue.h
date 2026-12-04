@@ -24,8 +24,8 @@ namespace bati
     missing: a BPM, key or genre already in the file's tags is never overwritten.
 
     Genre: the file's own, else the one its streaming service gives, else (when the
-    online lookup is on) Discogs', else the offline model's (genre::predict). A genre
-    found online is used only when it is sure enough. The model's guess is always
+    online lookup is on) Discogs', else the offline model's (genre::predictWithBestModel).
+    A genre found online is used only when it is sure enough. The model's guess is always
     written to the tags; an unsure one is marked in the library and shown with "?".
     Replacing looks the genre up again and keeps the old one when nothing is found.
     The genre's typical tempo settles half or double BPM readings. */
@@ -75,9 +75,10 @@ public:
     using GenreLookup = std::function<discogs::GenreMatch (const juce::String& artist, const juce::String& title)>;
     void setGenreLookup (GenreLookup);
 
-    /** Replaces the offline model (tests). Default: the built-in one, when it was
-        trained on real music. */
-    using GenreModel = std::function<genre::Prediction (const std::vector<float>& features)>;
+    /** Replaces the offline model (tests). Default: the best built-in one trained on real
+        music (genre::predictWithBestModel), which gets CLAP's embedding when the app has
+        CLAP and genre::extract()'s features otherwise. */
+    using GenreModel = std::function<genre::Prediction (const std::vector<float>& input)>;
     void setGenreModel (GenreModel);
 
 private:
