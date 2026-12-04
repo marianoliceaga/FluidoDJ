@@ -95,15 +95,17 @@ jobs:
       # Static C runtime: the portable exe runs without the Visual C++ redistributable.
       # The Discogs key and secret (repository secrets DISCOGS_KEY and DISCOGS_SECRET)
       # turn on the online genre lookup; without them the build works, with it off.
-      # The Polar organization id (repository variable POLAR_ORG_ID, public) turns on licence
-      # keys for copies bought on the website; FLUIDODJ_BUY_URL (variable) is where "Buy" goes.
+      # The Polar organization id turns on licence keys for copies bought on the website. It is
+      # public (it is sent with every licence check), so the ideapixel organization's id is the
+      # default; the repository variable POLAR_ORG_ID overrides it. FLUIDODJ_BUY_URL (variable)
+      # is where "Buy" goes.
       - name: Configure
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
           DISCOGS_KEY: ${{ secrets.DISCOGS_KEY }}
           DISCOGS_SECRET: ${{ secrets.DISCOGS_SECRET }}
-          POLAR_ORG_ID: ${{ vars.POLAR_ORG_ID }}
+          POLAR_ORG_ID: ${{ vars.POLAR_ORG_ID || 'b2efd629-8163-4de2-9f55-4f8d50a5bc89' }}
           BUY_URL: ${{ vars.FLUIDODJ_BUY_URL || 'https://ideapixel.com.ar/#fluidodj' }}
         run: >
           cmake -S . -B build -G Ninja
