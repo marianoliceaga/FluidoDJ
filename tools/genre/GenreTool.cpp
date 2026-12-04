@@ -4,6 +4,10 @@
 //       list.csv columns: file,label,group (more columns are ignored; paths absolute or
 //       relative to the list). Writes file,label,group and the features of each file
 //       that could be decoded, in the list's order.
+//   FluidoDJGenreTool clap <list.csv> <out.csv> [threads]
+//       The same with CLAP embeddings (clap_0..clap_511), computed as the app does: needs
+//       clap_audio.onnx and onnxruntime.dll next to the tool and a trained CLAP classifier.
+//       tools/genre/clap_features.py gives the same numbers faster, for training.
 //   FluidoDJGenreTool families
 //       Reads genre names from stdin, one per line, and prints "name<TAB>family" with
 //       the app's own mapping (styles::genreFamily), so training labels match the app.
@@ -11,11 +15,12 @@
 //       Writes synthetic tracks (the analysis bench's) and a list.csv labelled with
 //       their family: a small set to test the training pipeline end to end.
 //   FluidoDJGenreTool predict <file>...
-//       Prints the family the app's model gives each file.
+//       Prints the family the app's best model gives each file (CLAP when available).
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include "SyntheticMusic.h"
+#include "genre/ClapGenre.h"
 #include "genre/GenreFeatures.h"
 #include "genre/GenreModel.h"
 #include "genre/StyleCatalog.h"
@@ -26,7 +31,7 @@ using namespace bati;
 
 namespace
 {
-    int features (const juce::File& list, const juce::File& out, int threads)
+    int features (const juce::File& list, const juce::File& out, int threads, bool clap)
     {
         juce::StringArray lines;
         list.readLines (lines);
@@ -53,11 +58,11 @@ namespace
         juce::ThreadPool pool (juce::jmax (1, threads));
         for (auto& row : rows)
         {
-            pool.addJob ([&row, &done, &failed, total = (int) rows.size()]
+            pool.addJob ([&row, &done, &failed, clap, total = (int) rows.size()]
             {
                 juce::AudioFormatManager formats;
                 formats.registerBasicFormats();
-                const auto f = genre::extractFromFile (row.file, formats);
+                const auto f = clap ? genre::clap::embedFile (row.file, formats) : genre::extractFromFile (row.file, formats);
 
                 if (f.empty())
                 {
@@ -81,7 +86,14 @@ namespace
 
         // Quoted, so file names and artists with commas stay one cell.
         const auto cell = [] (const juce::String& s) { return "\"" + s.replace ("\"", "\"\"") + "\""; };
-        juce::String text ("file,label,group," + genre::featureNames().joinIntoString (",") + "\n");
+        juce::StringArray names (genre::featureNames());
+        if (clap)
+        {
+            names.clear();
+            for (int i = 0; i < genre::clap::embeddingSize; ++i)
+                names.add ("clap_" + juce::String (i));
+        }
+        juce::String text ("file,label,group," + names.joinIntoString (",") + "\n");
         for (const auto& row : rows)
             if (row.result.isNotEmpty())
                 text << cell (row.file.getFileName()) << "," << cell (row.label) << "," << cell (row.group) << row.result << "\n";
@@ -152,14 +164,14 @@ namespace
 
     int predict (const juce::StringArray& files)
     {
-        if (! genre::isModelAvailable())
+        if (! genre::clap::isAvailable() && ! genre::isModelAvailable())
             std::cerr << "(the built-in model is not trained on real music: " << genre::modelData().trainedOn << ")\n";
 
         juce::AudioFormatManager formats;
         formats.registerBasicFormats();
         for (const auto& path : files)
         {
-            const auto p = genre::predict (genre::extractFromFile (juce::File::getCurrentWorkingDirectory().getChildFile (path), formats));
+            const auto p = genre::predictWithBestModel (genre::modelInputFromFile (juce::File::getCurrentWorkingDirectory().getChildFile (path), formats));
             std::cout << path << "\t" << p.family << "\t" << juce::String (p.confidence, 2) << (p.sure ? "\tsure" : "") << "\n";
         }
         return 0;
@@ -173,7 +185,17 @@ int main (int argc, char* argv[])
 
     if (args.size() >= 3 && args[0] == "features")
         return features (cwd.getChildFile (args[1]), cwd.getChildFile (args[2]),
-                         args.size() > 3 ? args[3].getIntValue() : juce::SystemStats::getNumCpus());
+                         args.size() > 3 ? args[3].getIntValue() : juce::SystemStats::getNumCpus(), false);
+    if (args.size() >= 3 && args[0] == "clap")
+    {
+        if (! genre::clap::isAvailable())
+        {
+            std::cerr << "CLAP is not available (clap_audio.onnx, onnxruntime.dll or a trained classifier missing)\n";
+            return 1;
+        }
+        return features (cwd.getChildFile (args[1]), cwd.getChildFile (args[2]),
+                         args.size() > 3 ? args[3].getIntValue() : 2, true);
+    }
     if (args.size() >= 1 && args[0] == "families")
         return families();
     if (args.size() >= 2 && args[0] == "synthetic")
@@ -181,7 +203,7 @@ int main (int argc, char* argv[])
     if (args.size() >= 2 && args[0] == "predict")
         return predict (juce::StringArray (args.begin() + 1, args.size() - 1));
 
-    std::cerr << "usage: FluidoDJGenreTool features <list.csv> <out.csv> [threads] | families"
+    std::cerr << "usage: FluidoDJGenreTool features|clap <list.csv> <out.csv> [threads] | families"
                  " | synthetic <folder> [count] | predict <file>...\n";
     return 2;
 }

@@ -1,6 +1,7 @@
 #include <juce_core/juce_core.h>
 
 #include "analysis/TrackAnalyzer.h"
+#include "genre/ClapGenre.h"
 #include "genre/GenreFeatures.h"
 
 namespace bati
@@ -349,7 +350,9 @@ public:
             queue.setGenreModel ([&sure] (const std::vector<float>& features)
             {
                 genre::Prediction p;
-                if (features.size() == (size_t) genre::numFeatures())
+                // The model gets features, or CLAP's embedding when the tests have CLAP.
+                if (features.size() == (size_t) (genre::clap::isAvailable() ? genre::clap::embeddingSize
+                                                                             : genre::numFeatures()))
                 {
                     p.family = "Techno";
                     p.confidence = sure ? 0.95 : 0.4;

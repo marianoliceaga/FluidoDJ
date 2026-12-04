@@ -75,9 +75,10 @@ public:
     using GenreLookup = std::function<discogs::GenreMatch (const juce::String& artist, const juce::String& title)>;
     void setGenreLookup (GenreLookup);
 
-    /** Replaces the offline model (tests). Default: the built-in one, when it was
-        trained on real music. */
-    using GenreModel = std::function<genre::Prediction (const std::vector<float>& features)>;
+    /** Replaces the offline model (tests). Default: the best built-in one trained on real
+        music (genre::predictWithBestModel), which gets CLAP's embedding when the app has
+        CLAP and genre::extract()'s features otherwise. */
+    using GenreModel = std::function<genre::Prediction (const std::vector<float>& input)>;
     void setGenreModel (GenreModel);
 
 private:

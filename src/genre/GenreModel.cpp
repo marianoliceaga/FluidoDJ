@@ -14,7 +14,6 @@ juce::String tagTextForFamily (const juce::String& family)
         { "Minimal", "Minimal" },
         { "Disco y afines", "Disco" },
         { "Techno", "Techno" },
-        { "Dark Techno", "Dark Techno" },
         { "Trance", "Trance" },
         { "Breakbeats", "Breakbeats" },
         { "Electro", "Electro" },
@@ -42,9 +41,14 @@ bool isModelAvailable()
 
 Prediction predict (const std::vector<float>& features, const ModelData& m)
 {
+    return m.featureVersion == featureVersion ? runModel (features, m) : Prediction {};
+}
+
+Prediction runModel (const std::vector<float>& features, const ModelData& m)
+{
     const auto inputs = (int) m.mean.size();
     const auto classes = (int) m.classes.size();
-    if (classes == 0 || (int) features.size() != inputs || m.featureVersion != featureVersion)
+    if (classes == 0 || (int) features.size() != inputs)
         return {};
 
     std::vector<float> x ((size_t) inputs);

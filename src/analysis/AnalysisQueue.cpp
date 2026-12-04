@@ -1,7 +1,7 @@
 #include "analysis/AnalysisQueue.h"
 
 #include "analysis/TrackAnalyzer.h"
-#include "genre/GenreFeatures.h"
+#include "genre/ClapGenre.h"
 #include "library/TagReader.h"
 
 namespace bati
@@ -11,10 +11,7 @@ AnalysisQueue::AnalysisQueue (Library& l, AudioEngine& e)
     : juce::Thread ("Track analysis"), library (l), engine (e)
 {
     onlineAllowed = [] { return discogs::isAvailable(); };
-    genreModel = [] (const std::vector<float>& features)
-    {
-        return genre::isModelAvailable() ? genre::predict (features) : genre::Prediction {};
-    };
+    genreModel = [] (const std::vector<float>& input) { return genre::predictWithBestModel (input); };
     genreLookup = [] (const juce::String& artist, const juce::String& title)
     {
         juce::String error;
@@ -270,7 +267,7 @@ void AnalysisQueue::run()
             const auto local = ! loaded->info.isStreamed() && loaded->file.existsAsFile();
             const auto guess = resolveGenre (loaded->info, loaded->file, [&]
             {
-                return genre::extract (mono.data(), (int) mono.size(), loaded->sampleRate);
+                return genre::modelInput (mono.data(), (int) mono.size(), loaded->sampleRate);
             });
             const auto genreToWrite = guess.writeTag ? guess.genre : juce::String();
 
