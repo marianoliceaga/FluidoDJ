@@ -1,0 +1,31 @@
+@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+html { font-family: Inter, "Noto Sans", sans-serif; font-size: 10pt; color: #1b1d22; line-height: 1.45; }
+body { margin: 0; }
+.cover { height: 240mm; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; page-break-after: always; }
+.cover img { width: 46mm; height: 46mm; margin-bottom: 10mm; }
+.cover h1 { font-size: 34pt; margin: 0; border: 0; padding: 0; color: #111; page-break-before: avoid; }
+.cover .subtitle { font-size: 14pt; color: #6b5bd6; margin-top: 4mm; }
+.cover .note { font-size: 9pt; color: #777; margin-top: 30mm; }
+nav#TOC { page-break-after: always; }
+nav#TOC::before { content: var(--toc-title); display: block; font-size: 18pt; font-weight: 700; margin-bottom: 6mm; }
+nav#TOC ul { list-style: none; padding-left: 0; margin: 0; }
+nav#TOC > ul > li { margin-top: 3mm; font-weight: 600; }
+nav#TOC ul ul { padding-left: 6mm; font-weight: 400; }
+nav#TOC a { color: inherit; text-decoration: none; }
+h1 { font-size: 22pt; color: #6b5bd6; page-break-before: always; margin: 0 0 6mm; padding-bottom: 2mm;
+  border-bottom: 2px solid #6b5bd6; }
+h2 { font-size: 15pt; margin: 8mm 0 3mm; page-break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 5mm 0 2mm; page-break-after: avoid; color: #333; }
+p, li { orphans: 3; widows: 3; }
+a { color: #4a5fd0; }
+code { font-family: "JetBrains Mono", monospace; font-size: 8.8pt; background: #eef0f5; padding: 0.3mm 1.2mm; border-radius: 1mm; }
+table { border-collapse: collapse; width: 100%; margin: 3mm 0 4mm; page-break-inside: auto; font-size: 9.3pt; }
+tr { page-break-inside: avoid; }
+th { background: #24262d; color: #fff; text-align: left; padding: 1.6mm 2.4mm; font-weight: 600; }
+td { border-bottom: 1px solid #dde0e7; padding: 1.4mm 2.4mm; vertical-align: top; }
+tr:nth-child(even) td { background: #f6f7fa; }
+blockquote { margin: 4mm 0; padding: 2mm 4mm; background: #f1efff; border-left: 3px solid #6b5bd6; }
+figure { margin: 4mm 0 5mm; page-break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 120mm; border-radius: 2mm; box-shadow: 0 0.5mm 2mm rgba(0,0,0,.25); }
+figcaption { font-size: 8.5pt; color: #666; margin-top: 1.5mm; }

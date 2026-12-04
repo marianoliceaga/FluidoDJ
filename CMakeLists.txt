@@ -290,10 +290,12 @@ juce_add_binary_data(FluidoDJData
     HEADER_NAME BinaryData.h
     NAMESPACE   BinaryData
     SOURCES     resources/translations/es.txt
-                resources/icon/FluidoDJ64.png
+                resources/icon/FluidoDJLogo.png
                 ${FLUIDODJ_CONTROLLER_FILES}
                 EULA.md
-                THIRD-PARTY-NOTICES.md)
+                THIRD-PARTY-NOTICES.md
+                docs/manual/FluidoDJ-Manual-en.pdf
+                docs/manual/FluidoDJ-Manual-es.pdf)
 
 if(WIN32)
     target_include_directories(FluidoDJ PRIVATE "${asiosdk_SOURCE_DIR}/common")
