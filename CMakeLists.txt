@@ -290,7 +290,7 @@ juce_add_binary_data(FluidoDJData
     HEADER_NAME BinaryData.h
     NAMESPACE   BinaryData
     SOURCES     resources/translations/es.txt
-                resources/icon/FluidoDJ64.png
+                resources/icon/FluidoDJLogo.png
                 ${FLUIDODJ_CONTROLLER_FILES}
                 EULA.md
                 THIRD-PARTY-NOTICES.md)
