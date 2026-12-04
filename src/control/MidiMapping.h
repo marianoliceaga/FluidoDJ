@@ -15,6 +15,10 @@ struct MidiTarget
     juce::String id;
     int deck = -1;
 
+    /** deck value of the FX controls of controllers with one FX section for both decks:
+        they drive the decks chosen with the controller's FX channel switch. */
+    static constexpr int fxDecks = -2;
+
     bool operator== (const MidiTarget& o) const { return id == o.id && deck == o.deck; }
     bool isValid() const { return id.isNotEmpty(); }
 
@@ -43,15 +47,33 @@ namespace MidiParams
     bool isParameter (const juce::String& id);
 }
 
+/** Targets that only built-in controller mappings use (besides actions and parameters). */
+namespace MidiSpecial
+{
+    inline constexpr const char* jog       = "deck.jog";       // relative: nudges the deck
+    inline constexpr const char* scroll    = "library.scroll"; // relative: moves in the track list
+    inline constexpr const char* fxRoute   = "fx.route";       // held = FX on that deck, released = off
+    inline constexpr const char* fxRouteOnly = "fx.routeOnly"; // pressed = FX on that deck only (-1: both)
+    inline constexpr const char* none      = "none";           // a user's "do nothing" over a built-in control
+    inline constexpr const char* setPrefix = "set.";           // "set.padA.loop": a controller variable
+    inline constexpr const char* cyclePrefix = "cycle.";       // "cycle.padA": next value of the variable
+
+    bool isSpecial (const juce::String& id);
+}
+
 struct MidiMapping
 {
-    enum class Mode { button, absolute, relative };
+    /** relative: two's complement steps (1 = +1, 127 = -1); relativeOffset: steps around
+        64 (65 = +1, 63 = -1), as Pioneer jog wheels send them. */
+    enum class Mode { button, absolute, relative, relativeOffset };
 
     juce::String device;   // input device name ("" = any)
     int channel = 1;       // 1..16
     bool isNote = true;    // note or CC
     int number = 0;        // 0..127
     Mode mode = Mode::button;
+    bool invert = false;   // absolute: 127 = minimum
+    juce::String when;     // built-in mappings: "padA=loop" (a controller variable's value)
     MidiTarget target;
 
     bool matches (const juce::String& deviceName, const juce::MidiMessage&) const;
@@ -64,6 +86,17 @@ struct MidiMapping
 
     /** Relative encoder value (1..63 = up, 65..127 = down, two's complement) to steps. */
     static int relativeSteps (int value) { return value < 64 ? value : value - 128; }
+
+    /** Steps of a relative control in this mapping's mode. */
+    int stepsFor (int value) const { return mode == Mode::relativeOffset ? value - 64 : relativeSteps (value); }
+
+    bool isRelative() const { return mode == Mode::relative || mode == Mode::relativeOffset; }
+
+    /** Same physical control (device, channel, note or CC number). */
+    bool sameControl (const MidiMapping& o) const
+    {
+        return device == o.device && channel == o.channel && isNote == o.isNote && number == o.number;
+    }
 
     /** Learning a CC: a knob or fader sends each value once while it moves; an endless
         encoder repeats the same value ("+1, +1, +1"). */
