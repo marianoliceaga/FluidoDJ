@@ -326,7 +326,9 @@ public:
     {
         beginTest ("an endless session over real files plays, beatmixes into the next track and keeps the peaks down");
 
-        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("fluidodj-albumwall");
+        // Not "fluidodj-albumwall": on a case-insensitive file system that is the controller's
+        // downloads folder (FluidoDJ-albumwall), which it empties on start, taking the tracks with it.
+        const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("fluidodj-albumwall-session");
         dir.deleteRecursively();
         dir.createDirectory();
 
