@@ -100,6 +100,7 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 "Current session" = "Sesión actual"
 "Artist" = "Artista"
 "Title" = "Título"
+"Folder" = "Carpeta"
 "Key" = "Key"
 "Time" = "Hora"
 "Deck" = "Bandeja"
