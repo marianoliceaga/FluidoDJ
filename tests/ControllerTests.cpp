@@ -1,0 +1,304 @@
+#include <juce_audio_basics/juce_audio_basics.h>
+
+#include "audio/Sampler.h"
+#include "control/ControllerPresets.h"
+
+#include <BinaryData.h>
+
+#include <algorithm>
+#include <set>
+
+namespace bati
+{
+
+class ControllerTests : public juce::UnitTest
+{
+public:
+    ControllerTests() : juce::UnitTest ("Controllers and sampler", "FluidoDJ") {}
+
+    static juce::MidiMessage note (int channel, int number, bool on = true)
+    {
+        return on ? juce::MidiMessage::noteOn (channel, number, (juce::uint8) 127) : juce::MidiMessage::noteOff (channel, number);
+    }
+
+    static juce::MidiMessage cc (int channel, int number, int value)
+    {
+        return juce::MidiMessage::controllerEvent (channel, number, value);
+    }
+
+    /** Targets the built-in mapping gives a message (as "id@deck"), without user mappings. */
+    static juce::StringArray targets (ControllerState& state, const juce::MidiMessage& m)
+    {
+        MidiMap none;
+        juce::StringArray list;
+        for (const auto* mapping : ControllerPresets::resolve (none, &state, "dev", m))
+            list.add (mapping->target.toString());
+        return list;
+    }
+
+    static bool hasTarget (const ControllerPreset& p, const MidiTarget& t)
+    {
+        return std::any_of (p.mappings.begin(), p.mappings.end(), [&] (const MidiMapping& m) { return m.target == t; });
+    }
+
+    void runTest() override
+    {
+        beginTest ("Built-in presets load without errors");
+        {
+            int files = 0;
+            for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+            {
+                const juce::String file (BinaryData::originalFilenames[i]);
+                if (! file.endsWith (".controller.xml"))
+                    continue;
+
+                ++files;
+                int size = 0;
+                const auto* data = BinaryData::getNamedResource (BinaryData::namedResourceList[i], size);
+                const auto xml = juce::XmlDocument::parse (juce::String::fromUTF8 (data, size));
+                expect (xml != nullptr, file);
+                if (xml == nullptr)
+                    continue;
+
+                juce::StringArray errors;
+                const auto preset = ControllerPreset::fromXml (*xml, errors);
+                expect (errors.isEmpty(), file + ": " + errors.joinIntoString ("; "));
+                expect (preset.mappings.size() >= 20, file);
+            }
+
+            expectEquals (files, 9);
+            expectEquals ((int) ControllerPresets::getBuiltIn().size(), 9);
+        }
+
+        beginTest ("Every preset drives the essentials on both decks");
+        {
+            std::set<juce::String> ids;
+            for (const auto& p : ControllerPresets::getBuiltIn())
+            {
+                expect (ids.insert (p.id).second, "duplicate id " + p.id);
+
+                for (int d = 0; d < 2; ++d)
+                    for (const auto* id : { "deck.play", "deck.cue", "deck.sync", "deck.tempo", "deck.jog",
+                                            "mixer.volume", "mixer.filter", "deck.hotcue1" })
+                        expect (hasTarget (p, { id, d }), p.name + " has no " + id + "@" + juce::String (d));
+
+                expect (hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
+
+                int samplerSlots = 0;
+                for (int s = 1; s <= 8; ++s)
+                    samplerSlots += hasTarget (p, { "global.sampler" + juce::String (s), -1 }) ? 1 : 0;
+                expectEquals (samplerSlots, 8, p.name + " sampler");
+
+                // The same control in the same mode does one thing (DDJ-200's TRANSITION FX
+                // routes the effect to both decks, then switches it).
+                for (size_t i = 0; i < p.mappings.size(); ++i)
+                    for (size_t j = i + 1; j < p.mappings.size(); ++j)
+                    {
+                        const auto& a = p.mappings[i];
+                        const auto& b = p.mappings[j];
+                        if (a.sameControl (b) && a.when == b.when)
+                            expect (a.target.id == MidiSpecial::fxRouteOnly && b.target.id == "deck.fx",
+                                    p.name + ": " + a.describeControl() + " " + a.target.toString() + " / " + b.target.toString());
+                    }
+            }
+        }
+
+        beginTest ("AlbumWall's Take Over / Back where a free button fits");
+        {
+            for (const auto& p : ControllerPresets::getBuiltIn())
+            {
+                const auto expected = p.id != "pioneer-ddj-200" && p.id != "hercules-starlight" && p.id != "numark-party-mix-2";
+                expect (hasTarget (p, { "global.albumWallToggle", -1 }) == expected, p.name);
+            }
+        }
+
+        beginTest ("Device names find their preset");
+        {
+            const auto idFor = [] (const juce::String& deviceName)
+            {
+                const auto* p = ControllerPresets::findFor (deviceName);
+                return p != nullptr ? p->id : juce::String ("-");
+            };
+
+            expectEquals (idFor ("DDJ-RB"), juce::String ("pioneer-ddj-rb"));
+            expectEquals (idFor ("2- DDJ-400"), juce::String ("pioneer-ddj-400"));
+            expectEquals (idFor ("DDJ-FLX4"), juce::String ("pioneer-ddj-flx4"));
+            expectEquals (idFor ("DDJ-FLX2"), juce::String ("pioneer-ddj-flx2"));
+            expectEquals (idFor ("DDJ-200"), juce::String ("pioneer-ddj-200"));
+            expectEquals (idFor ("DJControl Inpulse 200 MK3"), juce::String ("hercules-inpulse-200-mk3"));
+            expectEquals (idFor ("DJControl Starlight"), juce::String ("hercules-starlight"));
+            expectEquals (idFor ("MixTrack GO"), juce::String ("numark-mixtrack-go"));
+            expectEquals (idFor ("Party Mix II"), juce::String ("numark-party-mix-2"));
+            expectEquals (idFor ("PARTYMIX MKII MIDI"), juce::String ("numark-party-mix-2"));
+            expectEquals (idFor ("Launchpad Mini"), juce::String ("-"));
+            expectEquals (idFor ("DDJ-SB3"), juce::String ("-"));
+        }
+
+        beginTest ("DDJ-RB messages");
+        {
+            ControllerState rb (ControllerPresets::findFor ("DDJ-RB"));
+            expect (rb.preset != nullptr);
+            if (rb.preset == nullptr)
+                return;
+
+            expectEquals (targets (rb, note (1, 0x0B)).joinIntoString (","), juce::String ("deck.play@0"));
+            expectEquals (targets (rb, note (2, 0x0B)).joinIntoString (","), juce::String ("deck.play@1"));
+            expectEquals (targets (rb, note (2, 0x0B, false)).joinIntoString (","), juce::String ("deck.play@1"));
+            expectEquals (targets (rb, note (7, 0x46)).joinIntoString (","), juce::String ("library.load@0"));
+            expectEquals (targets (rb, note (7, 0x59)).joinIntoString (","), juce::String ("global.albumWallToggle"));
+            expectEquals (targets (rb, note (8, 0x02)).joinIntoString (","), juce::String ("deck.hotcue3@0"));
+            expectEquals (targets (rb, note (9, 0x0A)).joinIntoString (","), juce::String ("deck.deleteHotcue3@1"));
+            expectEquals (targets (rb, note (9, 0x37)).joinIntoString (","), juce::String ("global.sampler8"));
+            expectEquals (targets (rb, cc (7, 0x1F, 64)).joinIntoString (","), juce::String ("master.crossfader"));
+            expectEquals (targets (rb, cc (1, 0x1F, 65)).joinIntoString (","), juce::String ("deck.jog@0"));
+            expect (targets (rb, note (3, 0x0B)).isEmpty());
+
+            MidiMap none;
+            const auto jog = ControllerPresets::resolve (none, &rb, "dev", cc (1, 0x21, 0x43));
+            expect (jog.size() == 1 && jog[0]->stepsFor (0x43) == 3 && jog[0]->stepsFor (0x3E) == -2);
+
+            const auto tempo = ControllerPresets::resolve (none, &rb, "dev", cc (2, 0x00, 0));
+            expect (tempo.size() == 1 && tempo[0]->invert && tempo[0]->mode == MidiMapping::Mode::absolute);
+
+            const auto browse = ControllerPresets::resolve (none, &rb, "dev", cc (7, 0x40, 0x7F));
+            expect (browse.size() == 1 && browse[0]->stepsFor (0x7F) == -1 && browse[0]->target.id == MidiSpecial::scroll);
+
+            // A control the user learned replaces the built-in one; the others stay.
+            MidiMap user;
+            MidiMapping learned;
+            learned.device = "DDJ-RB";
+            learned.channel = 1;
+            learned.number = 0x0B;
+            learned.target = { "global.record", -1 };
+            user.set (learned);
+
+            const auto replaced = ControllerPresets::resolve (user, &rb, "DDJ-RB", note (1, 0x0B));
+            expect (replaced.size() == 1 && replaced[0]->target.id == "global.record");
+            const auto kept = ControllerPresets::resolve (user, &rb, "DDJ-RB", note (1, 0x0C));
+            expect (kept.size() == 1 && kept[0]->target.toString() == "deck.cue@0");
+
+            // Silenced built-in controls ("none") don't remove each other.
+            MidiMapping silence = learned;
+            silence.number = 0x0C;
+            silence.target = { MidiSpecial::none, -1 };
+            user.set (silence);
+            silence.number = 0x58;
+            user.set (silence);
+            expectEquals ((int) user.getMappings().size(), 3);
+        }
+
+        beginTest ("Shared FX section follows the channel switch");
+        {
+            const auto* ddj400 = ControllerPresets::findFor ("DDJ-400");
+            expect (ddj400 != nullptr);
+            ControllerState state (ddj400);
+            MidiMap none;
+            const auto wet = ControllerPresets::resolve (none, &state, "dev", cc (5, 0x02, 100));
+            expect (wet.size() == 1 && wet[0]->target.id == "fx.wet" && wet[0]->target.deck == MidiTarget::fxDecks);
+            expectEquals (targets (state, note (5, 0x11)).joinIntoString (","), juce::String ("fx.routeOnly@1"));
+            expectEquals (targets (state, note (5, 0x14)).joinIntoString (","), juce::String ("fx.routeOnly"));
+        }
+
+        beginTest ("Pad modes kept by the app (Mixtrack Go, Party Mix II)");
+        {
+            ControllerState go (ControllerPresets::findFor ("Mixtrack Go"));
+            expectEquals (targets (go, note (5, 0x14)).joinIntoString (","), juce::String ("deck.hotcue1@0"));
+            expectEquals (targets (go, note (5, 0x00)).joinIntoString (","), juce::String ("cycle.padA"));
+
+            expect (go.applyVariableTarget ("cycle.padA"));
+            expectEquals (targets (go, note (5, 0x14)).joinIntoString (","), juce::String ("deck.loop@0"));
+            expectEquals (targets (go, note (6, 0x14)).joinIntoString (","), juce::String ("deck.hotcue1@1"));
+
+            go.applyVariableTarget ("cycle.padA");
+            go.applyVariableTarget ("cycle.padA");
+            expectEquals (targets (go, note (5, 0x17)).joinIntoString (","), juce::String ("global.sampler4"));
+            go.applyVariableTarget ("cycle.padB");
+            go.applyVariableTarget ("cycle.padB");
+            go.applyVariableTarget ("cycle.padB");
+            expectEquals (targets (go, note (6, 0x14)).joinIntoString (","), juce::String ("global.sampler5"));
+            go.applyVariableTarget ("cycle.padA");
+            expectEquals (targets (go, note (5, 0x14)).joinIntoString (","), juce::String ("deck.hotcue1@0"));
+
+            ControllerState party (ControllerPresets::findFor ("Party Mix II"));
+            expectEquals (targets (party, note (6, 0x0B)).joinIntoString (","), juce::String ("set.padB.sampler"));
+            expect (party.applyVariableTarget ("set.padB.sampler"));
+            expectEquals (targets (party, note (6, 0x15)).joinIntoString (","), juce::String ("global.sampler6"));
+            expectEquals (targets (party, note (5, 0x15)).joinIntoString (","), juce::String ("deck.hotcue2@0"));
+        }
+
+        beginTest ("Mapping options are saved");
+        {
+            MidiMapping m;
+            m.device = "DDJ-RB";
+            m.channel = 2;
+            m.isNote = false;
+            m.number = 0x21;
+            m.mode = MidiMapping::Mode::relativeOffset;
+            m.invert = true;
+            m.when = "padA=loop";
+            m.target = { MidiSpecial::jog, 1 };
+
+            const auto back = MidiMapping::fromXml (*m.toXml());
+            expect (back.has_value());
+            if (back.has_value())
+            {
+                expect (back->mode == MidiMapping::Mode::relativeOffset && back->invert && back->when == m.when);
+                expect (back->target == m.target && back->sameControl (m));
+            }
+        }
+
+        beginTest ("Sampler");
+        {
+            for (int s = 0; s < Sampler::numSlots; ++s)
+            {
+                const auto sound = Sampler::makeBuiltIn (s);
+                expect (sound != nullptr && sound->audio.getNumSamples() > 4000, Sampler::getBuiltInName (s));
+                if (sound != nullptr)
+                {
+                    const auto peak = sound->audio.getMagnitude (0, sound->audio.getNumSamples());
+                    expect (peak > 0.5f && peak < 0.75f, Sampler::getBuiltInName (s));
+                    expect (sound->getReferenceCount() > 0 && sound->audio.getNumSamples() < 44100 * 3);
+                }
+            }
+
+            Sampler sampler;
+            sampler.prepare (48000.0);
+            juce::AudioBuffer<float> out (2, 512);
+
+            const auto renderPeak = [&]
+            {
+                out.clear();
+                sampler.render (out.getWritePointer (0), out.getWritePointer (1), 512);
+                return out.getMagnitude (0, 512);
+            };
+
+            expectEquals (renderPeak(), 0.0f);
+            sampler.trigger (6); // kick
+            expect (renderPeak() > 0.01f);
+            expect (sampler.isPlaying (6));
+            sampler.stop (6);
+            expectEquals (renderPeak(), 0.0f);
+            expect (! sampler.isPlaying (6));
+
+            // A short sound ends by itself.
+            Sampler::Sound::Ptr blip (new Sampler::Sound());
+            blip->audio.setSize (2, 100);
+            blip->audio.clear();
+            blip->audio.setSample (0, 10, 1.0f);
+            blip->audio.setSample (1, 10, 1.0f);
+            sampler.setSound (0, blip);
+            sampler.trigger (0);
+            expect (renderPeak() > 0.0f);
+            expect (! sampler.isPlaying (0));
+            expectEquals (renderPeak(), 0.0f);
+
+            sampler.volume = 0.0f;
+            sampler.trigger (6);
+            expectEquals (renderPeak(), 0.0f);
+        }
+    }
+};
+
+static ControllerTests controllerTests;
+
+} // namespace bati

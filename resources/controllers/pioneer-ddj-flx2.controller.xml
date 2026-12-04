@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AlphaTheta DDJ-FLX2. Source: "DDJ-FLX2 List of MIDI Messages" E1 (AlphaTheta).
+     It has no browser, LOAD, trim or master section buttons: tracks load from the app.
+     Pad modes are chosen on the controller (SHIFT + BEAT SYNC, then a pad):
+     mode 1 hotcues, mode 2 FX, mode 3 loops, mode 4 sampler.
+     SMART FADER: AlbumWall Take Over / Back. -->
+<CONTROLLER id="pioneer-ddj-flx2" name="AlphaTheta DDJ-FLX2" match="ddjflx2"
+            source="AlphaTheta, DDJ-FLX2 List of MIDI Messages E1" verified="no">
+  <GLOBAL ch="7">
+    <MAP note="0x01" target="global.albumWallToggle"/>
+    <MAP cc="0x1F" target="master.crossfader"/>
+    <MAP cc="0x08" target="master.volume"/>
+    <MAP cc="0x0D" target="master.phones"/>
+    <MAP cc="0x17" target="mixer.filter@0"/>
+    <MAP cc="0x18" target="mixer.filter@1"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x0B" target="deck.play"/>
+    <MAP note="0x0C" target="deck.cue"/>
+    <MAP note="0x58" target="deck.sync"/>
+    <MAP cc="0x00" target="deck.tempo" invert="yes"/>
+    <MAP cc="0x22" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x23" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x21" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x29" mode="relative64" target="deck.jog"/>
+    <MAP note="0x54" target="deck.headphoneCue"/>
+    <MAP cc="0x13" target="mixer.volume"/>
+    <MAP cc="0x07" target="mixer.high"/>
+    <MAP cc="0x0B" target="mixer.mid"/>
+    <MAP cc="0x0F" target="mixer.low"/>
+  </DECKS>
+  <DECKS ch="8 10">
+    <PADS note="0x00" count="8" target="deck.hotcue{n}"/>
+    <MAP note="0x10" target="deck.fx"/>
+    <MAP note="0x11" target="deck.fxNext"/>
+    <MAP note="0x12" target="deck.fxAmountDown"/>
+    <MAP note="0x13" target="deck.fxAmountUp"/>
+    <MAP note="0x14" target="deck.fxWetDown"/>
+    <MAP note="0x15" target="deck.fxWetUp"/>
+    <MAP note="0x60" target="deck.loop"/>
+    <MAP note="0x61" target="deck.loopHalve"/>
+    <MAP note="0x62" target="deck.loopDouble"/>
+    <MAP note="0x63" target="deck.loopIn"/>
+    <MAP note="0x64" target="deck.loopOut"/>
+    <MAP note="0x66" target="deck.jumpBack"/>
+    <MAP note="0x67" target="deck.jumpForward"/>
+    <PADS note="0x30" count="8" target="global.sampler{n}"/>
+  </DECKS>
+  <DECKS ch="9 11">
+    <PADS note="0x00" count="8" target="deck.deleteHotcue{n}"/>
+    <PADS note="0x30" count="8" target="global.sampler{n}"/>
+  </DECKS>
+</CONTROLLER>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJControl Inpulse 200 MK3. Hercules has not published this model's MIDI
+     list yet: the messages follow "MIDI commands of Hercules DJControl Inpulse 200"
+     (Guillemot V1.0), which the Inpulse 300 shares, with the MK3's third EQ band (MID)
+     where the Inpulse 300 has it. Check on the hardware and correct with MIDI LEARN.
+     Pad modes are switched by the controller (HOT CUE, FX; SHIFT: LOOP, SAMPLER) and each
+     sends its own notes; shift is handled by the controller (shifted controls send on
+     channels 4-6). ASSIST./PREP.: AlbumWall Take Over / Back. -->
+<CONTROLLER id="hercules-inpulse-200-mk3" name="Hercules DJControl Inpulse 200 MK3" match="inpulse200"
+            source="Guillemot, MIDI commands of Hercules DJControl Inpulse 200 V1.0 (MK3 not published)" verified="no">
+  <GLOBAL ch="1">
+    <MAP note="0x00" target="library.mode"/>
+    <MAP note="0x03" target="global.albumWallToggle"/>
+    <MAP cc="0x00" target="master.crossfader"/>
+    <MAP cc="0x01" mode="relative" target="library.scroll"/>
+    <MAP cc="0x03" target="master.volume"/>
+    <MAP cc="0x04" target="master.phones"/>
+  </GLOBAL>
+  <DECKS ch="2 3">
+    <MAP note="0x05" target="deck.sync"/>
+    <MAP note="0x06" target="deck.cue"/>
+    <MAP note="0x07" target="deck.play"/>
+    <MAP note="0x09" target="deck.loop"/>
+    <MAP note="0x0A" target="deck.loopOut"/>
+    <MAP note="0x0C" target="deck.headphoneCue"/>
+    <MAP note="0x0D" target="library.load"/>
+    <MAP cc="0x00" target="mixer.volume"/>
+    <MAP cc="0x01" target="mixer.filter"/>
+    <MAP cc="0x02" target="mixer.low"/>
+    <MAP cc="0x03" target="mixer.mid"/>
+    <MAP cc="0x04" target="mixer.high"/>
+    <MAP cc="0x05" target="mixer.gain"/>
+    <MAP cc="0x08" target="deck.tempo"/>
+    <MAP cc="0x09" mode="relative" target="deck.jog"/>
+    <MAP cc="0x0A" mode="relative" target="deck.jog"/>
+  </DECKS>
+  <!-- With SHIFT -->
+  <DECKS ch="5 6">
+    <MAP note="0x05" target="deck.master"/>
+    <MAP note="0x09" target="deck.loopHalve"/>
+    <MAP note="0x0A" target="deck.loopDouble"/>
+    <MAP cc="0x04" target="mixer.gain"/>
+    <MAP cc="0x08" target="deck.tempo"/>
+    <MAP cc="0x09" mode="relative" target="deck.jog"/>
+    <MAP cc="0x0A" mode="relative" target="deck.jog"/>
+  </DECKS>
+  <!-- Pads: hotcues, loops (roll), FX, sampler (deck A: sounds 1-4, deck B: 5-8) -->
+  <DECKS ch="7 8">
+    <PADS note="0x00" count="4" target="deck.hotcue{n}"/>
+    <PADS note="0x08" count="4" target="deck.deleteHotcue{n}"/>
+    <MAP note="0x10" target="deck.loop"/>
+    <MAP note="0x11" target="deck.loopHalve"/>
+    <MAP note="0x12" target="deck.loopDouble"/>
+    <MAP note="0x13" target="deck.jumpForward"/>
+    <MAP note="0x20" target="deck.fx"/>
+    <MAP note="0x21" target="deck.fxNext"/>
+    <MAP note="0x22" target="deck.fxAmountDown"/>
+    <MAP note="0x23" target="deck.fxAmountUp"/>
+    <PADS note="0x30" count="4" first="1 5" target="global.sampler{n}"/>
+    <PADS note="0x38" count="4" first="1 5" target="global.sampler{n}"/>
+  </DECKS>
+</CONTROLLER>

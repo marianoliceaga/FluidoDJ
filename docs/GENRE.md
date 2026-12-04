@@ -8,15 +8,16 @@ modelo propio dentro de la app).
 Son las familias de estilos de AlbumWall-DJ, con su tabla de estilos portada a C++
 (`src/genre/StyleCatalog.*`, con los tests de AlbumWall-DJ portados en `tests/GenreTests.cpp`):
 
-House · Minimal · Disco y afines · Techno · Dark Techno · Trance · Breakbeats · Electro ·
-UK Bass y Club · Drum & Bass · Hard Dance · EDM y Crossover · Latino y urbano · Afro y global ·
-Hip-hop y R&B · Tango Electrónico · Otros
+House · Minimal · Disco y afines · Techno · Trance · Breakbeats · Electro · UK Bass y Club ·
+Drum & Bass · Hard Dance · EDM y Crossover · Latino y urbano · Afro y global · Hip-hop y R&B ·
+Tango Electrónico · Otros
 
-Minimal, Dark Techno, Breakbeats, Electro y Tango Electrónico se agregaron el 01/12/2026 (en los
-dos programas) para los géneros de la biblioteca propia: "Breaks y Electro" se partió en dos, Nu
-Rave pasó a Electro, Minimal House, Deep Tech, Minimal Techno y Microhouse a Minimal, e
-Industrial Techno, EBM y Darkwave a Dark Techno. "House" y "Techno" solos ahora son estilos de su
-familia.
+Minimal, Breakbeats, Electro y Tango Electrónico se agregaron el 01/12/2026 (en los dos
+programas) para los géneros de la biblioteca propia: "Breaks y Electro" se partió en dos, Nu Rave
+pasó a Electro, y Minimal House, Deep Tech, Minimal Techno y Microhouse a Minimal. "House" y
+"Techno" solos ahora son estilos de su familia. Dark Techno fue una familia aparte hasta el
+03/12/2026: ahora es un estilo de Techno, como Industrial Techno, EBM y Darkwave, porque era la
+mayor fuente de confusión del modelo (ver más abajo).
 
 En el archivo se escribe el estilo tal como lo da la fuente ("Deep House", "Reggaetón"). La
 familia se calcula a partir de él (`styles::genreFamily`):
@@ -42,8 +43,10 @@ En este orden, y nunca se reemplaza un género que el archivo ya tiene:
 | Modelo propio sin conexión | Lo que todavía no tiene género, siempre que la app traiga un modelo entrenado con música real |
 
 La búsqueda en Discogs se hace al cargar un tema sin género en una bandeja (aunque ya tenga
-grilla), y en "Analizar todos los temas sin BPM/Key" y "Analizar una carpeta y sus
-subcarpetas...", incluso para archivos que ya tienen BPM y tonalidad. Usa el artista y el
+grilla), y en "Analizar todos los temas sin BPM/Key/Género" y "Analizar una carpeta y sus
+subcarpetas...", incluso para archivos que ya tienen BPM y tonalidad. "Analizar
+BPM/Key/Género" sobre temas elegidos vuelve a buscar el género aunque ya tengan uno, y lo
+reemplaza (si no encuentra nada, deja el que había). Usa el artista y el
 título de las etiquetas o, si faltan, el nombre del archivo ("Artista - Título.mp3"). Cada
 tema se busca una sola vez por sesión.
 
@@ -120,12 +123,13 @@ mismo en los dos lados.
 | Confianza | Archivo | Biblioteca |
 |---|---|---|
 | Alta (desde el umbral del entrenamiento) | Se escribe el género de la familia ("Techno", "Latin", "Hip-Hop") | Igual |
-| Baja | No se toca | Se muestra con "?" ("House?"), en gris |
+| Baja | También se escribe | Se muestra con "?" ("House?"), en gris |
 | "Otros" | No se toca (no es un género) | Nada |
 
 El umbral sale del entrenamiento: es la confianza desde la cual, en temas que el modelo no
-vio, acierta al menos el 85 %. Una adivinanza con "?" no se usa para corregir el BPM, y no
-impide que más adelante Discogs encuentre el género.
+vio, acierta al menos el 85 %. Una adivinanza con "?" no se usa para corregir el BPM. Como
+queda escrita en el archivo, para cambiarla hay que usar "Analizar BPM/Key/Género" sobre el
+tema (que busca de nuevo, también en Discogs).
 
 **Con qué se entrena.** Con clips de 30 segundos del
 [Free Music Archive](https://github.com/mdeff/fma) (FMA), y solo con los que tienen licencia
@@ -164,10 +168,49 @@ temas de la música propia etiquetados por carpeta (House, Electro, Hip Hop, Tan
 Breakbeats, Techno y Dark Techno; Minimal quedó afuera por tener 11 temas), más los clips libres
 de las familias que la biblioteca no tiene, y House y Hip-hop. Se dejaron afuera los clips libres
 de Techno y de "Breaks y Electro". La música no sale de la PC: solo se suben los pesos del modelo
-y su informe (`docs/genre-model-report.md`), no la lista de temas. Acierta el 37,6 % (antes,
-30,6 %) y escribe el género en el 6 % de los temas, con 85 % de aciertos. El techo lo ponen los
-114 números que escucha el modelo: para separar mejor Electro, Breakbeats o Techno de Dark Techno
-hacen falta números más ricos.
+y su informe (`docs/genre-model-report.md`), no la lista de temas. Con Dark Techno como familia
+propia acertaba el 37,6 % (el primero, solo con clips libres, 30,6 %). Desde el 03/12/2026, con
+Techno y Dark Techno como una familia, acierta el 43,7 % y escribe el género en el 18 % de los
+temas, con 85 % de aciertos.
+
+**Huellas de modelos preentrenados (prueba del 03/12/2026).** Con los 7 géneros de la biblioteca
+y validación por artista (5 tandas), el acierto fue: los 114 números, 48-53 %; PANNs (AudioSet),
+52-56 %; CLAP (`laion/clap-htsat-unfused`), 57-59 %; los dos juntos, 60 %. Con Techno y Dark
+Techno unidos, CLAP llega a 72-74 %. La mayor parte del error viene de géneros que se pisan, más
+que de lo que escucha el modelo.
+
+## Modelo con CLAP (desde el 03/12/2026)
+
+Por esa prueba, la app ahora usa CLAP cuando lo tiene, y el modelo de los 114 números queda de
+respaldo.
+
+- **Qué es.** El codificador de audio de CLAP (LAION, `laion/clap-htsat-unfused`, licencia
+  Apache 2.0, que permite el uso comercial) convierte cada ventana de 10 segundos en una huella
+  de 512 números. Una red chica entrenada por nosotros (`src/genre/ClapModelData.cpp`) elige la
+  familia a partir de la huella. La app toma hasta tres ventanas de los 30 segundos del medio,
+  a 48 kHz, y promedia las huellas.
+- **Cómo corre.** Con ONNX Runtime 1.32 (Microsoft, MIT), que se baja al compilar desde su
+  paquete oficial de NuGet. `onnxruntime.dll` se carga recién cuando hace falta: si falta ella,
+  el runtime de Visual C++ o el modelo, la app arranca igual y usa el modelo anterior. Corre en
+  un solo hilo, el del análisis (prioridad baja), para no competir con el audio en vivo:
+  unos 2,7 segundos por tema.
+- **El archivo del modelo.** `clap_audio.onnx` (69 MB) va al lado de `FluidoDJ.exe`. No se sube
+  al repositorio: lo generan `tools/genre/clap_export.py` (exporta el codificador con su etapa
+  de espectrograma, comprobando que da lo mismo que el original) y `tools/genre/clap_fp16.py`
+  (guarda los pesos en 16 bits, sin cambiar el resultado: coseno 0,9999998). El workflow de
+  release lo genera con versiones fijas, lo guarda en caché y lo incluye en el zip portable, el
+  instalador y el MSIX, junto con `onnxruntime.dll` y el runtime de Visual C++. Para compilar
+  en la PC con el modelo: `-DFLUIDODJ_CLAP_MODEL=ruta\clap_audio.onnx`.
+- **Las mismas huellas.** Las huellas que calcula la app y las de Python (`clap_features.py`,
+  con las que se entrena) coinciden en 99,4-99,9 % (coseno), medido en temas de la biblioteca.
+- **Resultado (03/12/2026).** Con la biblioteca (2.157 temas) y los clips libres (2.550), las
+  mismas 13 familias y la misma validación por artista: acierta el 49,0 % (balanceado 41,3 %) y
+  escribe el género en el 25,5 % de los temas con 85 % de aciertos. El modelo de 114 números,
+  43,7 % y 17,9 %. Informe: `docs/genre-model-clap-report.md`.
+- **Entrenar.** `python tools/genre/clap_features.py features lista.csv huellas.csv --model
+  clap_audio.onnx` y luego `python tools/genre/train.py huellas.csv --clap --real --out
+  src/genre/ClapModelData.cpp`. `FluidoDJGenreTool clap` calcula lo mismo con el código de la
+  app, más lento.
 
 La app usa el modelo solo si fue entrenado con música real (`--real`) y con la misma
 versión de los números (`genre::featureVersion`). El que viene en el código hasta el primer

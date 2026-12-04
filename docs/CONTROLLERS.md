@@ -1,0 +1,88 @@
+# MIDI controllers
+
+FluidoDJ has a built-in mapping for these controllers. It loads by itself when the
+controller is connected (the MIDI input's name is recognised), so the controller works
+without any setup. Everything can still be changed with **MIDI LEARN**: a control you
+learn replaces the built-in mapping of that control only, and it is saved apart (in the
+user's `mappings.batimidi`). Right-clicking a control in LEARN also silences the built-in
+controls for it. **Preferences > Controllers** lists the connected controllers, turns a
+built-in mapping off, and goes back to the built-in mapping (forgets what was learned).
+
+| Controller | MIDI input name (matched) | Source of the MIDI messages | Tried on the hardware |
+|---|---|---|---|
+| Pioneer DDJ-RB | `DDJ-RB` | Pioneer DJ, *DDJ-RB List of MIDI messages* | Not yet (TekTek tests first) |
+| Pioneer DDJ-400 | `DDJ-400` | Pioneer DJ, *DDJ-400 List of MIDI messages* v1.00 | No |
+| Pioneer DDJ-FLX4 | `DDJ-FLX4` | AlphaTheta, *DDJ-FLX4 MIDI message List* E1 | No |
+| Pioneer DDJ-200 | `DDJ-200` | Pioneer DJ, *DDJ-200 List of MIDI messages* E2 | No |
+| AlphaTheta DDJ-FLX2 | `DDJ-FLX2` | AlphaTheta, *DDJ-FLX2 List of MIDI Messages* E1 | No |
+| Hercules DJControl Inpulse 200 MK3 | contains `Inpulse 200` | Guillemot, *MIDI commands of Hercules DJControl Inpulse 200* V1.0. The MK3's own list is not published: its messages are assumed to follow the Inpulse 200/300 scheme | No, least certain |
+| Hercules DJControl Starlight | contains `Starlight` | Hercules DJControl MIDI scheme, as used by the Mixxx Starlight mapping made with Hercules support (numbers only) | No |
+| Numark Mixtrack Go | `Mixtrack Go` | Numark publishes none: community Mixxx mapping (numbers only) | No |
+| Numark Party Mix II | `Party Mix II` / `MKII` / `2` | Numark publishes none: community Mixxx mapping (numbers only) | No |
+
+Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
+no code or text from them is in FluidoDJ.
+
+The mappings are XML files in [`resources/controllers`](../resources/controllers), embedded
+in the app at build time. The format is described in `src/control/ControllerPresets.h`.
+Fixing a control after trying it on the hardware is a one-line change there.
+
+## What the controls do
+
+The same layout on every controller, as far as its controls allow:
+
+| Control | Action |
+|---|---|
+| PLAY, CUE, SYNC | Play/pause, cue, sync. SHIFT + SYNC: make master (where SHIFT + SYNC is free) |
+| Tempo fader | Tempo, with soft takeover (moves only after passing the current value) |
+| Jog wheel (top and ring) | Nudge: speeds the deck up or slows it down while turning. No scratch or search |
+| Channel fader, TRIM, EQ, FILTER / CFX | Same controls of the deck's mixer strip |
+| Crossfader, MASTER, HEADPHONES level and mix, CUE | Same controls of the master section |
+| Browser knob, push | Move in the track list, enlarge the library |
+| LOAD | Load the selected track on that deck |
+| **SHIFT + LOAD** | **AlbumWall: Take Over / Back** (takes over when AlbumWall plays, goes back when taken over) |
+| LOOP IN / OUT, RELOOP/EXIT, 4 BEAT | Loop in, loop out, loop on/off. SHIFT + IN/OUT: halve/double (DDJ-400, FLX4) |
+| CUE/LOOP CALL ◀ ▶ | Beatjump back/forward |
+| FX buttons and knobs | The deck's FX: on/off, next effect, parameter (BEAT ◀ ▶), dry/wet (LEVEL/DEPTH) |
+
+Pads, by pad mode:
+
+| Pad mode | Pads |
+|---|---|
+| HOT CUE | Hotcues 1-8 (1-4 on four-pad controllers). SHIFT + pad deletes |
+| BEAT LOOP / LOOP / ROLL (SLICER on the DDJ-RB) | 1 loop on/off, 2 halve, 3 double, 4 loop in, 5 loop out, 7 beatjump back, 8 forward. Four pads: 1 loop on/off, 2 halve, 3 double, 4 beatjump forward |
+| BEAT JUMP | Beatjump back (1, 5) and forward (2, 6) |
+| PAD FX / FX | 1 FX on/off, 2 next effect, 3/4 parameter down/up, 5/6 dry/wet down/up |
+| SAMPLER | Sampler sounds 1-8. Four-pad controllers: deck A pads play 1-4, deck B pads 5-8 |
+
+The **Sampler** is new with the controller mappings: eight one-shot sounds played over the
+mix (after the decks and AlbumWall, before the master level). Each slot has a built-in
+sound made by the app (air horn, siren, laser, riser, impact, clap, kick, snare roll) until
+the user picks an audio file in **Preferences > Sampler** (up to 30 seconds). The Sampler
+1-8 actions can also have keyboard keys.
+
+### Controller notes
+
+- **DDJ-RB**: pad modes HOT CUE, PAD FX1, SLICER (FluidoDJ has no slicer, so these pads hold
+  the loop controls), SAMPLER; SHIFT + mode button: BEAT JUMP. FX1 and FX2 are deck 1's and
+  deck 2's FX. SHIFT + LOOP IN: loop on/off; SHIFT + LOOP OUT: double.
+- **DDJ-400**: BEAT FX is one unit; the CH SELECT switch picks deck 1, deck 2 or both (MASTER).
+- **DDJ-FLX4**: as the DDJ-400; the FX CH SELECT switch turns the FX on deck 1, deck 2 or both.
+- **DDJ-200**: no browser, LOAD, trim or master knob (load tracks from the app). Pads are
+  hotcues; SHIFT + pad plays the sampler. TRANSITION FX switches the FX on both decks.
+  No free button for AlbumWall.
+- **DDJ-FLX2**: no browser or LOAD. Pad modes 1-4 (SHIFT + BEAT SYNC, then a pad): hotcues,
+  FX, loops, sampler. **SMART FADER** is AlbumWall Take Over / Back.
+- **Inpulse 200 MK3**: **ASSIST./PREP.** is AlbumWall Take Over / Back. SHIFT + HIGH: gain.
+- **Starlight**: no browser or LOAD; SHIFT + FILTER: FX dry/wet, SHIFT + BASS: FX parameter.
+  No free button for AlbumWall. Its base lights stay in their automatic mode.
+- **Mixtrack Go**: the pads send the same notes in every mode, so FluidoDJ keeps the mode:
+  MODE cycles hotcue, loop, FX, sampler. FILTER/LOW is the filter.
+- **Party Mix II**: CUE, LOOP, SAMPLER and EFFECT pick the pad mode (kept by FluidoDJ).
+  No SHIFT, so no AlbumWall button. Its light show stays in its automatic mode.
+
+## LEDs
+
+Buttons with an on/off state (play, sync, loop, FX, headphone cue, hotcues, sampler pads) get LED
+feedback on the controller's MIDI output with the same message (velocity 127 = on, 0 = off),
+which is how all these controllers take it.

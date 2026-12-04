@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJControl Starlight. Source: the Hercules DJControl Inpulse/Starlight MIDI
+     scheme, as in the Mixxx project's Starlight mapping made with Hercules technical
+     support (only the message numbers are used). No browser or LOAD: tracks load from
+     the app, and AlbumWall's Take Over / Back stays on the app's buttons and keys.
+     The base lights stay in the controller's automatic mode.
+     Pad modes are switched by the controller (HOT CUE, LOOP, FX, SAMPLER); shift is
+     handled by the controller (shifted controls send on channels 5-6). -->
+<CONTROLLER id="hercules-starlight" name="Hercules DJControl Starlight" match="starlight"
+            source="Hercules DJControl MIDI scheme (Mixxx Starlight mapping, Hercules support)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x00" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="2 3">
+    <MAP note="0x05" target="deck.sync"/>
+    <MAP note="0x06" target="deck.cue"/>
+    <MAP note="0x07" target="deck.play"/>
+    <MAP note="0x0C" target="deck.headphoneCue"/>
+    <MAP cc="0x00" target="mixer.volume"/>
+    <MAP cc="0x01" target="mixer.filter"/>
+    <MAP cc="0x02" target="mixer.low"/>
+    <MAP cc="0x08" target="deck.tempo"/>
+    <MAP cc="0x09" mode="relative" target="deck.jog"/>
+    <MAP cc="0x0A" mode="relative" target="deck.jog"/>
+  </DECKS>
+  <!-- With SHIFT: FILTER = FX dry/wet, BASS = FX parameter -->
+  <DECKS ch="5 6">
+    <MAP note="0x05" target="deck.master"/>
+    <MAP cc="0x01" target="fx.wet"/>
+    <MAP cc="0x02" target="fx.amount"/>
+    <MAP cc="0x0A" mode="relative" target="deck.jog"/>
+  </DECKS>
+  <DECKS ch="7 8">
+    <PADS note="0x00" count="4" target="deck.hotcue{n}"/>
+    <PADS note="0x08" count="4" target="deck.deleteHotcue{n}"/>
+    <MAP note="0x10" target="deck.loop"/>
+    <MAP note="0x11" target="deck.loopHalve"/>
+    <MAP note="0x12" target="deck.loopDouble"/>
+    <MAP note="0x13" target="deck.jumpForward"/>
+    <MAP note="0x20" target="deck.fx"/>
+    <MAP note="0x21" target="deck.fxNext"/>
+    <MAP note="0x22" target="deck.fxAmountDown"/>
+    <MAP note="0x23" target="deck.fxAmountUp"/>
+    <PADS note="0x30" count="4" first="1 5" target="global.sampler{n}"/>
+    <PADS note="0x38" count="4" first="1 5" target="global.sampler{n}"/>
+  </DECKS>
+</CONTROLLER>

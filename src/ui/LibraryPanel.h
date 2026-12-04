@@ -40,6 +40,10 @@ public:
     void moveSelection (int delta);
     void loadSelected (int deck);
 
+    /** Ctrl+A: selects every track the Collection shows (only the search results while
+        searching). False when the Collection is not the view on screen. */
+    bool selectAllTracks();
+
     /** AlbumWall's tab, shown in place of the tables when its sidebar row is chosen. */
     void setAlbumWallPanel (juce::Component*);
     void showAlbumWall();
@@ -60,7 +64,7 @@ private:
     friend class HistoryModel;
     friend class StreamModel;
 
-    enum Column { colPlayed = 1, colArtist, colTitle, colBpm, colKey, colDuration, colGenre, colLicence };
+    enum Column { colPlayed = 1, colArtist, colTitle, colBpm, colKey, colDuration, colGenre, colLicence, colFolder };
     enum HistoryColumn { hTime = 1, hDeck, hArtist, hTitle };
 
     /** What the right side shows. */

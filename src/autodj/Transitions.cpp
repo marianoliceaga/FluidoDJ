@@ -150,7 +150,7 @@ namespace
     /** Families of the style catalogue counted as four-on-the-floor, or as songs. */
     const std::set<juce::String>& danceFamilies()
     {
-        static const std::set<juce::String> set { "House", "Minimal", "Disco y afines", "Techno", "Dark Techno", "Trance", "Hard Dance" };
+        static const std::set<juce::String> set { "House", "Minimal", "Disco y afines", "Techno", "Trance", "Hard Dance" };
         return set;
     }
 

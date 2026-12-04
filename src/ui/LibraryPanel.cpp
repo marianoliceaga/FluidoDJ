@@ -204,6 +204,10 @@ public:
                     drawCheck (g, area, Palette::accent);
                 break;
 
+            case colFolder:
+                g.drawText (track.getFolderName(), area.reduced (4.0f, 0.0f), juce::Justification::centredLeft, true);
+                break;
+
             case colArtist:
                 g.drawText (track.artist, area.reduced (4.0f, 0.0f), juce::Justification::centredLeft, true);
                 break;
@@ -487,6 +491,7 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
     const int sortable = F::visible | F::resizable | F::sortable;
     auto& header = collectionTable.getHeader();
     header.addColumn ({}, colPlayed, 26, 26, 26, F::visible);
+    header.addColumn ("Folder", colFolder, 160, 60, 1000, sortable);
     header.addColumn ("Artist", colArtist, 220, 60, 2000, sortable);
     header.addColumn ("Title", colTitle, 320, 60, 3000, sortable);
     header.addColumn ("BPM", colBpm, 70, 50, 120, sortable);
@@ -735,6 +740,7 @@ void LibraryPanel::retranslate()
         header->setColumnName (colGenre, TRANS ("Genre"));
     }
 
+    collectionTable.getHeader().setColumnName (colFolder, TRANS ("Folder"));
     streamTable.getHeader().setColumnName (colLicence, TRANS ("Licence"));
 
     auto& historyHeader = historyTable.getHeader();
@@ -818,7 +824,7 @@ void LibraryPanel::refilter()
 
         if (! words.isEmpty())
         {
-            const auto haystack = (t.artist + " " + t.title + " " + t.genre + " " + t.file.getFileName()).toLowerCase();
+            const auto haystack = (t.artist + " " + t.title + " " + t.genre + " " + t.file.getFileName() + " " + t.getFolderName()).toLowerCase();
             bool all = true;
 
             for (const auto& w : words)
@@ -844,6 +850,7 @@ void LibraryPanel::refilter()
             case colKey:      result = x.key.sortIndex() - y.key.sortIndex(); break;
             case colDuration: result = compareNumbers (x.duration, y.duration); break;
             case colGenre:    result = x.genre.compareNatural (y.genre); break;
+            case colFolder:   result = x.getFolderName().compareNatural (y.getFolderName()); break;
             default:          result = x.artist.compareNatural (y.artist); break;
         }
 
@@ -879,6 +886,14 @@ void LibraryPanel::updateStatus()
 {
     const auto noFolders = library.getFolders().isEmpty();
     addFolderButton.setVisible (noFolders && showingCollection());
+
+    // Analysis progress stands out in bold bright yellow; everything else is dim.
+    const auto highlight = [this] (bool on)
+    {
+        status.setColour (juce::Label::textColourId, on ? Palette::busy : Palette::textDim);
+        status.setFont (juce::FontOptions (15.0f, on ? juce::Font::bold : juce::Font::plain));
+    };
+    highlight (false);
 
     if (showingStream())
     {
@@ -916,8 +931,11 @@ void LibraryPanel::updateStatus()
     else if (downloadError.isNotEmpty())
         status.setText (downloadError, juce::dontSendNotification);
     else if (analysis.isBusy())
-        status.setText (TRANS ("Analysing BPM/Key...") + " " + juce::String (analysis.getDone()) + " / "
+    {
+        highlight (true);
+        status.setText (TRANS ("Analysing BPM/Key/Genre...") + " " + juce::String (analysis.getDone()) + " / "
                           + juce::String (analysis.getTotal()), juce::dontSendNotification);
+    }
     else if (library.isScanning())
         status.setText (TRANS ("Scanning...") + " " + juce::String (library.getScannedCount()), juce::dontSendNotification);
     else if (analysis.getWriteFailures() > 0)
@@ -1092,17 +1110,17 @@ void LibraryPanel::showTrackMenu (int row)
 
     juce::Array<juce::File> missing;
     for (const auto& t : library.getTracks())
-        if (t.bpm <= 0.0 || ! t.key.isValid())
+        if (t.bpm <= 0.0 || ! t.key.isValid() || t.genre.isEmpty())
             missing.add (t.file);
 
     enum { analyseSelected = 1, analyseMissing, analyseFolder, cancel, loadA, loadB };
 
     juce::PopupMenu menu;
-    menu.addItem (analyseSelected, selected.size() == 1 ? TRANS ("Analyse BPM/Key")
-                                                         : TRANS ("Analyse BPM/Key") + " (" + juce::String (selected.size())
+    menu.addItem (analyseSelected, selected.size() == 1 ? TRANS ("Analyse BPM/Key/Genre")
+                                                         : TRANS ("Analyse BPM/Key/Genre") + " (" + juce::String (selected.size())
                                                              + " " + TRANS ("tracks") + ")",
                   ! selected.isEmpty());
-    menu.addItem (analyseMissing, TRANS ("Analyse all tracks without BPM/Key") + " (" + juce::String (missing.size()) + ")",
+    menu.addItem (analyseMissing, TRANS ("Analyse all tracks without BPM/Key/Genre") + " (" + juce::String (missing.size()) + ")",
                   ! missing.isEmpty());
     menu.addItem (analyseFolder, TRANS ("Analyse a folder and its subfolders..."));
 
@@ -1441,6 +1459,15 @@ void LibraryPanel::textEditorTextChanged (juce::TextEditor&)
         case View::session:
         case View::albumWall:      break;
     }
+}
+
+bool LibraryPanel::selectAllTracks()
+{
+    if (! showingCollection() || visible.empty())
+        return false;
+
+    collectionTable.selectRangeOfRows (0, (int) visible.size() - 1, true);
+    return true;
 }
 
 void LibraryPanel::textEditorReturnKeyPressed (juce::TextEditor&)

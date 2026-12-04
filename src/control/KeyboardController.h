@@ -30,7 +30,7 @@ public:
     std::function<void (int delta)> onLibraryMove;
     std::function<void (int deck)> onLibraryLoad;
     std::function<void()> onLibrarySearch, onToggleLibraryMode, onToggleRecording;
-    std::function<void()> onAlbumWallTakeOver, onAlbumWallBack;
+    std::function<void()> onAlbumWallTakeOver, onAlbumWallBack, onAlbumWallToggle;
 
     /** Returns true if the key was used. */
     bool keyPressed (const juce::KeyPress&);
@@ -41,6 +41,9 @@ public:
     /** A MIDI button: down starts the action (or triggers it), up ends hold and
         continuous actions. deck < 0 on a deck action means the focused deck. */
     void midiButton (Action, int deck, bool down);
+
+    /** Resolves a deck action's deck: < 0 means the focused deck. */
+    int resolveDeck (int deck) const { return deck < 0 ? focus.get() : deck; }
 
     /** Called with every action a key triggers (MIDI learn picks keyboard actions). */
     std::function<bool (Action, int deck)> onActionKey;
