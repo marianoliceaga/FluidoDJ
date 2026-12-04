@@ -12,6 +12,8 @@ param(
     [Parameter(Mandatory)] [string] $Version,      # major.minor.patch
     [Parameter(Mandatory)] [string] $OutDir,
     [string] $Icon = "$PSScriptRoot\..\resources\icon\FluidoDJ.png",
+    # Simpler drawing of the icon for the small logos (44 and 50 px).
+    [string] $SmallIcon = "$PSScriptRoot\..\resources\icon\FluidoDJSmall.png",
     # Identity reserved for the app in Partner Center (Product identity, Store ID 9MWMQDD4XTHV,
     # reserved 2026-12-01).
     [string] $PackageName = '2036Mendoza.FluidoDJ',
@@ -34,11 +36,13 @@ New-Item $OutDir -ItemType Directory -Force | Out-Null
 Copy-Item (Join-Path $AppDir '*') $work  # exe, DLLs, CLAP encoder
 foreach ($file in "EULA.md", "THIRD-PARTY-NOTICES.md") { Copy-Item "$PSScriptRoot\..\$file" "$work\$file" }
 
-# Logos from the app icon.
+# Logos from the app icon: the simpler drawing for the small ones.
 Add-Type -AssemblyName System.Drawing
-$source = [System.Drawing.Image]::FromFile((Resolve-Path $Icon))
+$big = [System.Drawing.Image]::FromFile((Resolve-Path $Icon))
+$small = [System.Drawing.Image]::FromFile((Resolve-Path $SmallIcon))
 foreach ($logo in @{ 'Square44x44Logo' = 44; 'Square150x150Logo' = 150; 'StoreLogo' = 50 }.GetEnumerator()) {
     $size = $logo.Value
+    $source = if ($size -le 64) { $small } else { $big }
     $bitmap = New-Object System.Drawing.Bitmap $size, $size
     $g = [System.Drawing.Graphics]::FromImage($bitmap)
     $g.InterpolationMode = 'HighQualityBicubic'
@@ -48,7 +52,8 @@ foreach ($logo in @{ 'Square44x44Logo' = 44; 'Square150x150Logo' = 150; 'StoreLo
     $bitmap.Save("$work\Assets\$($logo.Key).png", [System.Drawing.Imaging.ImageFormat]::Png)
     $bitmap.Dispose()
 }
-$source.Dispose()
+$big.Dispose()
+$small.Dispose()
 
 @"
 <?xml version="1.0" encoding="utf-8"?>

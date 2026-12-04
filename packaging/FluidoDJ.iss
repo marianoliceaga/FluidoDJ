@@ -27,6 +27,7 @@ DisableProgramGroupPage=yes
 LicenseFile=..\EULA.md
 OutputDir={#OutputDir}
 OutputBaseFilename=FluidoDJ-{#AppVersion}-Setup
+SetupIconFile=..\resources\icon\FluidoDJ.ico
 UninstallDisplayIcon={app}\FluidoDJ.exe
 Compression=lzma2
 SolidCompression=yes
