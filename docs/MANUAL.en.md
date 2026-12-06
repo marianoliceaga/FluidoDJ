@@ -254,7 +254,8 @@ and meter, plus:
 
 **Preferences > Library** lists the folders FluidoDJ scans (subfolders included). **Add
 folder...**, **Remove** and **Rescan** manage them. New files appear when you rescan or open the
-app.
+app. Shortcuts (*.lnk*) and links inside a music folder are followed too, so a shortcut to a
+folder on another drive brings in that folder and its subfolders.
 
 ### Importing from other DJ software
 

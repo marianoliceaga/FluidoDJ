@@ -297,6 +297,75 @@ public:
     }
 };
 
+class LibraryLinkTests : public juce::UnitTest
+{
+public:
+    LibraryLinkTests() : juce::UnitTest ("Library links", "FluidoDJ") {}
+
+    void runTest() override
+    {
+        const auto root = juce::File::createTempFile ("fluidodj-links");
+        const auto music = root.getChildFile ("music");
+        const auto elsewhere = root.getChildFile ("elsewhere");
+        music.createDirectory();
+        elsewhere.getChildFile ("deep").createDirectory();
+        writeTaggedWav (music.getChildFile ("a.wav"), "Artist A", "Title A", "125", "8A");
+        writeTaggedWav (elsewhere.getChildFile ("deep").getChildFile ("b.wav"), "Artist B", "Title B", "130", "9A");
+
+        bool linked = false;
+       #if JUCE_WINDOWS
+        // A shortcut (.lnk) to the other folder, and one back to the music folder (a loop).
+        linked = elsewhere.createShortcut ("Elsewhere", music.getChildFile ("Elsewhere.lnk"))
+              && music.createShortcut ("Music", elsewhere.getChildFile ("Music.lnk"));
+       #else
+        // A symbolic link to the other folder, and one back to the music folder (a loop).
+        linked = elsewhere.createSymbolicLink (music.getChildFile ("elsewhere"), true)
+              && music.createSymbolicLink (elsewhere.getChildFile ("music"), true);
+       #endif
+        expect (linked);
+
+        beginTest ("The walk follows links into other folders and subfolders, once");
+        {
+            juce::StringArray names;
+            Library::forEachAudioFile ({ music }, [&] (const juce::File& f, const juce::File& musicFolder,
+                                                     juce::int64, juce::int64)
+            {
+                names.add (f.getFileName());
+                expect (musicFolder == music);
+                return true;
+            });
+            names.sort (true);
+            expectEquals (names.joinIntoString (","), juce::String ("a.wav,b.wav"));
+        }
+
+        const auto dbFile = root.getSiblingFile ("fluidodj-links-test.db");
+        dbFile.deleteFile();
+        {
+            Database db (dbFile.getFullPathName());
+            Library library (db);
+
+            beginTest ("Tracks reached through a link stay after a rescan");
+            library.addFolder (music);
+            waitForScan (library);
+            expectEquals ((int) library.getTracks().size(), 2);
+            library.rescan();
+            waitForScan (library);
+            expectEquals ((int) library.getTracks().size(), 2);
+
+            beginTest ("Removing the music folder removes the linked tracks too");
+            library.removeFolder (music);
+            expectEquals ((int) library.getTracks().size(), 0);
+        }
+
+        dbFile.deleteFile();
+        dbFile.getSiblingFile (dbFile.getFileName() + "-wal").deleteFile();
+        dbFile.getSiblingFile (dbFile.getFileName() + "-shm").deleteFile();
+        root.deleteRecursively (false);
+    }
+};
+
+static LibraryLinkTests libraryLinkTests;
+
 class HistoryTests : public juce::UnitTest
 {
 public:
