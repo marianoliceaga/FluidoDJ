@@ -161,6 +161,53 @@ namespace
         return env;
     }
 
+
+    //==========================================================================
+    /** The first drop: the low end, its level every 10 ms, and the stretches compared. */
+    constexpr double bassHz = 150.0;
+    constexpr double levelHopSec = 0.01;
+    constexpr double blockSec = 0.5;
+    constexpr double dropSideSec = 6.0;
+    constexpr double quietBassDb = -8.0;
+    constexpr double fullBassDb = -4.0;
+    constexpr double maxDropSearchSec = 240.0;
+    constexpr double dropGridSec = 20.0;
+    constexpr int maxDropCandidates = 6;
+
+    /** Mean power below bassHz every levelHopSec, through two 2nd-order low-passes (24 dB/oct). */
+    std::vector<double> bassPowers (const std::vector<float>& mono, double sampleRate)
+    {
+        const auto w = 2.0 * juce::MathConstants<double>::pi * bassHz / sampleRate;
+        const auto alpha = std::sin (w) / (2.0 * std::sqrt (0.5));
+        const auto a0 = 1.0 + alpha;
+        const Biquad lp { (1.0 - std::cos (w)) / 2.0 / a0, (1.0 - std::cos (w)) / a0, (1.0 - std::cos (w)) / 2.0 / a0,
+                          -2.0 * std::cos (w) / a0, (1.0 - alpha) / a0 };
+
+        const auto hop = std::max (1, (int) std::lround (levelHopSec * sampleRate));
+        std::vector<double> powers (mono.size() / (size_t) hop, 0.0);
+        std::array<double, 4> s1 {}, s2 {};
+        const auto run = [] (const Biquad& f, std::array<double, 4>& s, double x)
+        {
+            const auto y = f.b0 * x + f.b1 * s[0] + f.b2 * s[1] - f.a1 * s[2] - f.a2 * s[3];
+            s = { x, s[0], y, s[2] };
+            return y;
+        };
+
+        for (size_t h = 0; h < powers.size(); ++h)
+        {
+            double sum = 0.0;
+            for (size_t i = h * (size_t) hop; i < (h + 1) * (size_t) hop; ++i)
+            {
+                const auto y = run (lp, s2, run (lp, s1, (double) mono[i]));
+                sum += y * y;
+            }
+            powers[h] = sum / hop;
+        }
+        return powers;
+    }
+
+    double dbToPower (double db) { return std::pow (10.0, db / 10.0); }
+
     double at (const std::vector<double>& values, double x)
     {
         const auto i = (int) std::floor (x);
@@ -418,6 +465,100 @@ std::optional<BeatGrid> gridFrom (const WindowAnalysis& result, double offsetSec
     return g;
 }
 
+std::optional<double> firstDrop (const AudioView& audio, double fromSec, double toSec)
+{
+    const auto mono = toMono (audio);
+    const auto powers = bassPowers (mono, audio.sampleRate);
+    const auto hops = (int) powers.size();
+    const auto hopSec = std::max (1, (int) std::lround (levelHopSec * audio.sampleRate)) / audio.sampleRate;
+    const auto toHop = [hopSec] (double sec) { return (int) std::lround (sec / hopSec); };
+    const auto first = std::max (0, toHop (fromSec));
+    const auto last = std::min (hops, toHop (toSec));
+    const auto block = toHop (blockSec);
+    const auto side = toHop (dropSideSec);
+    if (last - first < 4 * side)
+        return std::nullopt;
+
+    std::vector<double> prefix ((size_t) hops + 1, 0.0);
+    for (int h = 0; h < hops; ++h)
+        prefix[(size_t) h + 1] = prefix[(size_t) h] + powers[(size_t) h];
+    const auto mean = [&prefix] (int from, int to) { return (prefix[(size_t) to] - prefix[(size_t) from]) / std::max (1, to - from); };
+
+    // The typical low end: the 70th percentile of half-second blocks over the whole stretch.
+    std::vector<double> blocks;
+    for (int h = first; h + block <= last; h += block)
+        blocks.push_back (mean (h, h + block));
+    std::sort (blocks.begin(), blocks.end());
+    const auto reference = blocks[blocks.size() * 7 / 10];
+    if (reference <= 1e-12)
+        return std::nullopt;
+
+    const auto quiet = reference * dbToPower (quietBassDb);
+    const auto full = reference * dbToPower (fullBassDb);
+
+    // Medians of half-second blocks, so that a kick roll in a build-up or a short gap after
+    // the drop do not decide it.
+    const auto median = [&] (int from)
+    {
+        std::array<double, 64> values {};
+        const auto n = std::min ((int) values.size(), side / block);
+        for (int i = 0; i < n; ++i)
+            values[(size_t) i] = mean (from + i * block, from + (i + 1) * block);
+        std::nth_element (values.begin(), values.begin() + n / 2, values.begin() + n);
+        return values[(size_t) n / 2];
+    };
+
+    const auto searchEnd = std::min (first + toHop (maxDropSearchSec), first + (last - first) / 2);
+    const auto pass = [&] (int h) { return median (h - side) <= quiet && median (h) >= full; };
+    auto candidates = 0;
+
+    for (auto h = first + side; h <= searchEnd && h + side <= last && candidates < maxDropCandidates; ++h)
+    {
+        if (! pass (h))
+            continue;
+
+        ++candidates;
+
+        // The jump itself: where the low end of the two seconds after exceeds that of the two
+        // before by the most (a difference: a ratio would be led by near-silence before).
+        const auto shortSide = toHop (2.0);
+        auto jump = h;
+        auto best = -1.0;
+        for (auto k = std::max (first + shortSide, h - toHop (1.0)); k <= std::min (last - shortSide, h + side); ++k)
+        {
+            const auto rise = mean (k, k + shortSide) - mean (k - shortSide, k);
+            if (rise > best)
+            {
+                best = rise;
+                jump = k;
+            }
+        }
+
+        // Its first kick: the first 10 ms at a quarter of the loudest moment of the next second.
+        double peak = 0.0;
+        for (auto k = jump; k < std::min (last, jump + toHop (1.0)); ++k)
+            peak = std::max (peak, powers[(size_t) k]);
+        auto kick = jump;
+        for (auto k = std::max (first, jump - toHop (0.3)); k < std::min (last, jump + toHop (0.3)); ++k)
+            if (powers[(size_t) k] >= 0.25 * peak)
+            {
+                kick = k;
+                break;
+            }
+
+        // From there on the beat has to be clear, or it was a bass swell, not a drop.
+        const auto kickSec = std::max (fromSec, (kick - 1) * hopSec);
+        const auto start = (int) std::floor (kickSec * audio.sampleRate);
+        const auto length = std::min ((int) std::floor (dropGridSec * audio.sampleRate), audio.numSamples - start);
+        if (length > 0 && analyseWindow (mono.data() + start, length, audio.sampleRate).confidence >= minBeatConfidence)
+            return kickSec;
+
+        h = std::max (h, jump) + side;
+    }
+
+    return std::nullopt;
+}
+
 TrackPrep prepareTrack (const AudioView& audio, double cueInSec, double cueOutSec, std::optional<double> catalogBpm)
 {
     TrackPrep prep;
@@ -449,6 +590,7 @@ TrackPrep prepareTrack (const AudioView& audio, double cueInSec, double cueOutSe
 
     prep.in = gridAt (start);
     prep.out = gridAt (std::max (start, end - seconds));
+    prep.drop = firstDrop (audio, start, end);
     return prep;
 }
 

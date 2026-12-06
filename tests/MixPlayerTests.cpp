@@ -220,6 +220,14 @@ namespace
             return it == lufs.end() ? std::nullopt : std::optional<double> (it->second);
         }
 
+        std::optional<double> firstDrop (const MixItem& item) const override
+        {
+            const auto it = drops.find (item.track().id);
+            return it == drops.end() ? std::nullopt : std::optional<double> (it->second);
+        }
+
+        std::map<juce::String, double> drops;
+
         void prepare (const MixItem& item) override { prepared.add (item.track().id); }
     };
 
@@ -1036,6 +1044,30 @@ private:
             expect (! a.playing);
             expect (rig.anyState ([] (const PlayerState& s) { return s.drop == DropMode::next && s.transition == TransitionKind::drop; }));
             expect (! rig.player->snapshot().drop.has_value());
+        }
+
+        beginTest ("drops the next track in on its first drop, past its intro and first build-up");
+        {
+            FakeEffects effects;
+            auto beats = dropBeats();
+            beats.drops["t1"] = 61.37;
+            Rig rig (planOf ({ entry (0), entry (1) }, 8), &beats, 0, &effects);
+            rig.player->play();
+            rig.run (60);
+            auto& a = rig.a();
+            auto& b = rig.b();
+            Landings seen { a, {}, {} };
+            expect (rig.player->drop (DropMode::next));
+            rig.run (1, [&] (const juce::StringArray&) { seen.step(); });
+            const auto dropAt = (seen.filters.empty() ? 0.0 : seen.filters[0].first) + 32 * beat;
+            std::optional<double> inAtDrop;
+            rig.run (19, [&] (const juce::StringArray&)
+            {
+                seen.step();
+                if (! inAtDrop && a.pos >= dropAt - 1e-9) inAtDrop = b.pos - (a.pos - dropAt);
+            });
+            expectNear (inAtDrop.value_or (0), 61.37, 0.05, "landing");
+            expectEquals (rig.player->snapshot().index, 1);
         }
 
         beginTest ("drops back into the same track, with its filter open and its volume back");

@@ -80,7 +80,8 @@ double alignedStart (const BeatGrid& out, double outPositionSec, const BeatMatch
       one for a phrase (8 bars), then the outgoing one is mixed out.
     - bassSwap: a longer beatmix; the next track comes in without bass, after a phrase the
       basslines swap, and the outgoing track, now without bass, fades out over another.
-    - drop: a build-up on the playing track, a beat of silence, and the next track lands. */
+    - drop: a build-up on the playing track, a beat of silence, and the next track lands on
+      its first drop. */
 enum class TransitionKind { fade, cut, phrase, bassSwap, drop };
 
 /** Name for the panel, translated. */
@@ -148,6 +149,8 @@ struct TransitionContext
         double start = 0.0;
         /** First point at full level, when known. */
         std::optional<double> loud;
+        /** Its first drop (first full kick after a build-up), when known. */
+        std::optional<double> drop;
         /** End of its playable part. */
         double end = 0.0;
         std::optional<BeatGrid> grid;
@@ -184,6 +187,8 @@ std::optional<Script> buildScript (TransitionKind, const TransitionContext&);
 /** Drops: a build-up of this many bars at most, from the next beat, ended by one beat of
     silence. */
 inline constexpr int dropBars = 8;
+/** Music a drop into the next track has to leave after its landing point. */
+inline constexpr double dropRoomSec = 60.0;
 /** High-pass cutoff with the filter open (inaudible), where the build-up's sweep ends. */
 inline constexpr double filterOpenHz = 10.0;
 inline constexpr double sweepTopHz = 1200.0;
@@ -210,7 +215,9 @@ struct DropOut
     grid the bars follow `bpm` from the press. */
 std::optional<DropTiming> dropTiming (const DropOut& out, double limit);
 
-/** Drop into the next track: it lands at full volume, at its own tempo, where it gets loud. */
+/** Drop into the next track: it lands at full volume, at its own tempo, on its first drop
+    (the first full kick after its first build-up). A track without one, or whose drop is too
+    late to leave dropRoomSec to play, lands where it gets loud, as a cut would bring it in. */
 Script dropScript (const TransitionContext&, const DropTiming&);
 
 /** Drop inside the playing track: after the build-up and the silence it comes back in full. */

@@ -273,6 +273,12 @@ std::optional<double> AlbumWallBeatSource::loudness (const MixItem& item) const
     return prep != nullptr ? prep->lufs : std::nullopt;
 }
 
+std::optional<double> AlbumWallBeatSource::firstDrop (const MixItem& item) const
+{
+    const auto* prep = find (item);
+    return prep != nullptr ? prep->drop : std::nullopt;
+}
+
 bool AlbumWallBeatSource::unplayable (const MixItem& item) const
 {
     return failed.count (keyOf (item)) > 0;

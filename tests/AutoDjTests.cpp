@@ -1331,6 +1331,25 @@ public:
             expectEquals (s.audibleAt, t.dropAt);
             expect (s.steps.back().deck == DeckRole::in && juce::exactlyEqual (s.steps.back().gain->to, 1.0) && juce::exactlyEqual (s.steps.back().at, t.dropAt));
             expect (! buildScript (K::drop, ctx).has_value());
+            // Without a first drop it comes in where it gets loud, on its beat (4.0 -> 3.8).
+            expectWithinAbsoluteError (s.inStart + 1.5, 3.8, 1e-9);
+        }
+
+        beginTest ("drop into the next track: it lands on its first drop when it has one");
+        {
+            auto ctx = context (grid (120, 0.1), {}, grid (100, 0.2));
+            ctx.in.loud = 4.0;
+            ctx.in.drop = 61.37;
+            const auto t = *dropTiming ({ 50, 1, ctx.out.grid, 0 }, 200);
+            const auto s = dropScript (ctx, t);
+            // Its position at the landing is the drop itself, after a silent lead.
+            expectWithinAbsoluteError (s.inStart + (s.audibleAt - s.beginAt), 61.37, 1e-9);
+
+            // A drop too close to the end, or before the start, is not used.
+            ctx.in.drop = ctx.in.end - 30;
+            expectWithinAbsoluteError (dropScript (ctx, t).inStart + 1.5, 3.8, 1e-9);
+            ctx.in.drop = 1.0;
+            expectWithinAbsoluteError (dropScript (ctx, t).inStart + 1.5, 3.8, 1e-9);
         }
     }
 };
