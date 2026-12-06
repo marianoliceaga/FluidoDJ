@@ -104,6 +104,9 @@ rows of each deck become tabs.
 - Or right-click a track > **Load on deck A / B**.
 - Or press the deck's **Load** button.
 
+A deck that is playing never takes a new track: pause it first. The library's status line says
+so when a load is refused.
+
 The deck shows title, artist, BPM, key and time. Click the time to switch between elapsed and
 remaining.
 

@@ -275,6 +275,7 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 "Type an artist, a title or a genre to search on" = "Escribí un artista, un título o un género para buscar en"
 "No results" = "Sin resultados"
 "Could not download the track for deck" = "No se pudo descargar el tema para la bandeja"
+"Deck {deck} is playing: pause it to load another track" = "La bandeja {deck} está sonando: pausala para cargar otro tema"
 "This track cannot be streamed" = "Este tema no se puede reproducir"
 "Open on" = "Abrir en"
 "Genres" = "Géneros"

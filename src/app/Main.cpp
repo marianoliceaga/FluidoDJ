@@ -283,7 +283,8 @@ public:
         loadFilesFromCommandLine (getCommandLineParameterArray());
     }
 
-    /** Files passed on the command line (or via "Open with") go to deck A, then B. */
+    /** Files passed on the command line (or via "Open with") go to deck A, then B,
+        skipping a deck that is playing. */
     void loadFilesFromCommandLine (const juce::StringArray& arguments)
     {
         int deck = 0;
@@ -292,7 +293,13 @@ public:
         {
             const juce::File file (argument.unquoted());
 
-            if (deck < AudioEngine::numDecks && audioEngine->canLoad (file))
+            if (! audioEngine->canLoad (file))
+                continue;
+
+            while (deck < AudioEngine::numDecks && ! audioEngine->canLoadOnto (deck))
+                ++deck;
+
+            if (deck < AudioEngine::numDecks)
                 audioEngine->loadTrack (deck++, file);
         }
     }

@@ -103,6 +103,9 @@ hotcues, loop y FX de cada bandeja pasan a ser pestañas.
 - O clic derecho en un tema > **Cargar en bandeja A / B**.
 - O el botón **Cargar** de la bandeja.
 
+Una bandeja que está sonando nunca recibe otro tema: pausala primero. La línea de estado de la
+librería te avisa cuando no se pudo cargar.
+
 La bandeja muestra título, artista, BPM, tonalidad (Key) y tiempo. Hacé clic en el tiempo para
 alternar entre transcurrido y restante.
 

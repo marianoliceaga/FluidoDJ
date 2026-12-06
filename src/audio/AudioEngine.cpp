@@ -198,20 +198,39 @@ LoadedTrack::Ptr AudioEngine::decode (juce::AudioFormatManager& formats, const j
     return track;
 }
 
-void AudioEngine::loadTrack (int deckIndex, const juce::File& file)
+bool AudioEngine::canLoadOnto (int deckIndex) const
 {
-    startLoad (deckIndex, file, std::nullopt);
+    return juce::isPositiveAndBelow (deckIndex, numDecks) && ! decks[(size_t) deckIndex].isPlaying();
 }
 
-void AudioEngine::loadTrack (int deckIndex, const juce::File& file, const TrackInfo& info)
+bool AudioEngine::acceptsLoad (int deckIndex)
 {
-    startLoad (deckIndex, file, info);
+    if (canLoadOnto (deckIndex))
+        return true;
+
+    if (juce::isPositiveAndBelow (deckIndex, numDecks) && onLoadRefused != nullptr)
+        onLoadRefused (deckIndex);
+
+    return false;
 }
 
-void AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optional<TrackInfo> info)
+bool AudioEngine::loadTrack (int deckIndex, const juce::File& file)
+{
+    return startLoad (deckIndex, file, std::nullopt);
+}
+
+bool AudioEngine::loadTrack (int deckIndex, const juce::File& file, const TrackInfo& info)
+{
+    return startLoad (deckIndex, file, info);
+}
+
+bool AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optional<TrackInfo> info)
 {
     if (! juce::isPositiveAndBelow (deckIndex, numDecks) || ! canLoad (file))
-        return;
+        return false;
+
+    if (! acceptsLoad (deckIndex))
+        return false;
 
     if (onLoadStarted != nullptr)
         onLoadStarted (deckIndex);
@@ -232,7 +251,15 @@ void AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optiona
             {
                 auto& target = engine->getDeck (deckIndex);
 
-                if (track != nullptr)
+                if (track != nullptr && target.isPlaying())
+                {
+                    // Play was pressed on the old track while this one decoded:
+                    // the playing deck keeps what it plays.
+                    target.setLoading (false);
+                    if (engine->onLoadRefused != nullptr)
+                        engine->onLoadRefused (deckIndex);
+                }
+                else if (track != nullptr)
                 {
                     target.setTrack (track);
                     if (engine->onTrackLoaded != nullptr)
@@ -245,6 +272,8 @@ void AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optiona
             }
         });
     });
+
+    return true;
 }
 
 void AudioEngine::updateTrackInfo (const juce::File& file, double bpm, const MusicalKey& key, double firstBeat)

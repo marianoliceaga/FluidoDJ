@@ -264,6 +264,9 @@ void StreamingService::loadOnDeck (int deckIndex, const StreamingTrack& track)
     if (provider == nullptr || ! juce::isPositiveAndBelow (deckIndex, AudioEngine::numDecks) || ! track.playable)
         return;
 
+    if (! engine.acceptsLoad (deckIndex))
+        return;
+
     cancelDownload (deckIndex);
     decoding[(size_t) deckIndex] = juce::File();
 
@@ -320,6 +323,14 @@ void StreamingService::downloadFinished (int deckIndex, int id, const juce::File
         deck.setLoading (false);
         if (onDownloadFailed != nullptr && error.isNotEmpty())
             onDownloadFailed (deckIndex, error);
+        return;
+    }
+
+    // Play was pressed on the deck's old track during the download.
+    if (! engine.acceptsLoad (deckIndex))
+    {
+        file.deleteFile();
+        deck.setLoading (false);
         return;
     }
 

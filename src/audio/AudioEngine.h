@@ -98,12 +98,26 @@ public:
     static juce::String getSupportedWildcard();
     bool canLoad (const juce::File&) const;
 
-    /** Decodes the file on a background thread, then puts it on the deck. */
-    void loadTrack (int deckIndex, const juce::File&);
+    /** A deck that is playing never takes a new track (load button, drag and drop,
+        keys, MIDI, streaming, "Open with"); only a paused or empty deck does.
+        AlbumWall's own deck and the Take Over handover put tracks on silent decks
+        directly and are not affected. */
+    bool canLoadOnto (int deckIndex) const;
+
+    /** canLoadOnto, and when it is false, onLoadRefused is called. */
+    bool acceptsLoad (int deckIndex);
+
+    /** Called on the message thread when a load is refused because the deck is playing. */
+    std::function<void (int deckIndex)> onLoadRefused;
+
+    /** Decodes the file on a background thread, then puts it on the deck.
+        Returns false (and loads nothing) when the deck is playing. If the deck
+        starts playing while the file is decoded, the decoded track is dropped. */
+    bool loadTrack (int deckIndex, const juce::File&);
 
     /** Same, with the track's details given instead of read from the file's tags
         (streamed tracks: artist, title, BPM and key come from the service). */
-    void loadTrack (int deckIndex, const juce::File&, const TrackInfo& info);
+    bool loadTrack (int deckIndex, const juce::File&, const TrackInfo& info);
 
     /** Called on the message thread when a load starts (before decoding). */
     std::function<void (int deckIndex)> onLoadStarted;
@@ -167,7 +181,7 @@ private:
     bool openPreferredAsioDevice (int outputsWanted);
     void processBlock (float* const* outputs, int numOutputs, int numSamples) noexcept;
     void updateSync() noexcept;
-    void startLoad (int deckIndex, const juce::File&, std::optional<TrackInfo> info);
+    bool startLoad (int deckIndex, const juce::File&, std::optional<TrackInfo> info);
     void updatePeak (Meter, const float* left, const float* right, int numSamples) noexcept;
     void beginHandover() noexcept;
     float handoverGainAt (int sample) const noexcept;

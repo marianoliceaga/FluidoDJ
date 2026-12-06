@@ -720,7 +720,7 @@ bool DeckPanel::isInterestedInDragSource (const SourceDetails& details)
 
 void DeckPanel::itemDragEnter (const SourceDetails&)
 {
-    dragHover = true;
+    dragHover = engine.canLoadOnto (index); // no drop highlight on a playing deck
     repaint();
 }
 
@@ -754,7 +754,7 @@ bool DeckPanel::isInterestedInFileDrag (const juce::StringArray& files)
 
 void DeckPanel::fileDragEnter (const juce::StringArray&, int, int)
 {
-    dragHover = true;
+    dragHover = engine.canLoadOnto (index);
     repaint();
 }
 
