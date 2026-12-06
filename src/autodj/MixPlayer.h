@@ -95,6 +95,9 @@ public:
     virtual bool unplayable (const MixItem&) const { return false; }
     /** Integrated loudness (LUFS), once analysed. */
     virtual std::optional<double> loudness (const MixItem&) const { return {}; }
+    /** Where the entry's first drop lands (its first full kick after a build-up), once
+        analysed and when it has one. */
+    virtual std::optional<double> firstDrop (const MixItem&) const { return {}; }
     /** Starts analysing an entry, ahead of its transitions. */
     virtual void prepare (const MixItem&) = 0;
 };

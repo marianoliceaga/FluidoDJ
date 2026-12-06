@@ -32,7 +32,18 @@ this channel only: each track levelled to -14 LUFS (at most +6 dB) by the player
 compressor and limiter on the channel's sum.
 
 The strip's buttons are Play/Pausa, Saltar and Drop (a menu: into the next track, or this
-one again), plus Normalizar and the crossfader side. Play with no session yet makes one from
+one again), plus Normalizar and the crossfader side.
+
+Drop into the next track lands it on its **first drop**: the first full kick after its first
+build-up or breakdown, not its start or intro. The background analysis (`firstDrop` in
+`MixAnalysis`) looks at the low end (below 150 Hz) every 10 ms: the first point where the
+six seconds before lack it (median of half-second blocks at least 8 dB under the track's
+typical low end, so a kick roll in the build-up does not hide it) and the six seconds after
+have it in full (within 4 dB), with a clear beat from there (confidence at least 0.5, the
+same bar as the grids). It is then moved to the jump itself and to the attack of its first
+kick. Only the first half of the track is searched (four minutes at most), and the landing
+has to leave a minute to play. A track without one (full from the start and never breaking
+down, or without kicks) lands where it gets loud, on its beat, as before. Play with no session yet makes one from
 the AlbumWall tab's last values. (Stage 6's temporary "Arrancar AlbumWall" button is gone;
 `fixedSpec` stays for the tests.)
 

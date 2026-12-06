@@ -88,8 +88,8 @@ private:
 
 //==============================================================================
 /** What AlbumWall learns about each planned track, measured on a background thread:
-    where it is audible, its loudness and its beat grids at both ends (MixAnalysis). A track
-    that cannot be decoded is unplayable. Results arrive on the message thread. */
+    where it is audible, its loudness, its beat grids at both ends and its first drop
+    (MixAnalysis). A track that cannot be decoded is unplayable. Results arrive on the message thread. */
 class AlbumWallBeatSource final : public autodj::BeatSource
 {
 public:
@@ -100,6 +100,7 @@ public:
     std::optional<autodj::MixPoints> cues (const autodj::MixItem&) const override;
     bool unplayable (const autodj::MixItem&) const override;
     std::optional<double> loudness (const autodj::MixItem&) const override;
+    std::optional<double> firstDrop (const autodj::MixItem&) const override;
     void prepare (const autodj::MixItem&) override;
 
     /** Forgets everything (a new session). */

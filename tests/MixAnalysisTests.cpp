@@ -98,6 +98,7 @@ public:
         loudness();
         grids();
         preparation();
+        drops();
         dynamics();
     }
 
@@ -320,6 +321,118 @@ private:
                 v = (float) (0.3 * (random.nextDouble() * 2.0 - 1.0));
             const auto prep = prepareTrack (view (noise), 0, 60, 128.0);
             expect (! prep.in.has_value() && ! prep.out.has_value());
+        }
+    }
+
+    /** A dance track at 128 BPM made of sections: kicks and a bassline (`full`), a pad and
+        hats without low end (`breakdown`), with a snare roll over the last bar of each
+        breakdown. Returns the audio; sections are { seconds, full }. */
+    static std::vector<float> arrangement (const std::vector<std::pair<double, bool>>& sections, bool kickRoll = false)
+    {
+        const auto beat = 60.0 / 128.0;
+        double total = 0.0;
+        for (const auto& s : sections)
+            total += s.first;
+
+        auto out = std::vector<float> ((size_t) std::lround (total * rate), 0.0f);
+        const auto kicks = drums (128, total);
+        juce::Random random (11);
+        double at = 0.0;
+        const auto twoPi = 2.0 * juce::MathConstants<double>::pi;
+
+        for (size_t n = 0; n < sections.size(); ++n)
+        {
+            const auto [seconds, full] = sections[n];
+            const auto from = (size_t) std::lround (at * rate), to = std::min (out.size(), (size_t) std::lround ((at + seconds) * rate));
+            for (auto i = from; i < to; ++i)
+            {
+                const auto t = (double) i / rate;
+                const auto inBeat = std::fmod (t, beat);
+                const auto hat = std::fmod (t + beat / 2.0, beat) < 0.03 ? 0.15 * (random.nextDouble() * 2.0 - 1.0) : 0.0;
+                if (full)
+                    out[i] = (float) (kicks[i] + 0.25 * std::sin (twoPi * 55.0 * t) * (inBeat > 0.12 ? 1.0 : 0.3) + hat);
+                else
+                {
+                    auto v = 0.12 * std::sin (twoPi * 440.0 * t) + 0.08 * std::sin (twoPi * 660.0 * t) + hat;
+                    const auto rollFrom = at + seconds - 4 * beat;
+                    if (t >= rollFrom)
+                    {
+                        // Sixteenths of noise (a snare roll) or of kicks, the last bar.
+                        const auto step = beat / 4.0;
+                        const auto inStep = std::fmod (t - rollFrom, step);
+                        if (kickRoll)
+                            v += 0.5 * std::sin (twoPi * 60.0 * inStep) * std::exp (-inStep * 40.0);
+                        else if (inStep < 0.04)
+                            v += 0.3 * (random.nextDouble() * 2.0 - 1.0);
+                    }
+                    out[i] = (float) v;
+                }
+            }
+            at += seconds;
+        }
+        return out;
+    }
+
+    void drops()
+    {
+        const auto bar = 4 * 60.0 / 128.0;
+
+        beginTest ("the first drop is the first full kick after the first breakdown, not the intro");
+        {
+            // 16 bars with kicks, an 8-bar breakdown, then the drop.
+            const auto dropAt = 24 * bar;
+            const auto audio = arrangement ({ { 16 * bar, true }, { 8 * bar, false }, { 64 * bar, true },
+                                              { 8 * bar, false }, { 32 * bar, true } });
+            const auto drop = firstDrop (view (audio), 0, audio.size() / rate);
+            expect (drop.has_value(), "no drop found");
+            if (drop)
+                expectNear (*drop, dropAt, 0.03, "drop");
+            // The whole preparation keeps it.
+            const auto prep = prepareTrack (view (audio), 0, audio.size() / rate, 128.0);
+            expect (prep.drop.has_value() && std::abs (*prep.drop - dropAt) < 0.03);
+        }
+
+        beginTest ("a beatless intro then the beat counts as the first drop");
+        {
+            const auto audio = arrangement ({ { 16 * bar, false }, { 80 * bar, true } });
+            const auto drop = firstDrop (view (audio), 0, audio.size() / rate);
+            expect (drop.has_value(), "no drop found");
+            if (drop)
+                expectNear (*drop, 16 * bar, 0.03, "drop");
+        }
+
+        beginTest ("the drop is found within the cue points only");
+        {
+            const auto audio = arrangement ({ { 16 * bar, true }, { 8 * bar, false }, { 32 * bar, true },
+                                              { 8 * bar, false }, { 64 * bar, true } });
+            // Starting after the first drop, the next one is the first.
+            const auto drop = firstDrop (view (audio), 30 * bar, audio.size() / rate);
+            expect (drop.has_value(), "no drop found");
+            if (drop)
+                expectNear (*drop, 64 * bar, 0.03, "drop");
+        }
+
+        beginTest ("a kick roll in the build-up does not hide the drop");
+        {
+            const auto audio = arrangement ({ { 16 * bar, true }, { 8 * bar, false }, { 80 * bar, true } }, true);
+            const auto drop = firstDrop (view (audio), 0, audio.size() / rate);
+            expect (drop.has_value(), "no drop found");
+            if (drop)
+                expect (*drop > 24 * bar - bar - 0.03 && *drop < 24 * bar + 0.03, juce::String (*drop, 3));
+        }
+
+        beginTest ("no drop in a track that never breaks down, or without a beat");
+        {
+            const auto steady = arrangement ({ { 100 * bar, true } });
+            expect (! firstDrop (view (steady), 0, steady.size() / rate).has_value());
+
+            // A bass note that swells in after a pad: low end, but no kick.
+            auto swell = sine (0.1, 40, rate, 440.0);
+            const auto bass = sine (0.5, 140, rate, 55.0);
+            swell.resize (bass.size() + swell.size(), 0.0f);
+            for (size_t i = 0; i < bass.size(); ++i)
+                swell[i + (size_t) (40 * rate)] += bass[i];
+            expect (! firstDrop (view (swell), 0, swell.size() / rate).has_value());
         }
     }
 

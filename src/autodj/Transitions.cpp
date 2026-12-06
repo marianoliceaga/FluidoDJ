@@ -412,7 +412,9 @@ std::optional<DropTiming> dropTiming (const DropOut& out, double limit)
 
 Script dropScript (const TransitionContext& ctx, const DropTiming& t)
 {
-    auto s = comeIn (ctx, TransitionKind::drop, t.dropAt, entryPoint (ctx, true));
+    const auto& drop = ctx.in.drop;
+    const auto onDrop = drop.has_value() && *drop >= ctx.in.start && *drop + dropRoomSec <= ctx.in.end;
+    auto s = comeIn (ctx, TransitionKind::drop, t.dropAt, onDrop ? *drop : entryPoint (ctx, true));
     s.endAt = t.dropAt;
     s.steps = buildUp (t, ctx.out.rate);
     s.steps.push_back (gainStep (t.dropAt, DeckRole::in, 1.0, switchSec));

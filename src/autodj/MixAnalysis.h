@@ -64,16 +64,30 @@ std::vector<double> beatPattern (const std::array<std::vector<double>, 3>& bands
                                  double offsetSec, double bpm, double beatSec);
 
 //==============================================================================
+/** The first drop of a track between `fromSec` and `toSec`: the first kick at full weight
+    after its first build-up or breakdown, where a DJ drops a track in.
+
+    Measured on the low end (below 150 Hz, kick and bass): the first point where the six
+    seconds before lack it (median at least 8 dB under the track's typical low end) and the
+    six seconds after have it in full (within 4 dB), with a steady beat from there
+    (confidence at least minBeatConfidence). The point is then moved to the jump itself and to
+    the attack of its first kick. Only the first half of the stretch is searched, four
+    minutes at most. Empty when the track has no such moment: one that starts at full weight
+    and never breaks down, or one without kicks. */
+std::optional<double> firstDrop (const AudioView&, double fromSec, double toSec);
+
 /** Everything the player learns about one planned entry. */
 struct TrackPrep
 {
     std::optional<MixPoints> points;
     std::optional<double> lufs;
     std::optional<BeatGrid> in, out;
+    /** Where the Drop lands this track: see firstDrop(). */
+    std::optional<double> drop;
 };
 
 /** Mix points over the whole track, loudness over the part that plays (its cue points),
-    and grids at the audible start and end. */
+    grids at the audible start and end, and its first drop. */
 TrackPrep prepareTrack (const AudioView&, double cueInSec, double cueOutSec, std::optional<double> catalogBpm);
 
 } // namespace bati::autodj

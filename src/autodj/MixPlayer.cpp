@@ -486,6 +486,8 @@ TransitionContext MixPlayer::contextFor (const Active& from, const MixItem& item
     c.in.start = startOf (item);
     if (inCues)
         c.in.loud = inCues->loudSec;
+    if (beats != nullptr)
+        c.in.drop = beats->firstDrop (item);
     c.in.end = std::min (item.entry.cueOutSec, inCues ? inCues->outSec : infinity);
     c.in.grid = inGrid;
     c.in.styles = item.track().styles;
