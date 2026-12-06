@@ -157,7 +157,7 @@ private:
     std::vector<StreamingTrack> streamResults;
     std::vector<int> streamVisible;           // indexes into streamResults
     juce::String streamQuery;                 // the search the results are for
-    juce::String streamError, downloadError;
+    juce::String streamError, loadError;
     std::map<View, juce::String> savedSearch; // each view keeps its own search text
     int streamPage = 0;
     int streamGeneration = 0;                 // answers to older requests are dropped

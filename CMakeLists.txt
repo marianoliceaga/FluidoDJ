@@ -345,6 +345,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/AutoDjTests.cpp
     tests/MixAnalysisTests.cpp
     tests/MixPlayerTests.cpp
+    tests/LoadGuardTests.cpp
     tests/bench/SyntheticMusic.cpp
     src/autodj/AlbumWallController.cpp
     src/autodj/AlbumWallForm.cpp

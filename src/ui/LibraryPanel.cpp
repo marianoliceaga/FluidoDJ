@@ -561,8 +561,15 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
 
     streaming.onDownloadFailed = [this] (int deck, const juce::String& error)
     {
-        downloadError = TRANS ("Could not download the track for deck") + " " + juce::String (deck == 0 ? "A" : "B")
+        loadError = TRANS ("Could not download the track for deck") + " " + juce::String (deck == 0 ? "A" : "B")
                       + " (" + error + ")";
+        updateStatus();
+    };
+
+    engine.onLoadRefused = [this] (int deck)
+    {
+        loadError = TRANS ("Deck {deck} is playing: pause it to load another track")
+                        .replace ("{deck}", deck == 0 ? "A" : "B");
         updateStatus();
     };
 
@@ -575,6 +582,7 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
 LibraryPanel::~LibraryPanel()
 {
     streaming.onDownloadFailed = nullptr;
+    engine.onLoadRefused = nullptr;
 
     for (auto* source : std::initializer_list<juce::ChangeBroadcaster*> { &library, &history, &focus, &settings, &localisation,
                                                                           &engine.getDeck (0), &engine.getDeck (1), &analysis })
@@ -700,6 +708,13 @@ void LibraryPanel::changeListenerCallback (juce::ChangeBroadcaster* source)
     else
     {
         updateReferenceKey(); // focus or a deck's track changed
+
+        // A new load (from any place) replaces the last load's error message.
+        if (loadError.isNotEmpty() && (engine.getDeck (0).isLoading() || engine.getDeck (1).isLoading()))
+        {
+            loadError.clear();
+            updateStatus();
+        }
     }
 }
 
@@ -916,8 +931,8 @@ void LibraryPanel::updateStatus()
                                : juce::String ((int) streamVisible.size()) + " / " + juce::String ((int) streamResults.size())
                                    + " " + TRANS ("tracks");
 
-        if (downloadError.isNotEmpty())
-            text = downloadError;
+        if (loadError.isNotEmpty())
+            text = loadError;
 
         status.setText (text, juce::dontSendNotification);
         return;
@@ -928,8 +943,8 @@ void LibraryPanel::updateStatus()
 
     if (view == View::session)
         status.setText (juce::String ((int) plays.size()) + " " + TRANS ("tracks played"), juce::dontSendNotification);
-    else if (downloadError.isNotEmpty())
-        status.setText (downloadError, juce::dontSendNotification);
+    else if (loadError.isNotEmpty())
+        status.setText (loadError, juce::dontSendNotification);
     else if (analysis.isBusy())
     {
         highlight (true);
@@ -1202,7 +1217,7 @@ void LibraryPanel::requestStream (bool nextPage)
     };
 
     streamError.clear();
-    downloadError.clear();
+    loadError.clear();
 
     if (view == View::streamTrending)
     {
@@ -1431,7 +1446,7 @@ void LibraryPanel::loadSelected (int deck)
                 return;
             }
 
-            downloadError.clear();
+            loadError.clear();
             focus.set (deck);
             streaming.loadOnDeck (deck, *track);
             updateStatus();
@@ -1443,7 +1458,7 @@ void LibraryPanel::loadSelected (int deck)
 
     if (file.existsAsFile())
     {
-        downloadError.clear();
+        loadError.clear();
         focus.set (deck);
         engine.loadTrack (deck, file);
     }
