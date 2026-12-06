@@ -7,6 +7,7 @@
 #include "library/TrackInfo.h"
 
 #include <array>
+#include <functional>
 #include <unordered_map>
 #include <vector>
 
@@ -22,6 +23,18 @@ public:
     ~Library() override;
 
     static juce::String getSupportedWildcard() { return "*.mp3;*.wav;*.aif;*.aiff;*.flac"; }
+    static bool isSupportedFile (const juce::File&);
+
+    /** Called for each audio file found by forEachAudioFile, with the music folder it was
+        found under, its date (ms) and size. Returns false to stop the walk. */
+    using AudioFileVisitor = std::function<bool (const juce::File& file, const juce::File& musicFolder,
+                                                 juce::int64 modified, juce::int64 size)>;
+
+    /** Walks the folders and all their subfolders for supported audio files. Follows
+        symbolic links and junctions (skipping ones that loop back) and Windows shortcuts
+        (.lnk) to folders or audio files. Each file is reported once. Returns false if
+        the visitor stopped the walk. */
+    static bool forEachAudioFile (const juce::Array<juce::File>& folders, const AudioFileVisitor&);
 
     const std::vector<TrackInfo>& getTracks() const { return tracks; }
     const TrackInfo* findTrack (const juce::File&) const;
@@ -66,9 +79,9 @@ private:
     void loadFromDatabase();
     static std::vector<TrackInfo> readNewFiles (const std::vector<CollectionImporter::Track>&, const juce::StringArray& known);
     ImportResult applyImport (const std::vector<CollectionImporter::Track>&, std::vector<TrackInfo> newFiles);
-    void store (const TrackInfo&, const juce::Array<juce::File>& folders);
-    void applyBatch (std::vector<TrackInfo> changed, int scannedSoFar);
-    void finishScan (juce::StringArray seenPaths, juce::Array<juce::File> scannedFolders, bool completed);
+    void store (const TrackInfo&, const juce::Array<juce::File>& folders, const juce::String& linkedFrom = {});
+    void applyBatch (std::vector<TrackInfo> changed, std::unordered_map<juce::String, juce::String> linkedFrom, int scannedSoFar);
+    void finishScan (juce::StringArray seenPaths, bool completed);
 
     Database& db;
     std::vector<TrackInfo> tracks;

@@ -186,9 +186,11 @@ void AnalysisQueue::add (const juce::Array<juce::File>& files, Mode mode)
 int AnalysisQueue::addFolder (const juce::File& folder)
 {
     juce::Array<juce::File> files;
-    for (const auto& entry : juce::RangedDirectoryIterator (folder, true, Library::getSupportedWildcard(),
-                                                            juce::File::findFiles))
-        files.add (entry.getFile());
+    Library::forEachAudioFile ({ folder }, [&] (const juce::File& file, const juce::File&, juce::int64, juce::int64)
+    {
+        files.add (file);
+        return true;
+    });
 
     files.sort();
     add (files, Mode::fillMissing);

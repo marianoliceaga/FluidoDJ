@@ -259,7 +259,9 @@ medidor, y además:
 
 **Preferencias > Librería** muestra las carpetas que escanea FluidoDJ (con sus subcarpetas).
 **Agregar carpeta...**, **Quitar** y **Re-escanear** las administran. Los archivos nuevos
-aparecen al re-escanear o al abrir el programa.
+aparecen al re-escanear o al abrir el programa. También se siguen los accesos directos (*.lnk*)
+y los enlaces que haya dentro de una carpeta de música: un acceso directo a una carpeta de otro
+disco suma esa carpeta y sus subcarpetas.
 
 ### Importar desde otros programas de DJ
 

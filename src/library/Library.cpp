@@ -2,6 +2,8 @@
 
 #include "library/TagReader.h"
 
+#include <unordered_set>
+
 namespace bati
 {
 
@@ -45,47 +47,53 @@ public:
     {
         juce::StringArray seen;
         std::vector<TrackInfo> batch;
+        std::unordered_map<juce::String, juce::String> linkedFrom;
         int scanned = 0;
 
         const auto send = [&]
         {
-            juce::MessageManager::callAsync ([lib = library, changed = std::move (batch), scanned]() mutable
+            juce::MessageManager::callAsync ([lib = library, changed = std::move (batch),
+                                              linked = std::move (linkedFrom), scanned]() mutable
             {
                 if (auto* l = lib.get())
-                    l->applyBatch (std::move (changed), scanned);
+                    l->applyBatch (std::move (changed), std::move (linked), scanned);
             });
             batch.clear();
+            linkedFrom.clear();
         };
 
-        for (const auto& folder : folders)
+        const auto completed = forEachAudioFile (folders, [&] (const juce::File& file, const juce::File& musicFolder,
+                                                               juce::int64 modified, juce::int64 size)
         {
-            for (const auto& entry : juce::RangedDirectoryIterator (folder, true, getSupportedWildcard(),
-                                                                      juce::File::findFiles))
+            if (threadShouldExit())
+                return false;
+
+            const auto path = file.getFullPathName();
+            seen.add (path);
+            ++scanned;
+
+            const auto it = known.find (path);
+
+            if (it == known.end() || it->second.first != modified || it->second.second != size)
             {
-                if (threadShouldExit())
-                    return finish (seen, false);
+                auto info = TagReader::read (file);
+                info.modified = modified;
+                info.size = size;
+                batch.push_back (std::move (info));
 
-                const auto& file = entry.getFile();
-                const auto path = file.getFullPathName();
-                seen.add (path);
-                ++scanned;
-
-                const auto modified = entry.getModificationTime().toMilliseconds();
-                const auto size = entry.getFileSize();
-                const auto it = known.find (path);
-
-                if (it == known.end() || it->second.first != modified || it->second.second != size)
-                {
-                    auto info = TagReader::read (file);
-                    info.modified = modified;
-                    info.size = size;
-                    batch.push_back (std::move (info));
-                }
-
-                if ((int) batch.size() >= batchSize || scanned % 500 == 0)
-                    send();
+                // Reached through a shortcut or link: it belongs to the music folder it was found in.
+                if (! file.isAChildOf (musicFolder))
+                    linkedFrom[path] = musicFolder.getFullPathName();
             }
-        }
+
+            if ((int) batch.size() >= batchSize || scanned % 500 == 0)
+                send();
+
+            return true;
+        });
+
+        if (! completed)
+            return finish (seen, false);
 
         send();
         finish (seen, true);
@@ -94,10 +102,10 @@ public:
 private:
     void finish (const juce::StringArray& seen, bool completed)
     {
-        juce::MessageManager::callAsync ([lib = library, seen, scannedFolders = folders, completed]
+        juce::MessageManager::callAsync ([lib = library, seen, completed]
         {
             if (auto* l = lib.get())
-                l->finishScan (seen, scannedFolders, completed);
+                l->finishScan (seen, completed);
         });
     }
 
@@ -105,6 +113,77 @@ private:
     juce::Array<juce::File> folders;
     std::unordered_map<juce::String, std::pair<juce::int64, juce::int64>> known;
 };
+
+//== Walking music folders =======================================================
+bool Library::isSupportedFile (const juce::File& file)
+{
+    for (const auto& w : juce::StringArray::fromTokens (getSupportedWildcard(), ";", {}))
+        if (file.getFileName().matchesWildcard (w, true))
+            return true;
+
+    return false;
+}
+
+bool Library::forEachAudioFile (const juce::Array<juce::File>& folders, const AudioFileVisitor& visit)
+{
+    // Paths compared as Windows does: without case.
+    const auto key = [] (const juce::File& f)
+    {
+       #if JUCE_WINDOWS
+        return f.getFullPathName().toLowerCase();
+       #else
+        return f.getFullPathName();
+       #endif
+    };
+
+    std::unordered_set<juce::String> walkedFolders, seenFiles;
+    const auto wildcard = getSupportedWildcard() + ";*.lnk";
+
+    for (const auto& musicFolder : folders)
+    {
+        // Folders still to walk for this music folder: itself, then shortcut targets.
+        juce::Array<juce::File> pending { musicFolder };
+
+        for (int i = 0; i < pending.size(); ++i)
+        {
+            const auto folder = pending[i];
+            if (! walkedFolders.insert (key (folder)).second)
+                continue;
+
+            const auto report = [&] (const juce::File& file, juce::int64 modified, juce::int64 size)
+            {
+                return ! seenFiles.insert (key (file)).second || visit (file, musicFolder, modified, size);
+            };
+
+            for (const auto& entry : juce::RangedDirectoryIterator (folder, true, wildcard, juce::File::findFiles,
+                                                                    juce::File::FollowSymlinks::noCycles))
+            {
+                const auto& file = entry.getFile();
+
+                if (file.hasFileExtension (".lnk"))
+                {
+                    const auto target = file.getLinkedTarget();
+
+                    if (target == file)
+                        continue;
+
+                    if (target.isDirectory())
+                        pending.add (target);
+                    else if (target.existsAsFile() && isSupportedFile (target)
+                             && ! report (target, target.getLastModificationTime().toMilliseconds(), target.getSize()))
+                        return false;
+
+                    continue;
+                }
+
+                if (! report (file, entry.getModificationTime().toMilliseconds(), entry.getFileSize()))
+                    return false;
+            }
+        }
+    }
+
+    return true;
+}
 
 //== Library =====================================================================
 Library::Library (Database& database)
@@ -224,13 +303,17 @@ void Library::rescan()
     sendChangeMessage();
 }
 
-void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders)
+void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders, const juce::String& linkedFrom)
 {
-    // The folder a track belongs to: the library folder that contains it.
+    // The folder a track belongs to: the library folder that contains it, or the one
+    // whose shortcut or link led to it.
     juce::String folder;
     for (const auto& f : folders)
         if (t.file.isAChildOf (f))
             folder = f.getFullPathName();
+
+    if (folder.isEmpty())
+        folder = linkedFrom;
 
     // A rescan reads tags, which never contain the beat grid: keep the stored one
     // unless the BPM changed.
@@ -332,7 +415,8 @@ void Library::applyGenre (const juce::File& file, const juce::String& genre, con
     sendChangeMessage();
 }
 
-void Library::applyBatch (std::vector<TrackInfo> changed, int scannedSoFar)
+void Library::applyBatch (std::vector<TrackInfo> changed, std::unordered_map<juce::String, juce::String> linkedFrom,
+                          int scannedSoFar)
 {
     scannedCount = scannedSoFar;
 
@@ -359,7 +443,14 @@ void Library::applyBatch (std::vector<TrackInfo> changed, int scannedSoFar)
         }
 
         const auto folders = getFolders();
-        db.transaction ([&] { for (const auto& t : changed) store (t, folders); });
+        db.transaction ([&]
+        {
+            for (const auto& t : changed)
+            {
+                const auto linked = linkedFrom.find (t.file.getFullPathName());
+                store (t, folders, linked != linkedFrom.end() ? linked->second : juce::String());
+            }
+        });
 
         for (auto& t : changed)
         {
@@ -380,7 +471,7 @@ void Library::applyBatch (std::vector<TrackInfo> changed, int scannedSoFar)
     sendChangeMessage();
 }
 
-void Library::finishScan (juce::StringArray seenPaths, juce::Array<juce::File> scannedFolders, bool completed)
+void Library::finishScan (juce::StringArray seenPaths, bool completed)
 {
     if (scanner != nullptr)
         scanner->stopThread (10000);
@@ -408,12 +499,9 @@ void Library::finishScan (juce::StringArray seenPaths, juce::Array<juce::File> s
 
             if (imported.count (path) && t.file.existsAsFile())
                 continue;
-            bool inScannedFolder = false;
-
-            for (const auto& folder : scannedFolders)
-                inScannedFolder = inScannedFolder || t.file.isAChildOf (folder);
-
-            if (! seen.count (path) || ! inScannedFolder)
+            // The scan walks every music folder (and what their shortcuts and links lead
+            // to), so whatever it didn't see is gone or no longer reachable.
+            if (! seen.count (path))
                 removed.add (path);
         }
 
@@ -446,18 +534,13 @@ void Library::finishScan (juce::StringArray seenPaths, juce::Array<juce::File> s
 std::vector<TrackInfo> Library::readNewFiles (const std::vector<CollectionImporter::Track>& list, const juce::StringArray& known)
 {
     std::vector<TrackInfo> result;
-    const auto wildcard = juce::StringArray::fromTokens (getSupportedWildcard(), ";", {});
 
     for (const auto& t : list)
     {
         if (known.contains (t.file.getFullPathName()) || ! t.file.existsAsFile())
             continue;
 
-        bool supported = false;
-        for (const auto& w : wildcard)
-            supported = supported || t.file.getFileName().matchesWildcard (w, true);
-
-        if (supported)
+        if (isSupportedFile (t.file))
         {
             auto info = TagReader::read (t.file);
             info.modified = t.file.getLastModificationTime().toMilliseconds();
