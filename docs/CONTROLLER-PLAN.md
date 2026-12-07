@@ -141,7 +141,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Reloop Beatmix 2/4 MK2 | MIDI | done |
 | Reloop Beatpad | MIDI | done |
 | Reloop Digital Jockey 2 Controller | MIDI | done |
-| Reloop Digital Jockey 2 Interface Edition | MIDI | later (script-only) |
+| Reloop Digital Jockey 2 Interface Edition | MIDI | done |
 | Reloop Jockey 3 ME | MIDI | done |
 | Reloop Mixage | MIDI | done |
 | Reloop Terminal Mix 2/4 | MIDI | done |

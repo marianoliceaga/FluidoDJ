@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reloop Digital Jockey 2 Interface Edition. Message numbers only (facts about the hardware),
+     read from the community Mixxx mapping; the layout below is FluidoDJ's own. Both decks send
+     on MIDI channel 1; deck B's numbers are deck A's plus 0x3C. The pitch faders send pitch
+     bend; the jog wheels, browse knob and FX knobs send 64 +/- steps. No hot cue buttons. -->
+<CONTROLLER id="reloop-digital-jockey-2-ie" name="Reloop Digital Jockey 2 Interface Edition"
+            match="digitaljockey2interface|digitaljockey2ie"
+            lacks="albumwall global.sampler deck.hotcue1"
+            source="Message numbers from the Mixxx Reloop Digital Jockey 2 IE mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x0F" target="master.volume"/>
+    <MAP cc="0x10" target="master.phones"/>
+    <MAP cc="0x11" target="master.cueMix"/>
+    <MAP cc="0x12" target="master.crossfader"/>
+    <MAP cc="0x13" mode="relative64" target="library.scroll"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x19 0x55" target="deck.play"/>
+    <MAP note="0x18 0x54" target="deck.cue"/>
+    <MAP note="0x01 0x3D" target="deck.sync"/>
+    <MAP note="0x02 0x3E" target="deck.keyLock"/>
+    <MAP note="0x05 0x41" target="deck.headphoneCue"/>
+    <MAP note="0x04 0x40" target="deck.nudgeUp"/>
+    <MAP note="0x03 0x3F" target="deck.nudgeDown"/>
+    <MAP note="0x1D 0x59" target="deck.jogTouch"/>
+    <MAP note="0x13 0x4F" target="library.load"/>
+    <MAP note="0x07 0x43" target="deck.fx"/>
+    <MAP note="0x0C 0x48" target="deck.fxNext"/>
+    <MAP note="0x0F 0x4B" target="deck.loopIn"/>
+    <MAP note="0x10 0x4C" target="deck.loopOut"/>
+    <MAP note="0x12 0x4E" target="deck.loop"/>
+    <MAP note="0x16 0x52" target="deck.killLow"/>
+    <MAP note="0x15 0x51" target="deck.killMid"/>
+    <MAP note="0x14 0x50" target="deck.killHigh"/>
+    <MAP cc="0x0B 0x47" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x05 0x41" target="mixer.low"/>
+    <MAP cc="0x04 0x40" target="mixer.mid"/>
+    <MAP cc="0x03 0x3F" target="mixer.high"/>
+    <MAP cc="0x21 0x5D" target="mixer.filter"/>
+    <MAP cc="0x06 0x42" target="mixer.volume"/>
+    <MAP cc="0x02 0x3E" target="mixer.gain"/>
+    <MAP cc="0x07 0x43" mode="relative64" target="fx.amount"/>
+    <MAP cc="0x0A 0x46" mode="relative64" target="fx.wet"/>
+  </DECKS>
+  <DECKS ch="1 2">
+    <MAP pitch="yes" target="deck.tempo"/>
+  </DECKS>
+</CONTROLLER>
