@@ -13,7 +13,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 |---|---|---|
 | Akai LPD8 | MIDI | later (script-only) |
 | Akai MPD24 | MIDI | done |
-| Allen&Heath Xone K1/K2/K3 | MIDI | later (script-only) |
+| Allen&Heath Xone K1/K2/K3 | MIDI | done |
 | American Audio Radius 2000 CH1 | MIDI | done |
 | American Audio Radius 2000 CH2 | MIDI | done |
 | American Audio VMS2 | MIDI | done |
