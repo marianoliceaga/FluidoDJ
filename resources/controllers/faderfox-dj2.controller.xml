@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Faderfox DJ2. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     Its jog encoders send an absolute position, which FluidoDJ does not read yet, so
+     they are not mapped. -->
+<CONTROLLER id="faderfox-dj2" name="Faderfox DJ2" match="faderfoxdj2|faderfox dj2" lacks="albumwall global.sampler deck.jog deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx FaderFox DJ2 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x03" target="master.crossfader"/>
+    <MAP cc="0x0C" target="master.cueMix"/>
+    <MAP note="0x0B" target="library.down"/>
+    <MAP note="0x0C" target="library.up"/>
+    <MAP cc="0x04" target="fx.wet@0"/>
+    <MAP cc="0x06" target="fx.amount@0"/>
+    <MAP cc="0x14" target="fx.wet@1"/>
+    <MAP cc="0x16" target="fx.amount@1"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x1A 0x38" target="deck.play"/>
+    <MAP note="0x19 0x37" target="deck.cue"/>
+    <MAP note="0x09 0x0A" target="deck.sync"/>
+    <MAP note="0x0F 0x10" target="library.load"/>
+    <MAP note="0x1D 0x3B" target="deck.nudgeUp"/>
+    <MAP note="0x1C 0x3A" target="deck.nudgeDown"/>
+    <MAP note="0x21 0x3F" target="deck.keyLock"/>
+    <MAP note="0x29 0x47" target="deck.jumpBack"/>
+    <MAP note="0x28 0x46" target="deck.jumpForward"/>
+    <MAP note="0x11 0x13" target="deck.headphoneCue"/>
+    <MAP note="0x17 0x35" target="deck.killLow"/>
+    <MAP note="0x20 0x22" target="deck.killMid"/>
+    <MAP note="0x26 0x44" target="deck.killHigh"/>
+    <MAP note="0x14 0x33" target="deck.fx"/>
+    <MAP cc="0x07 0x0A" target="mixer.gain"/>
+    <MAP cc="0x1B 0x1C" target="deck.tempo"/>
+    <MAP cc="0x01 0x0B" target="mixer.low"/>
+    <MAP cc="0x02 0x08" target="mixer.mid"/>
+    <MAP cc="0x05 0x09" target="mixer.high"/>
+    <MAP cc="0x00 0x0D" target="mixer.volume"/>
+  </DECKS>
+</CONTROLLER>

@@ -6,13 +6,13 @@ MIDI/HID table. Where the maker publishes none, only the message numbers (facts 
 hardware) are taken from the Mixxx mapping, and everything else is FluidoDJ's own.
 
 This list is the models in Mixxx's `res/controllers` (names only). Status: **done** (a FluidoDJ
-preset exists), **pending**, **later (script-only)** (the Mixxx mapping does almost everything in
+preset exists), **pending**, **not needed (Windows only)**, **later (script-only)** (the Mixxx mapping does almost everything in
 JavaScript, so its message numbers alone say little; these need more reading). None is tried on hardware. HID models need the HID layer.
 
 | Controller | Protocol | Status |
 |---|---|---|
 | Akai LPD8 | MIDI | pending |
-| Akai MPD24 | MIDI | pending |
+| Akai MPD24 | MIDI | done |
 | Allen&Heath Xone K1/K2/K3 | MIDI | pending |
 | American Audio Radius 2000 CH1 | MIDI | done |
 | American Audio Radius 2000 CH2 | MIDI | done |
@@ -45,7 +45,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | EKS Otus HID | HID | pending |
 | Electrix Tweaker | MIDI | pending |
 | Evolution X-Session | MIDI | done |
-| FaderFox DJ2 | MIDI | pending |
+| FaderFox DJ2 | MIDI | done |
 | Gemini CDMP-7000 L | MIDI | done |
 | Gemini CDMP-7000 R | MIDI | done |
 | Gemini FirstMix | MIDI | done |
@@ -81,7 +81,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Keith McMillen Instruments QuNeo | MIDI | pending |
 | Kontrol DJ KDJ500 | MIDI | done |
 | Korg KAOSS DJ | MIDI | done |
-| Korg nanoKONTROL | MIDI | pending |
+| Korg nanoKONTROL | MIDI | done |
 | Korg nanoKONTROL2 | MIDI | pending |
 | Korg nanoPAD2 | MIDI | pending |
 | M-Audio X-Session Pro | MIDI | done |
@@ -89,10 +89,10 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | M-Vave SMK-25 II | MIDI | pending |
 | MIDI for light | MIDI | pending |
 | MIDI Keyboard | MIDI | pending |
-| MidiTech MidiControl | MIDI | pending |
-| Mixman DM2 (Linux) | MIDI | pending |
-| Mixman DM2 (OS X) | MIDI | pending |
-| Mixman DM2 (Windows) | MIDI | pending |
+| MidiTech MidiControl | MIDI | done |
+| Mixman DM2 (Linux) | MIDI | not needed (Windows only) |
+| Mixman DM2 (OS X) | MIDI | not needed (Windows only) |
+| Mixman DM2 (Windows) | MIDI | done |
 | MixVibes U-Mix Control 2 | MIDI | done |
 | MixVibes U-Mix Control Pro 2 | MIDI | done |
 | Native Instruments Traktor Kontrol F1 | HID | pending |
@@ -102,10 +102,10 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Native Instruments Traktor Kontrol Z1 | HID | pending |
 | Nintendo Wii Remote | HID | pending |
 | Novation Dicer | MIDI | pending |
-| Novation Launchpad | MIDI | pending |
-| Novation Launchpad Mini | MIDI | pending |
-| Novation Launchpad Mini MK3 | MIDI | pending |
-| Novation Launchpad MK2 | MIDI | pending |
+| Novation Launchpad | MIDI | done |
+| Novation Launchpad Mini | MIDI | done |
+| Novation Launchpad Mini MK3 | MIDI | done |
+| Novation Launchpad MK2 | MIDI | done |
 | Numark DJ2Go | MIDI | done |
 | Numark DJ2GO2 Touch | MIDI | done |
 | Numark iDJ Live II | MIDI | done |
@@ -154,7 +154,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Stanton SCS.3d | MIDI | later (script-only) |
 | Stanton SCS.3d (alternate) | MIDI | later (script-only) |
 | Stanton SCS.3m | MIDI | later (script-only) |
-| Tascam US-428 | MIDI | pending |
+| Tascam US-428 | MIDI | done |
 | TrakProDJ iPad | MIDI | pending |
 | Traktor Kontrol S2 MK3 | HID | pending |
 | Traktor Kontrol S3 | HID | pending |

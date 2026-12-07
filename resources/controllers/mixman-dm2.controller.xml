@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Mixman DM2. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     As the Windows driver presents it. The wheels send a speed centred on 64, which
+     FluidoDJ does not read yet, so they are not mapped. -->
+<CONTROLLER id="mixman-dm2" name="Mixman DM2" match="dm2|mixman" lacks="albumwall global.sampler deck.sync deck.tempo deck.jog deck.hotcue1 mixer.volume mixer.filter"
+            source="Message numbers from the Mixxx Mixman DM2 (Windows) mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x02" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x24 0x3C" target="deck.play"/>
+    <MAP note="0x32 0x4A" target="deck.cue"/>
+    <MAP note="0x2B 0x43" target="deck.tempoDown"/>
+    <MAP note="0x2C 0x44" target="deck.tempoUp"/>
+    <MAP note="0x35 0x4D" target="deck.nudgeDown"/>
+    <MAP note="0x36 0x4E" target="deck.nudgeUp"/>
+    <MAP note="0x34 0x4C" target="deck.fx"/>
+  </DECKS>
+</CONTROLLER>

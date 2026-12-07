@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Akai MPD24. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     A pad controller laid out as two decks: pads for transport, faders and knobs for the
+     mixer. No jog wheel or hot cues. -->
+<CONTROLLER id="akai-mpd24" name="Akai MPD24" match="mpd24" lacks="albumwall global.sampler deck.sync deck.jog deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx Akai MPD24 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x11" target="master.crossfader"/>
+    <MAP cc="0x03" target="master.volume"/>
+    <MAP cc="0x1A" target="master.phones"/>
+    <MAP cc="0x04" target="master.cueMix"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x30 0x32" target="deck.play"/>
+    <MAP note="0x31 0x33" target="deck.cue"/>
+    <MAP note="0x2C 0x2E" target="deck.jumpBack"/>
+    <MAP note="0x2D 0x2F" target="deck.jumpForward"/>
+    <MAP note="0x24 0x26" target="deck.nudgeDown"/>
+    <MAP note="0x25 0x27" target="deck.nudgeUp"/>
+    <MAP note="0x29 0x2A" target="deck.headphoneCue"/>
+    <MAP note="0x28 0x2B" target="deck.fx"/>
+    <MAP cc="0x01 0x06" target="mixer.volume"/>
+    <MAP cc="0x02 0x05" target="deck.tempo"/>
+    <MAP cc="0x07 0x08" target="mixer.low"/>
+    <MAP cc="0x09 0x0A" target="mixer.mid"/>
+    <MAP cc="0x0B 0x0C" target="mixer.high"/>
+    <MAP cc="0x0D 0x0E" target="mixer.gain"/>
+  </DECKS>
+</CONTROLLER>

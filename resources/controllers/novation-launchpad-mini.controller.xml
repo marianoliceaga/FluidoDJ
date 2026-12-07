@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Novation Launchpad Mini. Message numbers and LED colour values only (facts about the hardware), read
+     from the community Mixxx mapping; the layout below is FluidoDJ's own. A grid of pads with
+     no faders or wheels.
+     FluidoDJ's own grid, top row first: deck A hot cues 1-8; deck A play, cue, sync,
+     headphones, loop in, loop out, loop, key lock; deck A jump back/forward, loop halve/double,
+     nudge down/up, FX, load; sampler 1-8; then the same three rows for deck B; last row:
+     deck A kills low/mid/high, quantize, vinyl, deck B kills low/mid/high. The first two
+     top buttons scroll the library. Pads light green when on. -->
+<CONTROLLER id="novation-launchpad-mini" name="Novation Launchpad Mini" match="launchpadmini" lacks="albumwall deck.jog deck.tempo mixer.volume mixer.filter master.crossfader"
+            source="Message numbers from the Mixxx Novation Launchpad Mini mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP note="0x00" target="deck.hotcue1@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x01" target="deck.hotcue2@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x02" target="deck.hotcue3@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x03" target="deck.hotcue4@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x04" target="deck.hotcue5@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x05" target="deck.hotcue6@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x06" target="deck.hotcue7@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x07" target="deck.hotcue8@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x10" target="deck.play@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x11" target="deck.cue@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x12" target="deck.sync@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x13" target="deck.headphoneCue@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x14" target="deck.loopIn@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x15" target="deck.loopOut@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x16" target="deck.loop@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x17" target="deck.keyLock@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x20" target="deck.jumpBack@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x21" target="deck.jumpForward@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x22" target="deck.loopHalve@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x23" target="deck.loopDouble@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x24" target="deck.nudgeDown@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x25" target="deck.nudgeUp@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x26" target="deck.fx@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x27" target="library.load@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x30" target="global.sampler1" on="0x3C" off="0x0C"/>
+    <MAP note="0x31" target="global.sampler2" on="0x3C" off="0x0C"/>
+    <MAP note="0x32" target="global.sampler3" on="0x3C" off="0x0C"/>
+    <MAP note="0x33" target="global.sampler4" on="0x3C" off="0x0C"/>
+    <MAP note="0x34" target="global.sampler5" on="0x3C" off="0x0C"/>
+    <MAP note="0x35" target="global.sampler6" on="0x3C" off="0x0C"/>
+    <MAP note="0x36" target="global.sampler7" on="0x3C" off="0x0C"/>
+    <MAP note="0x37" target="global.sampler8" on="0x3C" off="0x0C"/>
+    <MAP note="0x40" target="deck.hotcue1@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x41" target="deck.hotcue2@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x42" target="deck.hotcue3@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x43" target="deck.hotcue4@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x44" target="deck.hotcue5@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x45" target="deck.hotcue6@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x46" target="deck.hotcue7@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x47" target="deck.hotcue8@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x50" target="deck.play@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x51" target="deck.cue@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x52" target="deck.sync@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x53" target="deck.headphoneCue@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x54" target="deck.loopIn@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x55" target="deck.loopOut@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x56" target="deck.loop@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x57" target="deck.keyLock@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x60" target="deck.jumpBack@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x61" target="deck.jumpForward@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x62" target="deck.loopHalve@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x63" target="deck.loopDouble@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x64" target="deck.nudgeDown@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x65" target="deck.nudgeUp@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x66" target="deck.fx@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x67" target="library.load@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x70" target="deck.killLow@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x71" target="deck.killMid@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x72" target="deck.killHigh@0" on="0x3C" off="0x0C"/>
+    <MAP note="0x73" target="global.quantize" on="0x3C" off="0x0C"/>
+    <MAP note="0x74" target="deck.vinyl" on="0x3C" off="0x0C"/>
+    <MAP note="0x75" target="deck.killLow@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x76" target="deck.killMid@1" on="0x3C" off="0x0C"/>
+    <MAP note="0x77" target="deck.killHigh@1" on="0x3C" off="0x0C"/>
+    <MAP cc="0x68" target="library.up"/>
+    <MAP cc="0x69" target="library.down"/>
+  </GLOBAL>
+</CONTROLLER>

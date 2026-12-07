@@ -113,6 +113,16 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Korg KAOSS DJ | `kaossdj` | Numbers from the Mixxx mapping; touch pad left to the hardware | No |
 | Kontrol DJ KDJ500 | `kdj500` | Numbers from the Mixxx mapping | No |
 | Roland DJ-505 | `dj505` | Numbers from the Mixxx mapping; four decks; TR-S drum machine left to the hardware | No |
+| Akai MPD24 | `mpd24` | Numbers from the Mixxx mapping; no jog or hot cues | No |
+| Faderfox DJ2 | `faderfoxdj2` | Numbers from the Mixxx mapping; absolute jog encoders not mapped | No |
+| Korg nanoKONTROL | `nanokontrol` | Numbers from the Mixxx mapping; scene 1 | No |
+| MidiTech MidiControl | `miditech` | Numbers from the Mixxx mapping; keyboard | No |
+| Novation Launchpad | `launchpad` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout | No |
+| Novation Launchpad Mini | `launchpadmini` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout | No |
+| Novation Launchpad MK2 | `launchpadmk2` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout | No |
+| Novation Launchpad Mini MK3 | `lpminimk3` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout; switched to programmer mode | No |
+| Tascam US-428 | `us428` | Numbers from the Mixxx mapping; wheel and crossfader not mapped | No |
+| Mixman DM2 | `dm2`, `mixman` | Numbers from the Mixxx mapping; wheels not mapped | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

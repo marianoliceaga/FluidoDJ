@@ -63,8 +63,8 @@ public:
                 juce::StringArray errors;
                 const auto preset = ControllerPreset::fromXml (*xml, errors);
                 expect (errors.isEmpty(), file + ": " + errors.joinIntoString ("; "));
-                // A one-deck player or a mixer with no transport can be small.
-                expect (preset.mappings.size() >= (preset.player || preset.lacks.contains ("deck.play") ? 12 : 20), file);
+                // A one-deck player, a mixer with no transport or a box with no wheels can be small.
+                expect (preset.mappings.size() >= (preset.player || preset.lacks.contains ("deck.play") || preset.lacks.contains ("deck.jog") ? 12 : 20), file);
             }
 
             expect (files >= 10, "presets: " + juce::String (files));
@@ -143,7 +143,10 @@ public:
             expectEquals (idFor ("MixTrack GO"), juce::String ("numark-mixtrack-go"));
             expectEquals (idFor ("Party Mix II"), juce::String ("numark-party-mix-2"));
             expectEquals (idFor ("PARTYMIX MKII MIDI"), juce::String ("numark-party-mix-2"));
-            expectEquals (idFor ("Launchpad Mini"), juce::String ("-"));
+            expectEquals (idFor ("Launchpad Mini"), juce::String ("novation-launchpad-mini"));
+            expectEquals (idFor ("Launchpad MK2"), juce::String ("novation-launchpad-mk2"));
+            expectEquals (idFor ("LPMiniMK3 MIDI"), juce::String ("novation-launchpad-mini-mk3"));
+            expectEquals (idFor ("Keystation 49"), juce::String ("-"));
             expectEquals (idFor ("DDJ-SB3"), juce::String ("pioneer-ddj-sb3"));
             expectEquals (idFor ("Unknown Box 3000"), juce::String ("-"));
         }
