@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ion Discover DJ Pro. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Everything is on MIDI
+     channel 1. Jog wheels and the browse knob are endless (1..63 = forward, 65..127 =
+     back); touching a wheel sends a CC. The three kill buttons kill high, mid and low.
+     No filters, hot cues or sampler. -->
+<CONTROLLER id="ion-discover-dj-pro" name="Ion Discover DJ Pro" match="discoverdjpro"
+            lacks="albumwall mixer.filter deck.hotcue1 global.sampler"
+            source="Message numbers from the Mixxx Ion Discover DJ Pro mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x0A" target="master.crossfader"/>
+    <MAP cc="0x17" target="master.volume"/>
+    <MAP cc="0x0B" target="master.phones"/>
+    <MAP cc="0x0C" target="master.cueMix"/>
+    <MAP cc="0x1A" mode="relative" target="library.scroll"/>
+    <MAP note="0x69" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x3B 0x42" target="deck.play"/>
+    <MAP note="0x33 0x3C" target="deck.cue"/>
+    <MAP note="0x40 0x47" target="deck.sync"/>
+    <MAP note="0x65 0x66" target="deck.headphoneCue"/>
+    <MAP note="0x5C 0x60" target="deck.killHigh"/>
+    <MAP note="0x5B 0x5F" target="deck.killMid"/>
+    <MAP note="0x5A 0x5E" target="deck.killLow"/>
+    <MAP note="0x53 0x56" target="deck.loopIn"/>
+    <MAP note="0x54 0x57" target="deck.loopOut"/>
+    <MAP note="0x55 0x58" target="deck.loop"/>
+    <MAP note="0x4B 0x34" target="library.load"/>
+    <MAP note="0x44 0x46" target="deck.nudgeUp"/>
+    <MAP note="0x43 0x45" target="deck.nudgeDown"/>
+    <MAP note="0x51 0x52" target="deck.keyLock"/>
+    <MAP note="0x48 0x50" target="deck.vinyl"/>
+    <MAP cc="0x4E 0x4D" target="deck.jogTouch"/>
+    <MAP cc="0x10 0x11" target="mixer.high"/>
+    <MAP cc="0x12 0x13" target="mixer.mid"/>
+    <MAP cc="0x14 0x15" target="mixer.low"/>
+    <MAP cc="0x08 0x09" target="mixer.volume"/>
+    <MAP cc="0x0D 0x0E" target="deck.tempo"/>
+    <MAP cc="0x19 0x18" mode="relative" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

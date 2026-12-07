@@ -90,6 +90,7 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Gemini FirstMix | contains `FirstMix` | Numbers from the Mixxx mapping; no pitch faders, filters, hot cues or sampler | No |
 | Stanton DJC.4 | contains `DJC.4` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
 | Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
+| Ion Discover DJ Pro | contains `Discover DJ Pro` | Numbers from the Mixxx mapping | No |
 | Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
 | DJ-Tech i-Mix Reload | contains `i-Mix Reload` | Numbers from the Mixxx mapping; jog wheels send notes: not read yet | No |
 
