@@ -65,6 +65,12 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Numark iDJ Live II | contains `iDJ Live II` | Numbers from the Mixxx mapping; no pitch, filter, hot cues or sampler | No |
 | Numark Total Control | contains `Total Control` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | Numark Omni Control | contains `Omni Control` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Reloop Terminal Mix 2/4 | contains `Terminal Mix` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
+| Reloop Mixage | contains `Mixage` | Numbers from the Mixxx mapping; no sampler | No |
+| Reloop Beatmix 2/4 MK2 | contains `Beatmix 2 MK2`, `Beatmix 4 MK2` or `Beatmix MK2` | Numbers from the Mixxx mapping; no filter | No |
+| Reloop Jockey 3 ME | contains `Jockey 3` | Numbers from the Mixxx mapping; no sampler | No |
+| Reloop Digital Jockey 2 Controller Edition | contains `Digital Jockey 2` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Reloop Beatpad | contains `Beatpad` | Numbers from the Mixxx mapping | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

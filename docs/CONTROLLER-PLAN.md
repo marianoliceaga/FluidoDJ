@@ -137,13 +137,13 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Pioneer DDJ-SB2 | MIDI | done |
 | Pioneer DDJ-SB3 | MIDI | done |
 | Pioneer DDJ-SX | MIDI | done |
-| Reloop Beatmix 2/4 MK2 | MIDI | pending |
-| Reloop Beatpad | MIDI | pending |
-| Reloop Digital Jockey 2 Controller | MIDI | pending |
+| Reloop Beatmix 2/4 MK2 | MIDI | done |
+| Reloop Beatpad | MIDI | done |
+| Reloop Digital Jockey 2 Controller | MIDI | done |
 | Reloop Digital Jockey 2 Interface Edition | MIDI | pending |
-| Reloop Jockey 3 ME | MIDI | pending |
-| Reloop Mixage | MIDI | pending |
-| Reloop Terminal Mix 2/4 | MIDI | pending |
+| Reloop Jockey 3 ME | MIDI | done |
+| Reloop Mixage | MIDI | done |
+| Reloop Terminal Mix 2/4 | MIDI | done |
 | Roland DJ-505 | MIDI | pending |
 | Sony SixxAxis | HID | pending |
 | Soundless joyMIDI | MIDI | pending |

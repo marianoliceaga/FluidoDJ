@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reloop Beatpad. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Decks on MIDI channels 1 and 2,
+     browser and master on 5. The pitch faders send pitch bend. The wheels send 64 +/- steps
+     (one CC when pressed on top, another when turned by the edge). Pads: hot cues 1-4,
+     loop / halve / double / jump forward, FX on / next / amount down / up, sampler 1-4
+     (deck A) and 5-8 (deck B). -->
+<CONTROLLER id="reloop-beatpad" name="Reloop Beatpad" match="beatpad"
+            lacks="albumwall"
+            source="Message numbers from the Mixxx Beatpad mapping (numbers only)" verified="no">
+  <GLOBAL ch="5">
+    <MAP cc="0x45" target="master.crossfader"/>
+    <MAP cc="0x43" target="master.phones"/>
+    <MAP cc="0x42" mode="relative64" target="library.scroll"/>
+    <MAP note="0x06" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x60" target="deck.play"/>
+    <MAP note="0x5E" target="deck.cue"/>
+    <MAP note="0x5D" target="deck.sync"/>
+    <MAP note="0x61" target="deck.headphoneCue"/>
+    <MAP note="0x62" target="library.load"/>
+    <MAP note="0x1E" target="deck.keyLock"/>
+    <MAP note="0x41" target="deck.nudgeDown"/>
+    <MAP note="0x42" target="deck.nudgeUp"/>
+    <MAP note="0x47" target="deck.fx"/>
+    <MAP note="0x63 0x65" target="deck.jogTouch"/>
+    <PADS note="0x4C" count="4" target="deck.hotcue{n}"/>
+    <MAP note="0x50" target="deck.loop"/>
+    <MAP note="0x51" target="deck.loopHalve"/>
+    <MAP note="0x52" target="deck.loopDouble"/>
+    <MAP note="0x53" target="deck.jumpForward"/>
+    <MAP note="0x54" target="deck.fx"/>
+    <MAP note="0x55" target="deck.fxNext"/>
+    <MAP note="0x56" target="deck.fxAmountDown"/>
+    <MAP note="0x57" target="deck.fxAmountUp"/>
+    <PADS note="0x58" count="4" target="global.sampler{n}" first="1 5"/>
+    <MAP pitch="yes" target="deck.tempo"/>
+    <MAP cc="0x63 0x65" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x64" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x0B" target="mixer.gain"/>
+    <MAP cc="0x0C" target="mixer.high"/>
+    <MAP cc="0x0D" target="mixer.mid"/>
+    <MAP cc="0x0E" target="mixer.low"/>
+    <MAP cc="0x0F" target="mixer.volume"/>
+    <MAP cc="0x49" target="mixer.filter"/>
+    <MAP cc="0x4A" target="fx.amount"/>
+  </DECKS>
+</CONTROLLER>

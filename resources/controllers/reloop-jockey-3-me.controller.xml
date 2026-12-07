@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reloop Jockey 3 Master Edition. Message numbers only (facts about the hardware), read
+     from the community Mixxx mapping; the layout below is FluidoDJ's own. Decks 1-4 on MIDI
+     channels 1-4 (FluidoDJ plays decks 3 and 4 on its two decks); the mixer knobs of all
+     four channels are on channel 1 (decks 2 and 4 = deck 1/3 + 0x3F, mapped for A and B).
+     The pitch faders send pitch bend. Jog wheels and the TRAX knob send 64 +/- steps.
+     Pads: hot cues 1-8. No sampler pads in the mapping. -->
+<CONTROLLER id="reloop-jockey-3-me" name="Reloop Jockey 3 ME" match="jockey3"
+            lacks="albumwall global.sampler"
+            source="Message numbers from the Mixxx Jockey 3 ME mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x37" target="master.crossfader"/>
+    <MAP cc="0x36" target="master.cueMix"/>
+    <MAP cc="0x35" mode="relative64" target="library.scroll"/>
+    <MAP note="0x35" target="library.mode"/>
+    <MAP cc="0x2D" target="mixer.gain@0"/>
+    <MAP cc="0x2E" target="mixer.high@0"/>
+    <MAP cc="0x2F" target="mixer.mid@0"/>
+    <MAP cc="0x30" target="mixer.low@0"/>
+    <MAP cc="0x31" target="mixer.volume@0"/>
+    <MAP cc="0x6C" target="mixer.gain@1"/>
+    <MAP cc="0x6D" target="mixer.high@1"/>
+    <MAP cc="0x6E" target="mixer.mid@1"/>
+    <MAP cc="0x6F" target="mixer.low@1"/>
+    <MAP cc="0x70" target="mixer.volume@1"/>
+  </GLOBAL>
+  <DECKS ch="1 2 3 4">
+    <MAP note="0x1A" target="deck.play"/>
+    <MAP note="0x19" target="deck.cue"/>
+    <MAP note="0x17" target="deck.sync"/>
+    <MAP note="0x1B" target="library.load"/>
+    <MAP note="0x1C" target="deck.headphoneCue"/>
+    <MAP note="0x59" target="deck.keyLock"/>
+    <MAP note="0x58" target="global.quantize"/>
+    <MAP note="0x29" target="deck.nudgeDown"/>
+    <MAP note="0x2A" target="deck.nudgeUp"/>
+    <MAP note="0x22" target="deck.jogTouch"/>
+    <PADS note="0x0B" count="8" target="deck.hotcue{n}"/>
+    <MAP note="0x44" target="deck.loopIn"/>
+    <MAP note="0x45" target="deck.loopOut"/>
+    <MAP note="0x05" target="deck.loop"/>
+    <MAP note="0x07" target="deck.jumpForward"/>
+    <MAP note="0x08" target="deck.jumpBack"/>
+    <MAP note="0x2B" target="deck.loop"/>
+    <MAP note="0x01" target="deck.fx"/>
+    <MAP note="0x02" target="deck.fxNext"/>
+    <MAP pitch="yes" target="deck.tempo"/>
+    <MAP cc="0x22" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x28" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x32" target="mixer.filter"/>
+    <MAP cc="0x1D" target="fx.wet"/>
+    <MAP cc="0x25" target="fx.amount"/>
+  </DECKS>
+</CONTROLLER>

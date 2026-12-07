@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reloop Beatmix 2 MK2 and Beatmix 4 MK2. Message numbers only (facts about the hardware),
+     read from the community Mixxx mapping; the layout below is FluidoDJ's own. Decks 1-4 on
+     MIDI channels 2-5 (FluidoDJ plays decks 3 and 4 on its two decks), browser and master
+     on channel 6. The pitch faders send pitch bend. Jog wheels and the TRAX knob send
+     64 +/- steps. Pads: hot cues 1-4 (SHIFT deletes), loop 1 / 2 / 4 / 8 beats becomes
+     loop / in-out / halve / double, sampler 1-8. -->
+<CONTROLLER id="reloop-beatmix-mk2" name="Reloop Beatmix 2/4 MK2" match="beatmix2mk2|beatmix4mk2|beatmixmk2"
+            lacks="albumwall mixer.filter"
+            source="Message numbers from the Mixxx Beatmix 2/4 MK2 mapping (numbers only)" verified="no">
+  <GLOBAL ch="6">
+    <MAP cc="0x2F" target="master.crossfader"/>
+    <MAP cc="0x00" target="master.volume"/>
+    <MAP cc="0x02" target="master.cueMix"/>
+    <MAP cc="0x60" mode="relative64" target="library.scroll"/>
+    <MAP note="0x08" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="2 3 4 5">
+    <MAP note="0x24" target="deck.play"/>
+    <MAP note="0x23" target="deck.cue"/>
+    <MAP note="0x21" target="deck.sync"/>
+    <MAP note="0x62" target="deck.tempoRange"/>
+    <MAP note="0x26" target="deck.nudgeDown"/>
+    <MAP note="0x27" target="deck.nudgeUp"/>
+    <MAP note="0x50" target="library.load"/>
+    <MAP note="0x52" target="deck.headphoneCue"/>
+    <MAP note="0x3F" target="deck.jogTouch"/>
+    <MAP note="0x66" target="deck.fx"/>
+    <MAP note="0x25" target="deck.fxNext"/>
+    <PADS note="0x00" count="4" target="deck.hotcue{n}"/>
+    <PADS note="0x08" count="4" target="deck.deleteHotcue{n}"/>
+    <MAP note="0x04" target="deck.loop"/>
+    <MAP note="0x05" target="deck.loopIn"/>
+    <MAP note="0x06" target="deck.loopOut"/>
+    <MAP note="0x07" target="deck.loopDouble"/>
+    <MAP note="0x0C" target="deck.loop"/>
+    <MAP note="0x0D" target="deck.loopHalve"/>
+    <MAP note="0x0E" target="deck.loopDouble"/>
+    <PADS note="0x10" count="8" target="global.sampler{n}"/>
+    <MAP pitch="yes" target="deck.tempo"/>
+    <MAP cc="0x60" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x10" target="mixer.gain"/>
+    <MAP cc="0x11" target="mixer.high"/>
+    <MAP cc="0x12" target="mixer.mid"/>
+    <MAP cc="0x13" target="mixer.low"/>
+    <MAP cc="0x14" target="mixer.volume"/>
+    <MAP cc="0x01" target="fx.amount"/>
+  </DECKS>
+</CONTROLLER>
