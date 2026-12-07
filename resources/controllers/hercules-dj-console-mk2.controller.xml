@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Console Mk2 (MIDI driver mode). Message numbers only (facts about the
+     hardware), read from the community Mixxx mapping; the layout below is FluidoDJ's own.
+     Every control is a CC on MIDI channel 1, buttons included (127 = pressed). The jog
+     wheels and pitch knobs are endless encoders (1..63 = forward, 65..127 = back).
+     The three FX buttons of each deck hold hot cues 1 to 3. -->
+<CONTROLLER id="hercules-dj-console-mk2" name="Hercules DJ Console Mk2" match="djconsolemk2"
+            lacks="albumwall global.sampler mixer.filter mixer.gain"
+            source="Message numbers from the Mixxx DJ Console Mk2 MIDI mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x31" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP cc="0x08 0x02" target="deck.play"/>
+    <MAP cc="0x09 0x03" target="deck.cue"/>
+    <MAP cc="0x0A 0x04" target="deck.sync"/>
+    <MAP cc="0x0B 0x05" target="deck.jumpBack"/>
+    <MAP cc="0x0C 0x06" target="deck.jumpForward"/>
+    <MAP cc="0x0D 0x10" target="deck.hotcue1"/>
+    <MAP cc="0x0E 0x11" target="deck.hotcue2"/>
+    <MAP cc="0x0F 0x12" target="deck.hotcue3"/>
+    <MAP cc="0x13 0x17" target="deck.nudgeUp"/>
+    <MAP cc="0x14 0x18" target="deck.nudgeDown"/>
+    <MAP cc="0x16 0x1A" target="deck.keyLock"/>
+    <MAP cc="0x1B 0x1C" target="library.load"/>
+    <MAP cc="0x21 0x22" target="deck.headphoneCue"/>
+    <MAP cc="0x2E 0x2B" target="mixer.low"/>
+    <MAP cc="0x2F 0x2C" target="mixer.mid"/>
+    <MAP cc="0x30 0x2D" target="mixer.high"/>
+    <MAP cc="0x32 0x33" target="mixer.volume"/>
+    <MAP cc="0x34 0x35" mode="relative" target="deck.tempo"/>
+    <MAP cc="0x36 0x37" mode="relative" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Console RMX. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Every control is a CC on MIDI
+     channel 1, buttons included (127 = pressed). The jog wheels are endless encoders
+     (1..63 = forward, 65..127 = back); pitch faders and knobs are absolute. -->
+<CONTROLLER id="hercules-dj-console-rmx" name="Hercules DJ Console RMX" match="djconsolermx" lacks="albumwall deck.hotcue1 global.sampler mixer.filter"
+            source="Message numbers from the Mixxx DJ Console RMX mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x38" target="master.volume"/>
+    <MAP cc="0x39" target="master.crossfader"/>
+    <MAP cc="0x3A" target="master.cueMix"/>
+    <MAP cc="0x29" target="deck.vinyl"/>   <!-- SCRATCH: both decks -->
+    <MAP cc="0x2A" target="library.up"/>
+    <MAP cc="0x2B" target="library.down"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP cc="0x01 0x19" target="deck.fx"/>
+    <MAP cc="0x08 0x15" target="deck.keyLock"/>
+    <MAP cc="0x07 0x1F" target="deck.sync"/>
+    <MAP cc="0x09 0x21" target="deck.jumpBack"/>
+    <MAP cc="0x0A 0x22" target="deck.jumpForward"/>
+    <MAP cc="0x0B 0x23" target="deck.play"/>
+    <MAP cc="0x0C 0x24" target="deck.cue"/>
+    <MAP cc="0x0E 0x26" target="deck.killHigh"/>
+    <MAP cc="0x0F 0x27" target="deck.killMid"/>
+    <MAP cc="0x10 0x28" target="deck.killLow"/>
+    <MAP cc="0x12 0x16" target="library.load"/>
+    <MAP cc="0x14 0x18" target="deck.headphoneCue"/>
+    <MAP cc="0x2F 0x30" mode="relative" target="deck.jog"/>
+    <MAP cc="0x31 0x3B" target="deck.tempo"/>
+    <MAP cc="0x32 0x3C" target="mixer.volume"/>
+    <MAP cc="0x33 0x3D" target="mixer.gain"/>
+    <MAP cc="0x34 0x3E" target="mixer.high"/>
+    <MAP cc="0x35 0x3F" target="mixer.mid"/>
+    <MAP cc="0x36 0x40" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

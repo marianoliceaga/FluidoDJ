@@ -29,6 +29,23 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Denon MC3000 | contains `MC3000` | Numbers from the Mixxx mapping; tempo fader assumed (pitch bend); no LED feedback yet | No |
 | Denon DN-SC2000 | contains `SC2000` | Numbers from the Mixxx mapping; media player; tempo fader not mapped | No |
 | Denon DN-HS5500 | contains `HS5500` | Numbers from the Mixxx mapping; media player | No |
+| Hercules DJControl Inpulse 300 | contains `Inpulse 300` | Numbers from the Mixxx mapping | No |
+| Hercules DJControl Inpulse 500 | contains `Inpulse 500` | Numbers from the Mixxx mapping; 14-bit faders | No |
+| Hercules DJControl Jogvision | contains `Jogvision` | Numbers from the Mixxx mapping | No |
+| Hercules DJControl Compact | contains `DJControl Compact` | Numbers from the Mixxx mapping; no channel faders or filter in the mapping | No |
+| Hercules DJControl MIX | contains `DJControl MIX` | Numbers from the Mixxx mapping | No |
+| Hercules DJ Control AIR | contains `DJ Control AIR` | Numbers from the Mixxx mapping | No |
+| Hercules DJ Control Instinct | contains `DJ Control Instinct` | Numbers from the Mixxx mapping | No |
+| Hercules DJ Control MP3 e2 / MP3 LE / Glow | contains `DJ Control MP3 e2`, `MP3 LE` or `Glow` | Numbers from the Mixxx mapping; which PITCH BEND and folder button is up is assumed | No |
+| Hercules DJ Control MP3 (MIDI mode) | contains `DJ Control MP3` | Numbers from the Mixxx mapping; FX buttons hold hot cues 1-3; no sampler | No |
+| Hercules DJ Console Mk4 | contains `DJ Console Mk4` | Numbers from the Mixxx mapping | No |
+| Hercules DJ Console Mk2 (MIDI mode) | contains `DJ Console Mk2` | Numbers from the Mixxx mapping; FX buttons hold hot cues 1-3; no sampler | No |
+| Hercules DJ Console Mac Edition | contains `DJ Console Mac` | Numbers from the Mixxx mapping; no hot cues or sampler; jog assumed endless | No |
+| Hercules DJ Console RMX (MIDI mode) | contains `DJ Console RMX` | Numbers from the Mixxx mapping; no hot cues or sampler | No |
+| Hercules DJ Console RMX Advanced | contains `DJ Console RMX Advanced` | Numbers from the Mixxx mapping; no sampler | No |
+| Hercules DJ Console RMX 2 | contains `DJ Console RMX2` | Numbers from the Mixxx mapping; sampler pads 1-4 only | No |
+| Hercules DJ Control Steel | contains `DJ Control Steel` | Numbers from the Mixxx mapping; no sampler | No |
+| Hercules DJ Console 4-Mx | contains `DJ Console 4-Mx` | Numbers from the Mixxx mapping; decks C and D play on FluidoDJ's two decks | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

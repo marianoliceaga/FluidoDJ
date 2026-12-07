@@ -48,28 +48,28 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Gemini CDMP-7000 L | MIDI | pending |
 | Gemini CDMP-7000 R | MIDI | pending |
 | Gemini FirstMix | MIDI | pending |
-| Hercules DJ Console 4-Mx | MIDI | pending |
-| Hercules DJ Console Mac Edition | MIDI | pending |
+| Hercules DJ Console 4-Mx | MIDI | done |
+| Hercules DJ Console Mac Edition | MIDI | done |
 | Hercules DJ Console MK1 | HID | pending |
-| Hercules DJ Console Mk2 | MIDI | pending |
+| Hercules DJ Console Mk2 | MIDI | done |
 | Hercules DJ Console MK2 HID | HID | pending |
-| Hercules DJ Console MK4 | MIDI | pending |
-| Hercules DJ Console RMX | MIDI | pending |
-| Hercules DJ Console RMX Advanced | MIDI | pending |
+| Hercules DJ Console MK4 | MIDI | done |
+| Hercules DJ Console RMX | MIDI | done |
+| Hercules DJ Console RMX Advanced | MIDI | done |
 | Hercules DJ Console RMX HID | HID | pending |
-| Hercules DJ Console RMX2 | MIDI | pending |
-| Hercules DJ Control AIR | MIDI | pending |
-| Hercules DJ Control Instinct | MIDI | pending |
-| Hercules DJ Control MP3 | MIDI | pending |
-| Hercules DJ Control MP3 e2 / MP3 LE / Glow | MIDI | pending |
+| Hercules DJ Console RMX2 | MIDI | done |
+| Hercules DJ Control AIR | MIDI | done |
+| Hercules DJ Control Instinct | MIDI | done |
+| Hercules DJ Control MP3 | MIDI | done |
+| Hercules DJ Control MP3 e2 / MP3 LE / Glow | MIDI | done |
 | Hercules DJ Control MP3 HID | HID | pending |
-| Hercules DJ Control Steel | MIDI | pending |
-| Hercules DJControl Compact | MIDI | pending |
-| Hercules DJControl Inpulse 200 | MIDI | pending |
-| Hercules DJControl Inpulse 300 | MIDI | pending |
-| Hercules DJControl Inpulse 500 | MIDI | pending |
-| Hercules DJControl Jogvision | MIDI | pending |
-| Hercules DJControl MIX | MIDI | pending |
+| Hercules DJ Control Steel | MIDI | done |
+| Hercules DJControl Compact | MIDI | done |
+| Hercules DJControl Inpulse 200 | MIDI | done |
+| Hercules DJControl Inpulse 300 | MIDI | done |
+| Hercules DJControl Inpulse 500 | MIDI | done |
+| Hercules DJControl Jogvision | MIDI | done |
+| Hercules DJControl MIX | MIDI | done |
 | Hercules DJControl Starlight | MIDI | done |
 | Hercules P32 DJ | MIDI | pending |
 | Icon iControls | MIDI | pending |

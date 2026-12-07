@@ -89,8 +89,10 @@ public:
                             expect (hasTarget (p, { id, d }), p.name + " has no " + id + "@" + juce::String (d));
 
                 if (! p.player)
-                {
                     expect (p.lacks.contains ("master.crossfader") || hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
+
+                if (! p.player && ! p.lacks.contains ("global.sampler"))
+                {
 
                     int samplerSlots = 0;
                     for (int s = 1; s <= 8; ++s)

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Control MP3 e2 (also MP3 LE and Glow, which Mixxx maps the same way). Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Everything is on MIDI
+     channel 1: deck B's notes are deck A's + 0x14. The jog wheels and the pitch knobs are
+     endless encoders (0x01 = one step forward, 0x7F = one step back). Which of the two
+     PITCH BEND buttons and the two folder buttons is "down" is assumed. -->
+<CONTROLLER id="hercules-djcontrol-mp3-e2" name="Hercules DJ Control MP3 e2" match="djcontrolmp3e2|djcontrolmp3le|djcontrolglow"
+            lacks="albumwall mixer.filter mixer.gain"
+            source="Message numbers from the Mixxx DJ Control MP3 e2 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x38" target="master.crossfader"/>
+    <MAP note="0x2B" target="library.up"/>
+    <MAP note="0x2C" target="library.down"/>
+    <MAP note="0x2D" target="deck.vinyl"/>   <!-- SCRATCH: both decks -->
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <PADS note="0x01 0x15" count="4" target="global.sampler{n}" first="1 5"/>
+    <PADS note="0x05 0x19" count="4" target="deck.hotcue{n}"/>
+    <MAP note="0x0A 0x1E" target="deck.nudgeDown"/>
+    <MAP note="0x0B 0x1F" target="deck.nudgeUp"/>
+    <MAP note="0x0C 0x20" target="deck.jumpBack"/>
+    <MAP note="0x0D 0x21" target="deck.jumpForward"/>
+    <MAP note="0x0E 0x22" target="deck.cue"/>
+    <MAP note="0x0F 0x23" target="deck.play"/>
+    <MAP note="0x10 0x24" target="deck.headphoneCue"/>
+    <MAP note="0x11 0x25" target="library.load"/>
+    <MAP note="0x12 0x26" target="deck.sync"/>
+    <MAP note="0x13 0x27" target="deck.keyLock"/>
+    <MAP cc="0x30 0x31" mode="relative" target="deck.jog"/>
+    <MAP cc="0x32 0x33" mode="relative" target="deck.tempo"/>
+    <MAP cc="0x34 0x39" target="mixer.volume"/>
+    <MAP cc="0x35 0x3A" target="mixer.high"/>
+    <MAP cc="0x36 0x3B" target="mixer.mid"/>
+    <MAP cc="0x37 0x3C" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

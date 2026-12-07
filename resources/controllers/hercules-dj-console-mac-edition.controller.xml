@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Console Mac Edition. Message numbers only (facts about the hardware), read
+     from the community Mixxx mapping; the layout below is FluidoDJ's own. Every control is
+     a CC on MIDI channel 2, buttons included (127 = pressed). The jog wheels are assumed to
+     be endless encoders like on the other DJ Consoles; the pitch sliders are absolute. -->
+<CONTROLLER id="hercules-dj-console-mac-edition" name="Hercules DJ Console Mac Edition" match="djconsolemac"
+            lacks="albumwall deck.hotcue1 global.sampler mixer.filter mixer.gain"
+            source="Message numbers from the Mixxx DJ Console Mac Edition mapping (numbers only)" verified="no">
+  <GLOBAL ch="2">
+    <MAP cc="0x28" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="2 2">
+    <MAP cc="0x08 0x02" target="deck.play"/>
+    <MAP cc="0x09 0x03" target="deck.cue"/>
+    <MAP cc="0x0A 0x04" target="deck.sync"/>
+    <MAP cc="0x0B 0x05" target="deck.jumpBack"/>
+    <MAP cc="0x0C 0x06" target="deck.jumpForward"/>
+    <MAP cc="0x13 0x17" target="deck.nudgeUp"/>
+    <MAP cc="0x14 0x18" target="deck.nudgeDown"/>
+    <MAP cc="0x15 0x19" target="deck.headphoneCue"/>
+    <MAP cc="0x25 0x22" target="mixer.low"/>
+    <MAP cc="0x26 0x23" target="mixer.mid"/>
+    <MAP cc="0x27 0x24" target="mixer.high"/>
+    <MAP cc="0x2B 0x2C" target="mixer.volume"/>
+    <MAP cc="0x29 0x2A" target="deck.tempo"/>
+    <MAP cc="0x2D 0x2E" mode="relative" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>
