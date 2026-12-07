@@ -86,6 +86,7 @@ public:
                              || (item.kind == Kind::albumWall && panel.view == View::albumWall)
                              || (item.kind == Kind::trending && panel.view == View::streamTrending && panel.streamProvider == item.provider)
                              || (item.kind == Kind::search && panel.view == View::streamSearch && panel.streamProvider == item.provider)
+                             || (item.kind == Kind::offline && panel.view == View::streamOffline && panel.streamProvider == item.provider)
                              || (item.kind == Kind::session && panel.view == View::session && item.session == panel.selectedSession);
 
         if (isSelected)
@@ -124,6 +125,29 @@ public:
                             area.withTrimmedLeft (8), juce::Justification::centredLeft);
                 break;
 
+            case Kind::account:
+            {
+                const auto account = item.provider->getAccount();
+                g.setColour (account.signedIn ? Palette::textDim : Palette::accent);
+                g.setFont (juce::FontOptions (13.0f, account.signedIn ? juce::Font::plain : juce::Font::bold));
+                auto label = item.provider->getName() + juce::String::fromUTF8 (" \xc2\xb7 ");
+                if (! account.signedIn)
+                    label += TRANS ("Sign in");
+                else
+                    label += (account.user.isNotEmpty() ? account.user : TRANS ("Signed in"))
+                           + (account.plan.isNotEmpty() ? " (" + account.plan + ")" : juce::String());
+                g.drawText (label, area.withTrimmedLeft (8), juce::Justification::centredLeft);
+                break;
+            }
+
+            case Kind::offline:
+                g.setColour (Palette::text);
+                g.setFont (juce::FontOptions (13.0f));
+                g.drawText (item.provider->getName() + juce::String::fromUTF8 (" \xc2\xb7 ") + TRANS ("Offline") + " ("
+                              + juce::String ((int) panel.streaming.getOfflineTracks (*item.provider).size()) + ")",
+                            area.withTrimmedLeft (8), juce::Justification::centredLeft);
+                break;
+
             case Kind::session:
             {
                 const auto it = std::find_if (panel.sessions.begin(), panel.sessions.end(),
@@ -156,6 +180,8 @@ public:
             case Kind::albumWall:  panel.showAlbumWall(); break;
             case Kind::trending:   panel.showStream (*item.provider, View::streamTrending); break;
             case Kind::search:     panel.showStream (*item.provider, View::streamSearch); break;
+            case Kind::offline:    panel.showStream (*item.provider, View::streamOffline); break;
+            case Kind::account:    panel.showAccount (*item.provider); break;
             case Kind::session:    panel.showSession (item.session); break;
             case Kind::heading:    break;
         }
@@ -566,6 +592,13 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
         updateStatus();
     };
 
+    streaming.onAccountsChanged = [this]
+    {
+        rebuildSidebar();
+        if (view == View::streamOffline)
+            requestStream (false);
+    };
+
     engine.onLoadRefused = [this] (int deck)
     {
         loadError = TRANS ("Deck {deck} is playing: pause it to load another track")
@@ -604,6 +637,7 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
 LibraryPanel::~LibraryPanel()
 {
     streaming.onDownloadFailed = nullptr;
+    streaming.onAccountsChanged = nullptr;
     engine.onLoadRefused = nullptr;
     engine.onLoadFailed = nullptr;
     engine.onRepairFinished = nullptr;
@@ -939,7 +973,11 @@ void LibraryPanel::updateStatus()
         const auto name = streamProvider != nullptr ? streamProvider->getName() : juce::String();
         juce::String message;
 
-        if (streamBusy && streamResults.empty())
+        if (streamProvider != nullptr && needsSignIn (*streamProvider))
+            message = TRANS ("Sign in to {service} to use your subscription").replace ("{service}", name);
+        else if (view == View::streamOffline && streamResults.empty())
+            message = TRANS ("No offline tracks yet. Right-click a track and choose Save for offline.");
+        else if (streamBusy && streamResults.empty())
             message = TRANS ("Loading...");
         else if (streamError.isNotEmpty())
             message = name + ": " + TRANS ("could not connect") + " (" + streamError + ")";
@@ -1002,8 +1040,14 @@ void LibraryPanel::rebuildSidebar()
 
         for (const auto& provider : streaming.getProviders())
         {
+            if (provider->needsAccount())
+                sidebarRows.push_back ({ Kind::account, {}, provider.get() });
+
             sidebarRows.push_back ({ Kind::trending, {}, provider.get() });
             sidebarRows.push_back ({ Kind::search, {}, provider.get() });
+
+            if (provider->getAccount().offlineLimit > 0)
+                sidebarRows.push_back ({ Kind::offline, {}, provider.get() });
         }
     }
 
@@ -1101,7 +1145,8 @@ juce::TableListBox& LibraryPanel::currentTable()
         case View::albumWall:      break;
         case View::session:        return historyTable;
         case View::streamTrending:
-        case View::streamSearch:   return streamTable;
+        case View::streamSearch:
+        case View::streamOffline:  return streamTable;
         case View::collection:     break;
     }
 
@@ -1250,6 +1295,24 @@ void LibraryPanel::requestStream (bool nextPage)
     streamError.clear();
     loadError.clear();
 
+    if (needsSignIn (*streamProvider))
+    {
+        streamBusy = false;
+        streamResults.clear();
+        streamHasMore = false;
+        refilterStream();
+        updateView();
+        return;
+    }
+
+    if (view == View::streamOffline)
+    {
+        StreamingResults results;
+        results.tracks = streaming.getOfflineTracks (*streamProvider);
+        receiveStream (std::move (results), generation, false);
+        return;
+    }
+
     if (view == View::streamTrending)
     {
         const auto genre = streamProvider->getTrendingGenres()[genreBox.getSelectedId() - 1];
@@ -1319,7 +1382,7 @@ void LibraryPanel::refilterStream()
     // The trending chart is filtered here by the search box; search results come
     // filtered from the service.
     juce::StringArray words;
-    if (view == View::streamTrending)
+    if (view == View::streamTrending || view == View::streamOffline)
         words.addTokens (search.getText().toLowerCase(), true);
     words.removeEmptyStrings();
 
@@ -1394,6 +1457,52 @@ const StreamingTrack* LibraryPanel::getSelectedStreamTrack() const
                                                                        : nullptr;
 }
 
+bool LibraryPanel::needsSignIn (const StreamingProvider& provider)
+{
+    return provider.needsAccount() && ! provider.getAccount().signedIn;
+}
+
+void LibraryPanel::showAccount (StreamingProvider& provider)
+{
+    juce::Component::SafePointer<LibraryPanel> safeThis (this);
+    const auto name = provider.getName();
+
+    const auto report = [safeThis, name] (bool ok, const juce::String& error)
+    {
+        if (safeThis == nullptr)
+            return;
+        safeThis->loadError = ok ? juce::String() : name + ": " + TRANS (error);
+        safeThis->updateStatus();
+        if (safeThis->showingStream())
+            safeThis->requestStream (false);
+    };
+
+    if (! provider.getAccount().signedIn)
+    {
+        loadError = TRANS ("Sign in to {service} in your browser...").replace ("{service}", name);
+        updateStatus();
+        streaming.signIn (provider, report);
+        return;
+    }
+
+    enum { checkPlan = 1, signOut };
+    juce::PopupMenu menu;
+    menu.addItem (checkPlan, TRANS ("Check my subscription"));
+    menu.addItem (signOut, TRANS ("Sign out of {service}").replace ("{service}", name)
+                             + (provider.getAccount().offlineLimit > 0 ? " (" + TRANS ("deletes the offline tracks") + ")" : juce::String()));
+
+    menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [safeThis, &provider, report] (int result)
+    {
+        if (safeThis == nullptr)
+            return;
+
+        if (result == checkPlan)
+            safeThis->streaming.checkAccount (provider, report);
+        else if (result == signOut)
+            safeThis->streaming.signOut (provider);
+    });
+}
+
 void LibraryPanel::showStreamMenu (int row)
 {
     streamTable.selectRow (row);
@@ -1401,7 +1510,7 @@ void LibraryPanel::showStreamMenu (int row)
     if (track == nullptr || streamProvider == nullptr)
         return;
 
-    enum { loadA = 1, loadB, openPage };
+    enum { loadA = 1, loadB, openPage, saveOffline, removeOffline };
 
     juce::PopupMenu menu;
     menu.addItem (loadA, TRANS ("Load on deck A"), track->playable);
@@ -1409,9 +1518,18 @@ void LibraryPanel::showStreamMenu (int row)
     menu.addSeparator();
     menu.addItem (openPage, TRANS ("Open on") + " " + streamProvider->getName(), track->pageUrl.isNotEmpty());
 
+    if (streamProvider->getAccount().offlineLimit > 0)
+    {
+        menu.addSeparator();
+        if (streaming.isOffline (*track))
+            menu.addItem (removeOffline, TRANS ("Remove from offline"));
+        else
+            menu.addItem (saveOffline, TRANS ("Save for offline"), streaming.canSaveOffline (*streamProvider));
+    }
+
     juce::Component::SafePointer<LibraryPanel> safeThis (this);
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(),
-                        [safeThis, page = track->pageUrl] (int result)
+                        [safeThis, page = track->pageUrl, chosen = *track] (int result)
     {
         if (safeThis == nullptr)
             return;
@@ -1421,6 +1539,18 @@ void LibraryPanel::showStreamMenu (int row)
             case loadA:    safeThis->loadSelected (0); break;
             case loadB:    safeThis->loadSelected (1); break;
             case openPage: juce::URL (page).launchInDefaultBrowser(); break;
+            case removeOffline: safeThis->streaming.removeOffline (chosen); break;
+            case saveOffline:
+                safeThis->loadError = TRANS ("Saving for offline...");
+                safeThis->updateStatus();
+                safeThis->streaming.saveOffline (chosen, [safeThis] (bool ok, const juce::String& error)
+                {
+                    if (safeThis == nullptr)
+                        return;
+                    safeThis->loadError = ok ? TRANS ("Saved for offline") : TRANS ("Could not save for offline") + " (" + TRANS (error) + ")";
+                    safeThis->updateStatus();
+                });
+                break;
             default:       break;
         }
 
@@ -1500,7 +1630,8 @@ void LibraryPanel::textEditorTextChanged (juce::TextEditor&)
     switch (view)
     {
         case View::collection:     refilter(); break;
-        case View::streamTrending: refilterStream(); break;
+        case View::streamTrending:
+        case View::streamOffline:  refilterStream(); break;
         case View::streamSearch:   startTimer (searchDelayMs); break;
         case View::session:
         case View::albumWall:      break;

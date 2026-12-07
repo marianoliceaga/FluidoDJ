@@ -5,6 +5,10 @@ deck, por dónde entrar y el texto de cada pedido listo para enviar. El código 
 se escribe cuando haya acuerdo y credenciales: la arquitectura (`StreamingProvider`) ya lo
 permite sin tocar el resto.
 
+Beatport: pedido enviado el 1/12/2026 y seguimiento el 7/12/2026. El código que no depende del
+acuerdo ya está (inicio de sesión, catálogo, biblioteca offline), apagado en las versiones
+publicadas: ver `BEATPORT.md`.
+
 Ningún servicio pago publica un formulario de alta para apps de DJ. Todos trabajan con
 integraciones negociadas una por una, así que la entrada es un contacto comercial. Lo que no
 pude confirmar en una fuente oficial está marcado como "sin confirmar".

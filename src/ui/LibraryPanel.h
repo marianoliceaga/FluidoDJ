@@ -73,12 +73,12 @@ private:
     enum HistoryColumn { hTime = 1, hDeck, hArtist, hTitle };
 
     /** What the right side shows. */
-    enum class View { collection, streamTrending, streamSearch, session, albumWall };
+    enum class View { collection, streamTrending, streamSearch, streamOffline, session, albumWall };
 
     /** One sidebar row. */
     struct SidebarRow
     {
-        enum class Kind { collection, albumWall, heading, trending, search, session } kind;
+        enum class Kind { collection, albumWall, heading, account, trending, search, offline, session } kind;
         juce::String text;                 // headings
         StreamingProvider* provider = nullptr;
         juce::int64 session = 0;
@@ -111,7 +111,7 @@ private:
         genre came from Discogs (their API terms ask for it next to the data). */
     void updateGenreCredit();
     bool showingCollection() const { return view == View::collection; }
-    bool showingStream() const     { return view == View::streamTrending || view == View::streamSearch; }
+    bool showingStream() const     { return view == View::streamTrending || view == View::streamSearch || view == View::streamOffline; }
     juce::TableListBox& currentTable();
     void updateView();
     void rebuildSidebar();
@@ -123,6 +123,10 @@ private:
     void refilterStream();
     const StreamingTrack* getSelectedStreamTrack() const;
     void showStreamMenu (int row);
+    /** Signs in to a service with an account, or offers to sign out. */
+    void showAccount (StreamingProvider&);
+    /** True when the service needs an account and nobody is signed in. */
+    static bool needsSignIn (const StreamingProvider&);
 
     Library& library;
     History& history;

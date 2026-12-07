@@ -2,6 +2,14 @@
 
 #include "streaming/ArchiveProvider.h"
 #include "streaming/AudiusProvider.h"
+#include "streaming/BeatportProvider.h"
+
+#ifndef FLUIDODJ_BEATPORT
+ #define FLUIDODJ_BEATPORT 0
+#endif
+#ifndef FLUIDODJ_BEATPORT_CLIENT_ID
+ #define FLUIDODJ_BEATPORT_CLIENT_ID ""
+#endif
 
 namespace bati
 {
@@ -66,7 +74,8 @@ private:
             return false;
         }
 
-        if (status != 200 && status != 206)
+        // A file of the offline library has no HTTP status.
+        if (status != 200 && status != 206 && ! url.startsWith ("file:"))
         {
             error = "HTTP " + juce::String (status);
             return false;
@@ -152,6 +161,20 @@ StreamingService::StreamingService (AudioEngine& e)
     providers.push_back (std::make_unique<AudiusProvider>());
     providers.push_back (std::make_unique<ArchiveProvider>());
 
+   #if FLUIDODJ_BEATPORT
+    // Only in builds made with the partner credentials (docs/BEATPORT.md).
+    BeatportProvider::Config beatport;
+    beatport.clientId = FLUIDODJ_BEATPORT_CLIENT_ID;
+    beatport.tokenFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                             .getChildFile ("FluidoDJ").getChildFile ("beatport.token");
+    providers.push_back (std::make_unique<BeatportProvider> (std::move (beatport)));
+   #endif
+
+    // Confirm the plans of the accounts signed in last time (the offline library needs it).
+    for (const auto& p : providers)
+        if (p->needsAccount() && p->getAccount().signedIn)
+            checkAccount (*p, nullptr);
+
     // Leftovers of a session that did not close normally.
     getCacheFolder().createDirectory();
     emptyFolder (getCacheFolder());
@@ -177,6 +200,9 @@ StreamingService::~StreamingService()
 
     for (int d = 0; d < AudioEngine::numDecks; ++d)
         engine.getDeck (d).removeChangeListener (this);
+
+    for (const auto& p : providers)
+        p->cancelSignIn();
 
     active.fill (nullptr);
     downloads.removeAllJobs (true, 3000);
@@ -245,8 +271,12 @@ void StreamingService::run (std::function<StreamingResults()> request, ResultsCa
 
 void StreamingService::deliver (StreamingResults&& results, const ResultsCallback& callback)
 {
-    for (const auto& t : results.tracks)
+    for (auto& t : results.tracks)
+    {
+        if (offlineUsable (t))
+            t.playable = true; // played from the offline library
         known[t.getUid()] = t;
+    }
 
     callback (std::move (results));
 }
@@ -257,11 +287,158 @@ const StreamingTrack* StreamingService::findTrack (const juce::String& uid) cons
     return it != known.end() ? &it->second : nullptr;
 }
 
+//== Accounts ====================================================================
+void StreamingService::runAccount (std::function<bool (juce::String&)> request, StreamingProvider& provider, DoneCallback callback)
+{
+    requests.addJob ([weak = juce::WeakReference<StreamingService> (this), request = std::move (request), &provider,
+                      callback = std::move (callback)]
+    {
+        juce::String error;
+        const auto ok = request (error);
+
+        juce::MessageManager::callAsync ([weak, &provider, ok, error, callback]
+        {
+            if (auto* service = weak.get())
+            {
+                service->accountChecked (provider, ok, error);
+                if (callback != nullptr)
+                    callback (ok, error);
+            }
+        });
+    });
+}
+
+void StreamingService::signIn (StreamingProvider& provider, DoneCallback callback)
+{
+    runAccount ([&provider] (juce::String& error) { return provider.signIn (error); }, provider, std::move (callback));
+}
+
+void StreamingService::checkAccount (StreamingProvider& provider, DoneCallback callback)
+{
+    runAccount ([&provider] (juce::String& error) { return provider.refreshAccount (error); }, provider, std::move (callback));
+}
+
+void StreamingService::accountChecked (StreamingProvider& provider, bool ok, const juce::String& error)
+{
+    const auto account = provider.getAccount();
+
+    if (ok && account.signedIn)
+    {
+        if (account.offlineLimit > 0)
+            locker.setVerified (provider.getId(), juce::Time::currentTimeMillis());
+        else
+            locker.clear (provider.getId()); // the plan no longer allows offline
+    }
+    else if (! ok && error == "Sign in to " + provider.getName())
+    {
+        provider.signOut(); // the service no longer accepts the sign-in
+        locker.clear (provider.getId());
+    }
+
+    if (onAccountsChanged != nullptr)
+        onAccountsChanged();
+}
+
+void StreamingService::signOut (StreamingProvider& provider)
+{
+    provider.signOut();
+    locker.clear (provider.getId());
+
+    if (onAccountsChanged != nullptr)
+        onAccountsChanged();
+}
+
+//== Offline library =============================================================
+juce::File StreamingService::getOfflineFolder()
+{
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("FluidoDJ").getChildFile ("Offline");
+}
+
+bool StreamingService::offlineUsable (const StreamingTrack& track) const
+{
+    return locker.contains (track.getUid()) && locker.isUsable (track.provider, juce::Time::currentTimeMillis());
+}
+
+std::vector<StreamingTrack> StreamingService::getOfflineTracks (const StreamingProvider& provider) const
+{
+    if (! locker.isUsable (provider.getId(), juce::Time::currentTimeMillis()))
+        return {};
+
+    auto tracks = locker.getTracks (provider.getId());
+    for (auto& t : tracks)
+        t.playable = true;
+    return tracks;
+}
+
+bool StreamingService::isOffline (const StreamingTrack& track) const
+{
+    return locker.contains (track.getUid());
+}
+
+bool StreamingService::canSaveOffline (const StreamingProvider& provider) const
+{
+    return provider.getAccount().offlineLimit > 0 && locker.isUsable (provider.getId(), juce::Time::currentTimeMillis());
+}
+
+void StreamingService::saveOffline (const StreamingTrack& track, DoneCallback callback)
+{
+    auto* provider = getProvider (track.provider);
+    if (provider == nullptr || ! canSaveOffline (*provider))
+    {
+        if (callback != nullptr)
+            callback (false, "Offline is not available");
+        return;
+    }
+
+    const auto limit = provider->getAccount().offlineLimit;
+    if (! isOffline (track) && locker.count (track.provider) >= limit)
+    {
+        if (callback != nullptr)
+            callback (false, "The offline library is full");
+        return;
+    }
+
+    const auto target = locker.makeTemporaryFile (track);
+
+    downloads.addJob ([weak = juce::WeakReference<StreamingService> (this), provider, track, target, limit, callback]
+    {
+        const auto ok = downloadTo (*provider, track, target);
+
+        juce::MessageManager::callAsync ([weak, track, target, limit, ok, callback]
+        {
+            auto* service = weak.get();
+            if (service == nullptr)
+            {
+                target.deleteFile();
+                return;
+            }
+
+            juce::String error = "Could not download the track";
+            const auto added = ok && service->locker.add (track, target, limit, error);
+            if (! ok)
+                target.deleteFile();
+
+            if (service->onAccountsChanged != nullptr)
+                service->onAccountsChanged();
+            if (callback != nullptr)
+                callback (added, added ? juce::String() : error);
+        });
+    });
+}
+
+void StreamingService::removeOffline (const StreamingTrack& track)
+{
+    if (locker.remove (track.getUid()) && onAccountsChanged != nullptr)
+        onAccountsChanged();
+}
+
 //== Downloads ===================================================================
 void StreamingService::loadOnDeck (int deckIndex, const StreamingTrack& track)
 {
     auto* provider = getProvider (track.provider);
-    if (provider == nullptr || ! juce::isPositiveAndBelow (deckIndex, AudioEngine::numDecks) || ! track.playable)
+    const auto fromLocker = offlineUsable (track);
+
+    if (provider == nullptr || ! juce::isPositiveAndBelow (deckIndex, AudioEngine::numDecks) || ! (track.playable || fromLocker))
         return;
 
     if (! engine.acceptsLoad (deckIndex))
@@ -284,7 +461,11 @@ void StreamingService::loadOnDeck (int deckIndex, const StreamingTrack& track)
     deck.setLoading (true);
     deck.setDownloadProgress (0.0f);
 
-    auto* job = new Download (*this, deckIndex, id, provider->getStreamUrls (track), file);
+    // A track of the offline library is copied from there (the deck only ever holds the
+    // session copy, deleted as usual).
+    const auto urls = fromLocker ? juce::StringArray { juce::URL (locker.getFile (track.getUid())).toString (false) }
+                                 : provider->getStreamUrls (track);
+    auto* job = new Download (*this, deckIndex, id, urls, file);
     active[(size_t) deckIndex] = job;
     activeIds[(size_t) deckIndex] = id;
     activeFiles[(size_t) deckIndex] = file;
