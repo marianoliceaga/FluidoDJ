@@ -154,6 +154,8 @@ The file format is described in `src/control/HidReport.h`.
 | Native Instruments Traktor Kontrol S2 MK3 | USB 17cc:1710 | Numbers from the Mixxx mapping; HID; byte positions; pads 5-8 = sampler | No |
 | Native Instruments Traktor Kontrol S3 | USB 17cc:1900 | Numbers from the Mixxx mapping; HID; byte positions; decks C/D and mixer channels 3/4 unused | No |
 | Native Instruments Traktor Kontrol S4 MK2 | USB 17cc:1310 | Numbers from the Mixxx mapping; HID; byte positions; REMIX buttons = sampler; decks C/D unused | No |
+| Native Instruments Traktor Kontrol S4 MK3 | USB 17cc:1720 | Numbers from the Mixxx mapping; HID; byte positions; motor wheels not driven; decks C/D unused | No |
+| Native Instruments Traktor MX2 | USB 17cc:2420 | Numbers from the Mixxx mapping; HID; byte positions; pads 5-8 = sampler | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

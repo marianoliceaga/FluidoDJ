@@ -159,8 +159,8 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Traktor Kontrol S2 MK3 | HID | done |
 | Traktor Kontrol S3 | HID | done |
 | Traktor Kontrol S4 MK2 | HID | done |
-| Traktor Kontrol S4 MK3 | HID | pending |
-| Traktor MX2 | HID | pending |
+| Traktor Kontrol S4 MK3 | HID | done |
+| Traktor MX2 | HID | done |
 | Vestax Spin | MIDI | done |
 | Vestax Typhoon | MIDI | done |
 | Vestax Typhoon Enhanced | MIDI | done |
