@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numark DJ2GO2 Touch. Numark publishes no MIDI list: message numbers only (facts about the
+     hardware), read from the community Mixxx mapping; the layout below is FluidoDJ's own.
+     Decks on MIDI channels 1 and 2, pads on 5 and 6, browser and master on 16. Each pad
+     mode sends its own notes: CUES = hot cues 1-4 (SHIFT deletes), AUTO LOOP = loop, halve,
+     double, jump forward, MANUAL = loop in, out, loop, jump back, SAMPLER = sampler 1-4
+     (deck A) and 5-8 (deck B). The knob above each deck is the filter. -->
+<CONTROLLER id="numark-dj2go2-touch" name="Numark DJ2GO2 Touch" match="dj2go2"
+            lacks="albumwall mixer.volume"
+            source="Message numbers from the Mixxx DJ2GO2 Touch mapping (numbers only)" verified="no">
+  <GLOBAL ch="16">
+    <MAP cc="0x00" mode="relative" target="library.scroll"/>
+    <MAP note="0x06" target="library.mode"/>
+    <MAP note="0x02" target="library.load@0"/>
+    <MAP note="0x03" target="library.load@1"/>
+    <MAP cc="0x08" target="master.crossfader"/>
+    <MAP cc="0x0A" target="master.volume"/>
+    <MAP cc="0x0C" target="master.phones"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x00" target="deck.play"/>
+    <MAP note="0x01" target="deck.cue"/>
+    <MAP note="0x02" target="deck.sync"/>
+    <MAP note="0x06" target="deck.jogTouch"/>
+    <MAP note="0x1B" target="deck.headphoneCue"/>
+    <MAP cc="0x06" mode="relative" target="deck.jog"/>
+    <MAP cc="0x09" target="deck.tempo" invert="yes"/>
+    <MAP cc="0x16" target="mixer.filter"/>
+  </DECKS>
+  <DECKS ch="5 6">
+    <PADS note="0x01" count="4" target="deck.hotcue{n}"/>
+    <PADS note="0x09" count="4" target="deck.deleteHotcue{n}"/>
+    <MAP note="0x11" target="deck.loop"/>
+    <MAP note="0x12" target="deck.loopHalve"/>
+    <MAP note="0x13" target="deck.loopDouble"/>
+    <MAP note="0x14" target="deck.jumpForward"/>
+    <MAP note="0x21" target="deck.loopIn"/>
+    <MAP note="0x22" target="deck.loopOut"/>
+    <MAP note="0x23" target="deck.loop"/>
+    <MAP note="0x24" target="deck.jumpBack"/>
+    <PADS note="0x31" count="4" target="global.sampler{n}" first="1 5"/>
+  </DECKS>
+</CONTROLLER>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numark Scratch (a two-channel mixer with pads, no decks). Numark publishes no MIDI
+     list: message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. Mixer on MIDI channels 1 and 2, pads on 5
+     and 6, FX on 9 and 10, master on 16. Pads follow the mode buttons: HOT CUE (SHIFT
+     deletes), FADER CUTS = FX on, next FX, amount down, up, SAMPLER = sampler 1-4 / 5-8. -->
+<CONTROLLER id="numark-scratch" name="Numark Scratch" match="numarkscratch"
+            lacks="albumwall deck.play deck.cue deck.sync deck.tempo deck.jog"
+            source="Message numbers from the Mixxx Numark Scratch mapping (numbers only)" verified="no">
+  <VAR name="padA" values="hotcue fx sampler"/>
+  <VAR name="padB" values="hotcue fx sampler"/>
+  <GLOBAL ch="16">
+    <MAP cc="0x08" target="master.crossfader"/>
+    <MAP cc="0x0D" target="master.cueMix"/>
+  </GLOBAL>
+  <GLOBAL ch="9">
+    <MAP note="0x00" target="deck.fx@0"/>
+    <MAP note="0x01" target="deck.fxNext@0"/>
+    <MAP cc="0x04" target="fx.wet@0"/>
+  </GLOBAL>
+  <GLOBAL ch="10">
+    <MAP note="0x03" target="deck.fx@1"/>
+    <MAP note="0x04" target="deck.fxNext@1"/>
+    <MAP cc="0x04" target="fx.wet@1"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x1B" target="deck.headphoneCue"/>
+    <MAP cc="0x16" target="mixer.gain"/>
+    <MAP cc="0x17" target="mixer.high"/>
+    <MAP cc="0x18" target="mixer.mid"/>
+    <MAP cc="0x19" target="mixer.low"/>
+    <MAP cc="0x1A" target="mixer.filter"/>
+    <MAP cc="0x1C" target="mixer.volume"/>
+  </DECKS>
+  <DECKS ch="5 6">
+    <MAP note="0x3F" target="deck.loop"/>
+    <MAP note="0x34" target="deck.loopHalve"/>
+    <MAP note="0x35" target="deck.loopDouble"/>
+    <MAP note="0x00" target="set.pad{deck}.hotcue"/>
+    <MAP note="0x07" target="set.pad{deck}.fx"/>
+    <MAP note="0x0B" target="set.pad{deck}.sampler"/>
+    <PADS note="0x14" count="4" target="deck.hotcue{n}" when="pad{deck}=hotcue"/>
+    <PADS note="0x1C" count="4" target="deck.deleteHotcue{n}" when="pad{deck}=hotcue"/>
+    <MAP note="0x14" target="deck.fx" when="pad{deck}=fx"/>
+    <MAP note="0x15" target="deck.fxNext" when="pad{deck}=fx"/>
+    <MAP note="0x16" target="deck.fxAmountDown" when="pad{deck}=fx"/>
+    <MAP note="0x17" target="deck.fxAmountUp" when="pad{deck}=fx"/>
+    <PADS note="0x14" count="4" first="1 5" target="global.sampler{n}" when="pad{deck}=sampler"/>
+  </DECKS>
+</CONTROLLER>

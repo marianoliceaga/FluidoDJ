@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numark Mixstream Pro (as a controller). Numark publishes no MIDI list: message numbers
+     only (facts about the hardware), read from the community Mixxx mapping; the layout
+     below is FluidoDJ's own. Mixer knobs on MIDI channels 1 and 2, decks on 3 and 4, FX on
+     5 and 6, browser and master on 16. The four pads follow the pad mode buttons (HOT CUE,
+     SAVED LOOP = loop in / out / loop / halve, ROLL = sampler, AUTO LOOP = loop / halve /
+     double / jump). The jog wheels send their position, which FluidoDJ does not read yet.
+     Which PITCH BEND button is "up" is assumed. -->
+<CONTROLLER id="numark-mixstream-pro" name="Numark Mixstream Pro" match="mixstreampro"
+            lacks="albumwall deck.jog global.sampler"
+            source="Message numbers from the Mixxx Mixstream Pro mapping (numbers only)" verified="no">
+  <VAR name="padA" values="hotcue savedloop sampler loop"/>
+  <VAR name="padB" values="hotcue savedloop sampler loop"/>
+  <GLOBAL ch="16">
+    <MAP cc="0x05" mode="relative" target="library.scroll"/>
+    <MAP note="0x01" target="library.load@0"/>
+    <MAP note="0x02" target="library.load@1"/>
+    <MAP note="0x03" target="library.mode"/>
+    <MAP cc="0x0E" target="master.crossfader"/>
+    <MAP cc="0x0F" target="master.volume"/>
+    <MAP cc="0x0A" target="master.phones"/>
+    <MAP cc="0x09" target="master.cueMix"/>
+  </GLOBAL>
+  <GLOBAL ch="5">
+    <MAP note="0x04" target="deck.fx@0"/>
+    <MAP note="0x00" target="deck.fxNext@0"/>
+  </GLOBAL>
+  <GLOBAL ch="6">
+    <MAP note="0x04" target="deck.fx@1"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x0D" target="deck.headphoneCue"/>
+    <MAP cc="0x03" target="mixer.gain"/>
+    <MAP cc="0x04" target="mixer.high"/>
+    <MAP cc="0x06" target="mixer.mid"/>
+    <MAP cc="0x08" target="mixer.low"/>
+    <MAP cc="0x0B" target="mixer.filter"/>
+    <MAP cc="0x0E" target="mixer.volume"/>
+  </DECKS>
+  <DECKS ch="3 4">
+    <MAP note="0x08" target="deck.sync"/>
+    <MAP note="0x09" target="deck.cue"/>
+    <MAP note="0x0A" target="deck.play"/>
+    <MAP note="0x1D" target="deck.nudgeDown"/>
+    <MAP note="0x1E" target="deck.nudgeUp"/>
+    <MAP note="0x21" target="deck.jogTouch"/>
+    <MAP note="0x23" target="deck.vinyl"/>
+    <MAP cc="0x1F" lsb="0x4B" target="deck.tempo"/>
+    <MAP note="0x0B" target="set.pad{deck}.hotcue"/>
+    <MAP note="0x0C" target="set.pad{deck}.savedloop"/>
+    <MAP note="0x0D" target="set.pad{deck}.sampler"/>
+    <MAP note="0x0E" target="set.pad{deck}.loop"/>
+    <PADS note="0x0F" count="4" target="deck.hotcue{n}" when="pad{deck}=hotcue"/>
+    <MAP note="0x0F" target="deck.loopIn" when="pad{deck}=savedloop"/>
+    <MAP note="0x10" target="deck.loopOut" when="pad{deck}=savedloop"/>
+    <MAP note="0x11" target="deck.loop" when="pad{deck}=savedloop"/>
+    <MAP note="0x12" target="deck.loopHalve" when="pad{deck}=savedloop"/>
+    <PADS note="0x0F" count="4" first="1 5" target="global.sampler{n}" when="pad{deck}=sampler"/>
+    <MAP note="0x0F" target="deck.loop" when="pad{deck}=loop"/>
+    <MAP note="0x10" target="deck.loopHalve" when="pad{deck}=loop"/>
+    <MAP note="0x11" target="deck.loopDouble" when="pad{deck}=loop"/>
+    <MAP note="0x12" target="deck.jumpForward" when="pad{deck}=loop"/>
+  </DECKS>
+</CONTROLLER>
