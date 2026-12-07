@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJControl Compact. Message numbers only (facts about the hardware), read from
+     the community Mixxx mapping; the layout below is FluidoDJ's own. Everything is on MIDI
+     channel 1: deck B's notes are deck A's + 0x30. The Mixxx mapping has no channel fader
+     or filter messages. -->
+<CONTROLLER id="hercules-djcontrol-compact" name="Hercules DJControl Compact" match="djcontrolcompact"
+            lacks="albumwall mixer.volume mixer.filter"
+            source="Message numbers from the Mixxx DJControl Compact mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x36" target="master.crossfader"/>
+    <MAP note="0x2B" target="global.record"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x21 0x51" target="deck.play"/>
+    <MAP note="0x22 0x52" target="deck.cue"/>
+    <MAP note="0x23 0x53" target="deck.sync"/>
+    <PADS note="0x01 0x31" count="4" target="deck.hotcue{n}"/>
+    <PADS note="0x05 0x35" count="4" target="deck.deleteHotcue{n}"/>
+    <PADS note="0x11 0x41" count="4" target="global.sampler{n}" first="1 5"/>
+    <MAP note="0x09 0x39" target="deck.fx"/>
+    <MAP note="0x19 0x49" target="deck.loop"/>
+    <MAP note="0x1A 0x4A" target="deck.loop"/>
+    <MAP note="0x1B 0x4B" target="deck.loopHalve"/>
+    <MAP note="0x1C 0x4C" target="deck.loopDouble"/>
+    <MAP cc="0x30 0x31" mode="relative" target="deck.jog"/>
+    <MAP cc="0x37 0x38" target="deck.tempo"/>
+    <MAP cc="0x39 0x3D" target="mixer.gain"/>
+    <MAP cc="0x3B 0x3F" target="mixer.mid"/>
+    <MAP cc="0x3C 0x40" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

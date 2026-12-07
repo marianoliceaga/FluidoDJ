@@ -3,7 +3,7 @@
      community Mixxx mapping; the layout below is FluidoDJ's own. VINYL is kept by FluidoDJ
      (its LED shows the mode). The browse knob and the jog wheels send two's complement steps;
      a jog turn is 605 steps. Four sampler pads: SHIFT + pad plays sampler 5-8. -->
-<CONTROLLER id="denon-mc4000" name="Denon MC4000" match="mc4000"
+<CONTROLLER id="denon-mc4000" lacks="albumwall" name="Denon MC4000" match="mc4000"
             source="Message numbers from the Mixxx MC4000 mapping (numbers only)" verified="no">
   <GLOBAL ch="16">
     <MAP cc="0x00" mode="relative" target="library.scroll"/>

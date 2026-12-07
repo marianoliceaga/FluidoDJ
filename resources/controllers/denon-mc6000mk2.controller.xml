@@ -5,7 +5,7 @@
      decks A and B. Tempo faders send pitch bend. The mixer, browser and FX sections send on
      channel 1. Jog wheels: steps around 64, 600 per turn. Its button LEDs use a different
      scheme (LED number in the value) that FluidoDJ does not drive yet: no LED feedback. -->
-<CONTROLLER id="denon-mc6000mk2" name="Denon MC6000MK2" match="mc6000mk2|mc6000"
+<CONTROLLER id="denon-mc6000mk2" lacks="albumwall" name="Denon MC6000MK2" match="mc6000mk2|mc6000"
             source="Message numbers from the Mixxx MC6000MK2 mapping (numbers only)" verified="no">
   <GLOBAL ch="1">
     <MAP cc="0x54" mode="incdec" target="library.scroll"/>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Control Instinct. Message numbers only (facts about the hardware), read from
+     the community Mixxx mapping; the layout below is FluidoDJ's own. Everything on MIDI
+     channel 1: deck B's notes are deck A's + 0x1A. Tempo is two buttons (PITCH - / +) and a
+     click encoder; no filter or gain knobs. VINYL (one button) is kept by FluidoDJ. -->
+<CONTROLLER id="hercules-djcontrol-instinct" name="Hercules DJ Control Instinct" match="instinct"
+            lacks="albumwall mixer.filter"
+            source="Message numbers from the Mixxx DJ Control Instinct mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x3A" target="master.crossfader"/>
+    <MAP note="0x35" target="deck.vinyl"/>
+    <MAP note="0x36" target="library.up"/>
+    <MAP note="0x37" target="library.down"/>
+    <MAP note="0x38" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x01 0x1B" target="deck.fx"/>
+    <MAP note="0x02 0x1C" target="deck.fxNext"/>
+    <PADS note="0x05 0x1F" count="4" target="global.sampler{n}" first="1 5"/>
+    <MAP note="0x09 0x23" target="deck.loopIn"/>
+    <MAP note="0x0A 0x24" target="deck.loopOut"/>
+    <MAP note="0x0B 0x25" target="deck.loop"/>
+    <MAP note="0x0C 0x26" target="deck.loopHalve"/>
+    <MAP note="0x0D 0x27" target="deck.hotcue1"/>
+    <MAP note="0x0E 0x28" target="deck.hotcue2"/>
+    <MAP note="0x0F 0x29" target="deck.deleteHotcue1"/>
+    <MAP note="0x10 0x2A" target="deck.deleteHotcue2"/>
+    <MAP note="0x11 0x2B" target="deck.tempoDown"/>
+    <MAP note="0x12 0x2C" target="deck.tempoUp"/>
+    <MAP note="0x15 0x2F" target="deck.cue"/>
+    <MAP note="0x16 0x30" target="deck.play"/>
+    <MAP note="0x17 0x31" target="deck.sync"/>
+    <MAP note="0x18 0x32" target="deck.headphoneCue"/>
+    <MAP note="0x19 0x33" target="library.load"/>
+    <MAP note="0x1A 0x34" target="deck.jogTouch"/>
+    <MAP cc="0x32 0x33" mode="relative" target="deck.jog"/>
+    <MAP cc="0x34 0x35" mode="relative" target="deck.tempo"/>
+    <MAP cc="0x36 0x3B" target="mixer.volume"/>
+    <MAP cc="0x37 0x3C" target="mixer.high"/>
+    <MAP cc="0x38 0x3D" target="mixer.mid"/>
+    <MAP cc="0x39 0x3E" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

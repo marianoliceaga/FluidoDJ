@@ -77,9 +77,6 @@ public:
             {
                 expect (ids.insert (p.id).second, "duplicate id " + p.id);
 
-                // Controllers without a filter knob.
-                static const juce::StringArray noFilter { "denon-mc3000" };
-
                 // Media players (one deck unit each, no mixer): transport and jog only.
                 const juce::StringArray essentials = p.player
                     ? juce::StringArray { "deck.play", "deck.cue", "deck.jog", "deck.hotcue1" }
@@ -88,12 +85,12 @@ public:
 
                 for (int d = 0; d < 2; ++d)
                     for (const auto& id : essentials)
-                        if (id != "mixer.filter" || ! noFilter.contains (p.id))
+                        if (! p.lacks.contains (id))
                             expect (hasTarget (p, { id, d }), p.name + " has no " + id + "@" + juce::String (d));
 
                 if (! p.player)
                 {
-                    expect (hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
+                    expect (p.lacks.contains ("master.crossfader") || hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
 
                     int samplerSlots = 0;
                     for (int s = 1; s <= 8; ++s)
@@ -119,10 +116,8 @@ public:
         {
             for (const auto& p : ControllerPresets::getBuiltIn())
             {
-                // Controllers where no free control fits (see docs/CONTROLLERS.md).
-                static const juce::StringArray none { "pioneer-ddj-200", "hercules-starlight", "numark-party-mix-2",
-                                                      "denon-mc4000", "denon-mc7000", "denon-mc6000mk2", "denon-mc3000" };
-                const auto expected = ! none.contains (p.id) && ! p.player;
+                // lacks="albumwall": no free control fits (see docs/CONTROLLERS.md).
+                const auto expected = ! p.lacks.contains ("albumwall") && ! p.player;
                 expect (hasTarget (p, { "global.albumWallToggle", -1 }) == expected, p.name);
             }
         }

@@ -5,7 +5,7 @@
      pad mode: CUE, LOOP, SAMPLER and EFFECT pick it. It has no SHIFT: AlbumWall's
      Take Over / Back stays on the app's buttons and keys. The light show stays in the
      controller's automatic mode. -->
-<CONTROLLER id="numark-party-mix-2" name="Numark Party Mix II" match="partymixii|partymix2|partymixmkii|partymixmk2"
+<CONTROLLER id="numark-party-mix-2" lacks="albumwall" name="Numark Party Mix II" match="partymixii|partymix2|partymixmkii|partymixmk2"
             source="Community Mixxx mapping (message numbers only)" verified="no">
   <VAR name="padA" values="hotcue loop sampler fx"/>
   <VAR name="padB" values="hotcue loop sampler fx"/>

@@ -6,7 +6,7 @@
      The base lights stay in the controller's automatic mode.
      Pad modes are switched by the controller (HOT CUE, LOOP, FX, SAMPLER); shift is
      handled by the controller (shifted controls send on channels 5-6). -->
-<CONTROLLER id="hercules-starlight" name="Hercules DJControl Starlight" match="starlight"
+<CONTROLLER id="hercules-starlight" lacks="albumwall" name="Hercules DJControl Starlight" match="starlight"
             source="Hercules DJControl MIDI scheme (Mixxx Starlight mapping, Hercules support)" verified="no">
   <GLOBAL ch="1">
     <MAP cc="0x00" target="master.crossfader"/>

@@ -3,7 +3,7 @@
      It has no browser, LOAD, trim or master volume: tracks load from the app.
      The 8 pads of each deck are hotcues; SHIFT + pad plays the sampler.
      AlbumWall's Take Over / Back stays on the app's buttons and keys. -->
-<CONTROLLER id="pioneer-ddj-200" name="Pioneer DDJ-200" match="ddj200"
+<CONTROLLER id="pioneer-ddj-200" lacks="albumwall" name="Pioneer DDJ-200" match="ddj200"
             source="Pioneer DJ, DDJ-200 List of MIDI messages E2" verified="no">
   <GLOBAL ch="7">
     <MAP cc="0x1F" target="master.crossfader"/>

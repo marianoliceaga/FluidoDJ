@@ -61,6 +61,7 @@ struct ControllerPreset
     juce::String id, name, source;
     bool verified = false;          // checked on the hardware
     bool player = false;            // kind="player": a deck unit (media player), no mixer
+    juce::StringArray lacks;        // lacks="mixer.filter albumwall": controls the hardware has none of
     juce::StringArray match;
     std::vector<Variable> variables;
     std::vector<MidiMapping> mappings; // device left empty

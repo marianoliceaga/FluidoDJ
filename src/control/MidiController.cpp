@@ -469,10 +469,19 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
         auto& isDown = pressed[controlKey (m) + "|" + device];
         if (down && ! isDown)
         {
-            const auto d = juce::jlimit (0, 1, keyboard.resolveDeck (m.target.deck));
-            vinyl[(size_t) d] = ! vinyl[(size_t) d];
-            if (! vinyl[(size_t) d])
-                jogTouch (d, false);
+            // In GLOBAL (no deck): one VINYL button for both decks.
+            const auto both = m.target.deck < 0;
+            const auto first = both ? 0 : juce::jlimit (0, 1, keyboard.resolveDeck (m.target.deck));
+            const auto on = ! vinyl[(size_t) first];
+
+            for (int d = 0; d < 2; ++d)
+            {
+                if (! both && d != first)
+                    continue;
+                vinyl[(size_t) d] = on;
+                if (! on)
+                    jogTouch (d, false);
+            }
         }
         isDown = down;
         return true;
