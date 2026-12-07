@@ -26,7 +26,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Behringer CMD Micro | MIDI | done |
 | Behringer CMD MM-1 | MIDI | done |
 | Behringer CMD STUDIO 4a | MIDI | done |
-| Behringer DDM4000 | MIDI | later (script-only) |
+| Behringer DDM4000 | MIDI | done |
 | Denon DN SC2000 | MIDI | done |
 | Denon HS5500 | MIDI | done |
 | Denon MC3000 v0.995 | MIDI | done |
