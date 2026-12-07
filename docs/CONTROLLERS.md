@@ -127,6 +127,11 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | DJ TechTools MIDI Fighter | `midifighter` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 | DJ TechTools MIDI Fighter Spectra | `midifighterspectra` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 | DJ TechTools MIDI Fighter Twister | `midifightertwister` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Novation Dicer | `dicer` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Wireless DJ App (iPad) | `wirelessdj` | Numbers from the Mixxx mapping; jog strip not mapped | No |
+| Yaeltex MiniMixxx | `minimixxx` | Numbers from the Mixxx mapping; encoders left to MIDI Learn | No |
+| Icon iControls | `icontrols` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| M-Vave SMC-Mixer | `smcmixer` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

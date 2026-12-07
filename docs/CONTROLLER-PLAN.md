@@ -6,19 +6,19 @@ MIDI/HID table. Where the maker publishes none, only the message numbers (facts 
 hardware) are taken from the Mixxx mapping, and everything else is FluidoDJ's own.
 
 This list is the models in Mixxx's `res/controllers` (names only). Status: **done** (a FluidoDJ
-preset exists), **pending**, **not needed (Windows only)**, **later (script-only)** (the Mixxx mapping does almost everything in
+preset exists), **pending**, **not needed (Windows only)**, **not a device** (a generic Mixxx setup, not tied to hardware), **later (script-only)** (the Mixxx mapping does almost everything in
 JavaScript, so its message numbers alone say little; these need more reading). None is tried on hardware. HID models need the HID layer.
 
 | Controller | Protocol | Status |
 |---|---|---|
-| Akai LPD8 | MIDI | pending |
+| Akai LPD8 | MIDI | later (script-only) |
 | Akai MPD24 | MIDI | done |
-| Allen&Heath Xone K1/K2/K3 | MIDI | pending |
+| Allen&Heath Xone K1/K2/K3 | MIDI | later (script-only) |
 | American Audio Radius 2000 CH1 | MIDI | done |
 | American Audio Radius 2000 CH2 | MIDI | done |
 | American Audio VMS2 | MIDI | done |
 | American Audio VMS4/4.1 | MIDI | done |
-| Arturia KeyLab Mk 1 | MIDI | pending |
+| Arturia KeyLab Mk 1 | MIDI | later (script-only) |
 | Behringer BCD2000 | MIDI | done |
 | Behringer BCD3000 | MIDI | done |
 | Behringer BCD3000 Advanced | MIDI | done |
@@ -43,7 +43,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | DJ-Tech MIX-101 | MIDI | done |
 | DJ-Tech Mixer One | MIDI | done |
 | EKS Otus HID | HID | pending |
-| Electrix Tweaker | MIDI | pending |
+| Electrix Tweaker | MIDI | later (script-only) |
 | Evolution X-Session | MIDI | done |
 | FaderFox DJ2 | MIDI | done |
 | Gemini CDMP-7000 L | MIDI | done |
@@ -73,22 +73,22 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Hercules DJControl MIX | MIDI | done |
 | Hercules DJControl Starlight | MIDI | done |
 | Hercules P32 DJ | MIDI | later (script-only) |
-| Icon iControls | MIDI | pending |
-| Icon P1-Nano MIDI 1 | MIDI | pending |
-| Intech TEK2 | MIDI | pending |
+| Icon iControls | MIDI | done |
+| Icon P1-Nano MIDI 1 | MIDI | later (script-only) |
+| Intech TEK2 | MIDI | later (script-only) |
 | Ion Discover DJ | MIDI | done |
 | Ion Discover DJ Pro | MIDI | done |
-| Keith McMillen Instruments QuNeo | MIDI | pending |
+| Keith McMillen Instruments QuNeo | MIDI | later (script-only) |
 | Kontrol DJ KDJ500 | MIDI | done |
 | Korg KAOSS DJ | MIDI | done |
 | Korg nanoKONTROL | MIDI | done |
 | Korg nanoKONTROL2 | MIDI | done |
-| Korg nanoPAD2 | MIDI | pending |
+| Korg nanoPAD2 | MIDI | later (script-only) |
 | M-Audio X-Session Pro | MIDI | done |
-| M-Vave SMC-Mixer | MIDI | pending |
-| M-Vave SMK-25 II | MIDI | pending |
-| MIDI for light | MIDI | pending |
-| MIDI Keyboard | MIDI | pending |
+| M-Vave SMC-Mixer | MIDI | done |
+| M-Vave SMK-25 II | MIDI | later (script-only) |
+| MIDI for light | MIDI | not a device (use MIDI Learn) |
+| MIDI Keyboard | MIDI | not a device (use MIDI Learn) |
 | MidiTech MidiControl | MIDI | done |
 | Mixman DM2 (Linux) | MIDI | not needed (Windows only) |
 | Mixman DM2 (OS X) | MIDI | not needed (Windows only) |
@@ -101,7 +101,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Native Instruments Traktor Kontrol X1 | MIDI | later (script-only) |
 | Native Instruments Traktor Kontrol Z1 | HID | pending |
 | Nintendo Wii Remote | HID | pending |
-| Novation Dicer | MIDI | pending |
+| Novation Dicer | MIDI | done |
 | Novation Launchpad | MIDI | done |
 | Novation Launchpad Mini | MIDI | done |
 | Novation Launchpad Mini MK3 | MIDI | done |
@@ -147,7 +147,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Reloop Terminal Mix 2/4 | MIDI | done |
 | Roland DJ-505 | MIDI | done |
 | Sony SixxAxis | HID | pending |
-| Soundless joyMIDI | MIDI | pending |
+| Soundless joyMIDI | MIDI | later (script-only) |
 | Stanton DJC.4 | MIDI | done |
 | Stanton SCS.1d (unfinished) | MIDI | later (script-only) |
 | Stanton SCS.1m | MIDI | done |
@@ -155,7 +155,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Stanton SCS.3d (alternate) | MIDI | later (script-only) |
 | Stanton SCS.3m | MIDI | later (script-only) |
 | Tascam US-428 | MIDI | done |
-| TrakProDJ iPad | MIDI | pending |
+| TrakProDJ iPad | MIDI | later (script-only) |
 | Traktor Kontrol S2 MK3 | HID | pending |
 | Traktor Kontrol S3 | HID | pending |
 | Traktor Kontrol S4 MK2 | HID | pending |
@@ -170,8 +170,8 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Vestax VCI-100MKII | MIDI | done |
 | Vestax VCI-300 | MIDI | done |
 | Vestax VCI-400 | MIDI | done |
-| Wireless DJ App | MIDI | pending |
-| Yaeltex MiniMixxx | MIDI | pending |
+| Wireless DJ App | MIDI | done |
+| Yaeltex MiniMixxx | MIDI | done |
 
 FluidoDJ also has presets Mixxx lacks: Pioneer DDJ-RB, AlphaTheta DDJ-FLX2, Hercules DJControl
 Inpulse 200 MK3, Numark Mixtrack Go, Numark Party Mix II.

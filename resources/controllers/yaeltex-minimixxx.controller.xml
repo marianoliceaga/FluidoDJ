@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Yaeltex MiniMixxx. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     Its encoders and most buttons are left to MIDI Learn: their meaning in the Mixxx mapping
+     lives in script code, not in the numbers. -->
+<CONTROLLER id="yaeltex-minimixxx" name="Yaeltex MiniMixxx" match="minimixxx" lacks="albumwall global.sampler deck.sync deck.jog deck.hotcue1 master.crossfader"
+            source="Message numbers from the Mixxx Yaeltex MiniMixxx mapping (numbers only)" verified="no">
+  <DECKS ch="1 1">
+    <MAP note="0x0C 0x0F" target="deck.play"/>
+    <MAP note="0x04 0x07" target="deck.cue"/>
+    <MAP cc="0x09 0x0A" target="mixer.volume"/>
+    <MAP cc="0x08 0x0B" target="deck.tempo"/>
+    <MAP cc="0x04 0x0C" target="mixer.high"/>
+    <MAP cc="0x05 0x0D" target="mixer.mid"/>
+    <MAP cc="0x06 0x0E" target="mixer.low"/>
+    <MAP cc="0x07 0x0F" target="mixer.filter"/>
+  </DECKS>
+</CONTROLLER>
