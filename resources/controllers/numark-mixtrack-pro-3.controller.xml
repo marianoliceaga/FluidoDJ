@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numark Mixtrack (Pro) 3. Numark publishes no MIDI list: message numbers only (facts about
+     the hardware), read from the community Mixxx mapping; the layout below is FluidoDJ's
+     own. Browser and master on MIDI channel 1, deck A on 2, deck B on 3. The pitch fader is
+     14-bit (fine part on CC 0x38) and reads backwards. Pads: hot cues 1-4, loop / halve /
+     double / jump forward, sampler 1-4 (deck A) and 5-8 (deck B). The three FX buttons:
+     FX on, next FX, more FX. No gain knobs. -->
+<CONTROLLER id="numark-mixtrack-pro-3" name="Numark Mixtrack (Pro) 3" match="mixtrack3|mixtrackpro3"
+            lacks="albumwall mixer.gain"
+            source="Message numbers from the Mixxx Mixtrack (Pro) 3 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x07" target="master.crossfader"/>
+    <MAP cc="0x0A" target="master.volume"/>
+    <MAP cc="0x08" target="master.phones"/>
+    <MAP cc="0x09" target="master.cueMix"/>
+    <MAP cc="0x17" mode="relative" target="library.scroll"/>
+    <MAP note="0x12" target="library.mode"/>
+    <MAP note="0x10" target="library.load@0"/>
+    <MAP note="0x11" target="library.load@1"/>
+    <MAP note="0x0E" target="deck.headphoneCue@0"/>
+    <MAP note="0x0F" target="deck.headphoneCue@1"/>
+  </GLOBAL>
+  <DECKS ch="2 3">
+    <MAP note="0x01" target="deck.play"/>
+    <MAP note="0x02" target="deck.sync"/>
+    <MAP note="0x03" target="deck.cue"/>
+    <MAP note="0x04" target="deck.nudgeDown"/>
+    <MAP note="0x05" target="deck.nudgeUp"/>
+    <MAP note="0x06" target="deck.vinyl"/>
+    <MAP note="0x07" target="deck.fx"/>
+    <MAP note="0x08" target="deck.fxNext"/>
+    <MAP note="0x09" target="deck.fxAmountUp"/>
+    <MAP note="0x0C" target="deck.jogTouch"/>
+    <MAP note="0x13" target="deck.loopIn"/>
+    <MAP note="0x14" target="deck.loopOut"/>
+    <MAP note="0x15" target="deck.loop"/>
+    <MAP note="0x16" target="deck.loopHalve"/>
+    <MAP note="0x17" target="deck.loop"/>
+    <MAP note="0x18" target="deck.loopHalve"/>
+    <MAP note="0x19" target="deck.loopDouble"/>
+    <MAP note="0x1A" target="deck.jumpForward"/>
+    <PADS note="0x1B" count="4" target="deck.hotcue{n}"/>
+    <PADS note="0x20" count="4" target="global.sampler{n}" first="1 5"/>
+    <MAP cc="0x01" target="mixer.high"/>
+    <MAP cc="0x02" target="mixer.mid"/>
+    <MAP cc="0x03" target="mixer.low"/>
+    <MAP cc="0x04" target="mixer.filter"/>
+    <MAP cc="0x05" target="mixer.volume"/>
+    <MAP cc="0x11" mode="relative" target="deck.jog"/>
+    <MAP cc="0x18" lsb="0x38" target="deck.tempo" invert="yes"/>
+  </DECKS>
+</CONTROLLER>
