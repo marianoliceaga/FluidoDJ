@@ -257,8 +257,16 @@ medidor, y además:
   resultados), por ejemplo para analizarlos todos juntos. `Ctrl` + clic y `Shift` + clic
   seleccionan varios.
 - Clic derecho en un tema: **Analizar BPM/Key/Género**, **Analizar todos los temas sin
-  BPM/Key/Género**, **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis** y
-  **Cargar en bandeja A / B**.
+  BPM/Key/Género**, **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis**,
+  **Cargar en bandeja A / B** y **Quitar de la Colección**.
+
+### Quitar temas de la Colección
+
+Seleccioná uno o más temas y clic derecho > **Quitar de la Colección** (o apretá `Supr`).
+FluidoDJ pregunta antes. Los archivos quedan en el disco; solo la Colección se olvida de ellos,
+junto con sus hotcues. Los temas quitados no vuelven al re-escanear las carpetas ni al importar
+una colección, y AlbumWall deja de planificarlos (si uno está sonando, termina normalmente).
+**Preferencias > Librería > Restaurar temas quitados** los devuelve a todos.
 
 ### Carpetas de música
 
@@ -504,6 +512,7 @@ tus atajos en un archivo.
 | `Enter` | Cargar tema seleccionado |
 | `Ctrl + F` | Buscar en la librería |
 | `Ctrl + A` | Seleccionar todos los temas de la lista |
+| `Supr` | Quitar de la Colección los temas seleccionados (pregunta antes) |
 | `F5` | Modo librería |
 | `Ctrl + R` | Grabar activar/desactivar |
 | `Ctrl + =` / `Ctrl + -` | Acercar / alejar las formas de onda |
@@ -606,7 +615,7 @@ loop, FX y kills) se encienden en el controlador. Las asignaciones se guardan so
 |---|---|
 | **Audio** | Tipo de dispositivo (ASIO, Windows Audio/WASAPI...), salida Master, salida de auriculares (Cue), frecuencia de muestreo, tamaño de buffer, panel de control del dispositivo, tono de prueba |
 | **Teclado** | Atajos (ver arriba) |
-| **Librería** | Carpetas de música, Re-escanear, Importar colección |
+| **Librería** | Carpetas de música, Re-escanear, Importar colección, Restaurar temas quitados |
 | **Controladores** | Controladores MIDI conectados, mapeos incorporados activados o no, volver al mapeo incorporado |
 | **Sampler** | Los ocho sonidos del sampler y su nivel |
 | **General** | Idioma (español, inglés o el del sistema), notación de Key, formato y carpeta de grabación, buscar en internet los géneros que faltan (Discogs) |

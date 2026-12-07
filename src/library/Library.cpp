@@ -2,6 +2,7 @@
 
 #include "library/TagReader.h"
 
+#include <algorithm>
 #include <unordered_set>
 
 namespace bati
@@ -35,11 +36,13 @@ class Library::Scanner : public juce::Thread
 {
 public:
     Scanner (Library& owner, juce::Array<juce::File> foldersToScan,
-             std::unordered_map<juce::String, std::pair<juce::int64, juce::int64>> knownFiles)
+             std::unordered_map<juce::String, std::pair<juce::int64, juce::int64>> knownFiles,
+             std::unordered_set<juce::String> removedFiles)
         : juce::Thread ("Library scanner"),
           library (&owner),
           folders (std::move (foldersToScan)),
-          known (std::move (knownFiles))
+          known (std::move (knownFiles)),
+          removed (std::move (removedFiles))
     {
     }
 
@@ -71,6 +74,9 @@ public:
             const auto path = file.getFullPathName();
             seen.add (path);
             ++scanned;
+
+            if (removed.count (path) > 0) // taken out of the collection by the user
+                return true;
 
             const auto it = known.find (path);
 
@@ -112,6 +118,7 @@ private:
     juce::WeakReference<Library> library;
     juce::Array<juce::File> folders;
     std::unordered_map<juce::String, std::pair<juce::int64, juce::int64>> known;
+    std::unordered_set<juce::String> removed;
 };
 
 //== Walking music folders =======================================================
@@ -202,6 +209,8 @@ Library::Library (Database& database)
     db.execute ("ALTER TABLE tracks ADD COLUMN genre TEXT DEFAULT '';");
     db.execute ("ALTER TABLE tracks ADD COLUMN genre_source TEXT DEFAULT '';");
     db.execute ("ALTER TABLE tracks ADD COLUMN genre_url TEXT DEFAULT '';");
+    // Tracks the user took out of the collection: kept so scans and imports skip them.
+    db.execute ("ALTER TABLE tracks ADD COLUMN removed INTEGER DEFAULT 0;");
 
     // Beat grids stored before the kick-based detection (schema version < 2) could sit
     // on the bass line instead of the kick: forget them once, they are recomputed when
@@ -238,14 +247,65 @@ void Library::loadFromDatabase()
 {
     tracks.clear();
     indexByPath.clear();
+    removedPaths.clear();
 
-    Database::Statement query (db, "SELECT path, modified, size, artist, title, bpm, musical_key, duration, first_beat, genre, genre_source, genre_url FROM tracks;");
+    Database::Statement query (db, "SELECT path, modified, size, artist, title, bpm, musical_key, duration, first_beat,"
+                                   " genre, genre_source, genre_url, removed FROM tracks;");
 
     while (query.step())
     {
+        if (query.getInt (12) != 0)
+        {
+            removedPaths.insert (query.getString (0));
+            continue;
+        }
+
         indexByPath[query.getString (0)] = tracks.size();
         tracks.push_back (readRow (query));
     }
+}
+
+int Library::removeTracks (const juce::Array<juce::File>& files)
+{
+    int count = 0;
+
+    db.transaction ([&]
+    {
+        Database::Statement mark (db, "UPDATE tracks SET removed = 1 WHERE path = ?;");
+        Database::Statement cues (db, "DELETE FROM hotcues WHERE path = ?;");
+
+        for (const auto& file : files)
+        {
+            const auto path = file.getFullPathName();
+            if (! indexByPath.count (path))
+                continue;
+
+            mark.bind (1, path).run();
+            mark.reset();
+            cues.bind (1, path).run();
+            cues.reset();
+            ++count;
+        }
+    });
+
+    if (count > 0)
+    {
+        loadFromDatabase();
+        sendChangeMessage();
+    }
+
+    return count;
+}
+
+void Library::restoreRemovedTracks()
+{
+    if (removedPaths.empty())
+        return;
+
+    db.execute ("UPDATE tracks SET removed = 0 WHERE removed = 1;");
+    loadFromDatabase();
+    sendChangeMessage();
+    rescan(); // files changed or deleted while they were out
 }
 
 const TrackInfo* Library::findTrack (const juce::File& file) const
@@ -298,7 +358,7 @@ void Library::rescan()
         known[t.file.getFullPathName()] = { t.modified, t.size };
 
     scannedCount = 0;
-    scanner = std::make_unique<Scanner> (*this, getFolders(), std::move (known));
+    scanner = std::make_unique<Scanner> (*this, getFolders(), std::move (known), removedPaths);
     scanner->startThread (juce::Thread::Priority::low);
     sendChangeMessage();
 }
@@ -420,6 +480,11 @@ void Library::applyBatch (std::vector<TrackInfo> changed, std::unordered_map<juc
 {
     scannedCount = scannedSoFar;
 
+    // Removed while this batch was on its way.
+    changed.erase (std::remove_if (changed.begin(), changed.end(),
+                                   [this] (const TrackInfo& t) { return isRemoved (t.file); }),
+                   changed.end());
+
     if (! changed.empty())
     {
         // A file read again keeps what the library knew and its tags lack: BPM and key
@@ -504,6 +569,11 @@ void Library::finishScan (juce::StringArray seenPaths, bool completed)
             if (! seen.count (path))
                 removed.add (path);
         }
+
+        // Removed tracks whose files are gone need not be remembered any more.
+        for (const auto& path : removedPaths)
+            if (! seen.count (path) && ! (imported.count (path) && juce::File (path).existsAsFile()))
+                removed.add (path);
 
         if (! removed.isEmpty())
         {
@@ -624,6 +694,8 @@ Library::ImportResult Library::importTracksNow (const std::vector<CollectionImpo
     juce::StringArray known;
     for (const auto& t : tracks)
         known.add (t.file.getFullPathName());
+    for (const auto& path : removedPaths) // removed by the user: an import doesn't bring them back
+        known.add (path);
 
     return applyImport (list, readNewFiles (list, known));
 }
@@ -639,6 +711,8 @@ void Library::importTracks (std::vector<CollectionImporter::Track> list, std::fu
     juce::StringArray known;
     for (const auto& t : tracks)
         known.add (t.file.getFullPathName());
+    for (const auto& path : removedPaths) // removed by the user: an import doesn't bring them back
+        known.add (path);
 
     juce::WeakReference<Library> weak (this);
 

@@ -44,6 +44,11 @@ public:
         searching). False when the Collection is not the view on screen. */
     bool selectAllTracks();
 
+    /** Delete key / context menu: asks, then takes the selected tracks out of the
+        Collection (files are not touched). False when the Collection is not on screen
+        or nothing is selected. */
+    bool removeSelectedTracks();
+
     /** AlbumWall's tab, shown in place of the tables when its sidebar row is chosen. */
     void setAlbumWallPanel (juce::Component*);
     void showAlbumWall();

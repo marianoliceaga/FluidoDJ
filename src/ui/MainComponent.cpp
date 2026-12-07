@@ -351,7 +351,8 @@ void MainComponent::toggleLibraryMode()
 
 bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
-    // A DJ action bound to the key wins; otherwise Ctrl+A selects every track.
+    // A DJ action bound to the key wins; otherwise Ctrl+A selects every track
+    // and Delete removes the selected ones from the Collection.
     if (keyboard.keyPressed (key))
         return true;
 
@@ -359,6 +360,10 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (mods.isCtrlDown() && ! mods.isAltDown() && ! mods.isShiftDown()
          && juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) key.getKeyCode()) == 'a')
         return libraryPanel.selectAllTracks();
+
+    // Delete takes the selected tracks out of the Collection (after asking).
+    if (key == juce::KeyPress::deleteKey && ! mods.isAnyModifierKeyDown())
+        return libraryPanel.removeSelectedTracks();
 
     return false;
 }

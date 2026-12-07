@@ -252,6 +252,8 @@ private:
     void changed (const autodj::PlayerState&);
     /** After a plan edit: the player follows the new plan. */
     void planChanged();
+    /** Tracks the user removed from the collection leave the session's pool and plan. */
+    void dropRemovedTracks();
     void searchSources (const autodj::SessionSpec&, AlbumWallSources);
     void searchFinished();
     void received (const juce::String& providerName, const StreamingResults&, const juce::String& style);

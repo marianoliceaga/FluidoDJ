@@ -975,6 +975,24 @@ public:
             expect (session.getRemoved().isEmpty());
         }
 
+        beginTest ("tracks removed from the collection leave the plan, the one playing stays");
+        {
+            AutoDjSession session;
+            session.start (spec, catalog());
+            const auto before = session.getPlan();
+            const auto playingId = before.entries[1].track->id;
+            const auto laterId = before.entries[4].track->id;
+            session.dropTracks ({ playingId, laterId }, 1);
+            const auto& after = session.getPlan();
+            expectEquals (after.entries[1].track->id, playingId);
+            expect (! ids (after).contains (laterId));
+            for (const auto& t : session.getPool())
+                expect (t->id != playingId && t->id != laterId);
+
+            session.restoreRemoved (1); // "Recuperar" doesn't bring them back
+            expect (! ids (session.getPlan()).contains (laterId));
+        }
+
         beginTest ("Fijar keeps a track when the form changes");
         {
             AutoDjSession session;

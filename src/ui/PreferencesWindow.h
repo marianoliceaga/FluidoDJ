@@ -52,7 +52,7 @@ private:
     juce::Array<juce::File> folders;
     juce::Label title, status;
     juce::ListBox list;
-    juce::TextButton addButton, removeButton, rescanButton, importButton;
+    juce::TextButton addButton, removeButton, rescanButton, importButton, restoreButton;
     juce::String importMessage;
     void importCollection();
     std::unique_ptr<juce::FileChooser> chooser;
