@@ -226,8 +226,15 @@ bool AudioEngine::loadTrack (int deckIndex, const juce::File& file, const TrackI
 
 bool AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optional<TrackInfo> info)
 {
-    if (! juce::isPositiveAndBelow (deckIndex, numDecks) || ! canLoad (file))
+    if (! juce::isPositiveAndBelow (deckIndex, numDecks))
         return false;
+
+    if (! canLoad (file))
+    {
+        if (onLoadFailed != nullptr)
+            onLoadFailed (deckIndex, file);
+        return false;
+    }
 
     if (! acceptsLoad (deckIndex))
         return false;
@@ -245,7 +252,7 @@ bool AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optiona
     {
         auto track = decode (formats, file, info ? &*info : nullptr);
 
-        juce::MessageManager::callAsync ([weakThis, deckIndex, track]
+        juce::MessageManager::callAsync ([weakThis, deckIndex, track, file]
         {
             if (auto* engine = weakThis.get())
             {
@@ -268,6 +275,8 @@ bool AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optiona
                 else
                 {
                     target.setLoading (false);
+                    if (engine->onLoadFailed != nullptr)
+                        engine->onLoadFailed (deckIndex, file);
                 }
             }
         });

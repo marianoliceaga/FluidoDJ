@@ -573,6 +573,18 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
         updateStatus();
     };
 
+    engine.onLoadFailed = [this] (int deck, const juce::File& file)
+    {
+        const auto why = ! file.existsAsFile() ? TRANS ("the file is missing")
+                       : ! engine.canLoad (file) ? TRANS ("this file type is not supported")
+                       : TRANS ("the file is damaged or its encoding is not supported");
+        loadError = TRANS ("Could not load {file} on deck {deck}: {why}")
+                        .replace ("{file}", file.getFileName())
+                        .replace ("{deck}", deck == 0 ? "A" : "B")
+                        .replace ("{why}", why);
+        updateStatus();
+    };
+
     retranslate();
     refreshSessions();
     updateReferenceKey();
@@ -583,6 +595,7 @@ LibraryPanel::~LibraryPanel()
 {
     streaming.onDownloadFailed = nullptr;
     engine.onLoadRefused = nullptr;
+    engine.onLoadFailed = nullptr;
 
     for (auto* source : std::initializer_list<juce::ChangeBroadcaster*> { &library, &history, &focus, &settings, &localisation,
                                                                           &engine.getDeck (0), &engine.getDeck (1), &analysis })
@@ -1456,11 +1469,11 @@ void LibraryPanel::loadSelected (int deck)
 
     const auto file = getSelectedFile();
 
-    if (file.existsAsFile())
+    if (file != juce::File())
     {
         loadError.clear();
         focus.set (deck);
-        engine.loadTrack (deck, file);
+        engine.loadTrack (deck, file); // reports a missing or unreadable file
     }
 }
 

@@ -110,6 +110,10 @@ public:
     /** Called on the message thread when a load is refused because the deck is playing. */
     std::function<void (int deckIndex)> onLoadRefused;
 
+    /** Called on the message thread when a file can't be loaded: it is missing, its
+        type isn't supported, or it can't be decoded (damaged or unusual encoding). */
+    std::function<void (int deckIndex, const juce::File&)> onLoadFailed;
+
     /** Decodes the file on a background thread, then puts it on the deck.
         Returns false (and loads nothing) when the deck is playing. If the deck
         starts playing while the file is decoded, the decoded track is dropped. */
