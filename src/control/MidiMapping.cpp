@@ -59,7 +59,7 @@ std::unique_ptr<juce::XmlElement> MidiMapping::toXml() const
     e->setAttribute ("type", isPitchBend ? "pitch" : isNote ? "note" : "cc");
     e->setAttribute ("number", number);
     e->setAttribute ("mode", mode == Mode::button ? "button" : mode == Mode::absolute ? "absolute"
-                           : mode == Mode::relative ? "relative" : "relative64");
+                           : mode == Mode::relative ? "relative" : mode == Mode::incDec ? "incdec" : "relative64");
     if (invert)
         e->setAttribute ("invert", true);
     if (when.isNotEmpty())
@@ -78,7 +78,7 @@ std::optional<MidiMapping> MidiMapping::fromXml (const juce::XmlElement& e)
     m.number  = e.getIntAttribute ("number", -1);
     const auto mode = e.getStringAttribute ("mode");
     m.mode = mode == "absolute" ? Mode::absolute : mode == "relative" ? Mode::relative
-           : mode == "relative64" ? Mode::relativeOffset : Mode::button;
+           : mode == "relative64" ? Mode::relativeOffset : mode == "incdec" ? Mode::incDec : Mode::button;
     m.invert = e.getBoolAttribute ("invert");
     m.when = e.getStringAttribute ("when");
     m.target = MidiTarget::fromString (e.getStringAttribute ("target"));

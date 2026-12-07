@@ -68,8 +68,9 @@ namespace MidiSpecial
 struct MidiMapping
 {
     /** relative: two's complement steps (1 = +1, 127 = -1); relativeOffset: steps around
-        64 (65 = +1, 63 = -1), as Pioneer jog wheels send them. */
-    enum class Mode { button, absolute, relative, relativeOffset };
+        64 (65 = +1, 63 = -1), as Pioneer jog wheels send them (0 = no move); incDec: one
+        step per message, up below 64 and down from 64 (Denon MC6000MK2 knobs: 0 = up, 127 = down). */
+    enum class Mode { button, absolute, relative, relativeOffset, incDec };
 
     juce::String device;   // input device name ("" = any)
     int channel = 1;       // 1..16
@@ -103,9 +104,16 @@ struct MidiMapping
     static int relativeSteps (int value) { return value < 64 ? value : value - 128; }
 
     /** Steps of a relative control in this mapping's mode. */
-    int stepsFor (int value) const { return mode == Mode::relativeOffset ? value - 64 : relativeSteps (value); }
+    int stepsFor (int value) const
+    {
+        if (mode == Mode::relativeOffset)
+            return value == 0 ? 0 : value - 64;
+        if (mode == Mode::incDec)
+            return value < 64 ? 1 : -1;
+        return relativeSteps (value);
+    }
 
-    bool isRelative() const { return mode == Mode::relative || mode == Mode::relativeOffset; }
+    bool isRelative() const { return mode == Mode::relative || mode == Mode::relativeOffset || mode == Mode::incDec; }
 
     /** Same physical control (device, channel, note or CC number). */
     bool sameControl (const MidiMapping& o) const

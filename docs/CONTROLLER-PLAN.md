@@ -26,12 +26,12 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Behringer CMD MM-1 | MIDI | pending |
 | Behringer CMD STUDIO 4a | MIDI | pending |
 | Behringer DDM4000 | MIDI | pending |
-| Denon DN SC2000 | MIDI | pending |
-| Denon HS5500 | MIDI | pending |
-| Denon MC3000 v0.995 | MIDI | pending |
-| Denon MC4000 | MIDI | pending |
-| Denon MC6000MK2 | MIDI | pending |
-| Denon MC7000 | MIDI | pending |
+| Denon DN SC2000 | MIDI | done |
+| Denon HS5500 | MIDI | done |
+| Denon MC3000 v0.995 | MIDI | done |
+| Denon MC4000 | MIDI | done |
+| Denon MC6000MK2 | MIDI | done |
+| Denon MC7000 | MIDI | done |
 | DJ TechTools MIDI Fighter | MIDI | pending |
 | DJ TechTools MIDI Fighter Spectra | MIDI | pending |
 | DJ TechTools MIDI Fighter Twister | MIDI | pending |

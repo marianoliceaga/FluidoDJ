@@ -90,6 +90,7 @@ namespace
         const auto mode = e.getStringAttribute ("mode");
         if (mode == "relative")         m.mode = MidiMapping::Mode::relative;
         else if (mode == "relative64")  m.mode = MidiMapping::Mode::relativeOffset;
+        else if (mode == "incdec")      m.mode = MidiMapping::Mode::incDec;
         else if (mode == "absolute")    m.mode = MidiMapping::Mode::absolute;
         else if (mode == "button")      m.mode = MidiMapping::Mode::button;
         else m.mode = (! m.isNote && MidiParams::isParameter (target.id)) ? MidiMapping::Mode::absolute
@@ -170,6 +171,7 @@ ControllerPreset ControllerPreset::fromXml (const juce::XmlElement& root, juce::
     p.name = root.getStringAttribute ("name");
     p.source = root.getStringAttribute ("source");
     p.verified = parseBool (root.getStringAttribute ("verified"));
+    p.player = root.getStringAttribute ("kind") == "player";
 
     for (const auto& m : juce::StringArray::fromTokens (root.getStringAttribute ("match"), "|", ""))
         if (normalise (m).isNotEmpty())

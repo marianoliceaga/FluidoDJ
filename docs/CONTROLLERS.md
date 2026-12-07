@@ -23,6 +23,12 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Pioneer DDJ-SB2 | `DDJ-SB2` | Numbers from the Mixxx mapping | No |
 | Pioneer DDJ-SB3 | `DDJ-SB3` | Numbers from the Mixxx mapping | No |
 | Pioneer DDJ-SX | `DDJ-SX` | Numbers from the Mixxx mapping | No |
+| Denon MC4000 | contains `MC4000` | Numbers from the Mixxx mapping | No |
+| Denon MC7000 | contains `MC7000` | Numbers from the Mixxx mapping | No |
+| Denon MC6000MK2 | contains `MC6000` | Numbers from the Mixxx mapping; no LED feedback yet | No |
+| Denon MC3000 | contains `MC3000` | Numbers from the Mixxx mapping; tempo fader assumed (pitch bend); no LED feedback yet | No |
+| Denon DN-SC2000 | contains `SC2000` | Numbers from the Mixxx mapping; media player; tempo fader not mapped | No |
+| Denon DN-HS5500 | contains `HS5500` | Numbers from the Mixxx mapping; media player | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new
@@ -89,6 +95,13 @@ the user picks an audio file in **Preferences > Sampler** (up to 30 seconds). Th
   2: next effect, 3: parameter up, SHIFT + 3: down; knob: dry/wet, SHIFT + knob: parameter).
   SB2, SB3 and SX are four-deck controllers: their decks 3 and 4 drive decks A and B. Roll and
   slicer pads hold loop and beat jump controls (FluidoDJ has no roll or slicer yet).
+- **Denon MC4000, MC7000, MC6000MK2, MC3000**: FX1 is deck A's FX and FX2 deck B's. VINYL is
+  kept by FluidoDJ. MC7000: pad mode buttons CUE (hotcues 1-8), ROLL / CUE LOOP (loops) and
+  SAMPLER (sounds 1-8). MC6000MK2 and MC3000 send decks 1-4 on MIDI channels 1, 3, 2, 4 and
+  tempo as pitch bend; their button LEDs use a scheme FluidoDJ does not drive yet. No free
+  control for AlbumWall on the Denon controllers.
+- **Media players (Denon DN-SC2000, DN-HS5500)**: one deck per unit, MIDI channel 1 = deck A,
+  channel 2 = deck B. Transport, jog, hotcues and loops; no mixer.
 - **Party Mix II**: CUE, LOOP, SAMPLER and EFFECT pick the pad mode (kept by FluidoDJ).
   No SHIFT, so no AlbumWall button. Its light show stays in its automatic mode.
 

@@ -77,17 +77,29 @@ public:
             {
                 expect (ids.insert (p.id).second, "duplicate id " + p.id);
 
+                // Controllers without a filter knob.
+                static const juce::StringArray noFilter { "denon-mc3000" };
+
+                // Media players (one deck unit each, no mixer): transport and jog only.
+                const juce::StringArray essentials = p.player
+                    ? juce::StringArray { "deck.play", "deck.cue", "deck.jog", "deck.hotcue1" }
+                    : juce::StringArray { "deck.play", "deck.cue", "deck.sync", "deck.tempo", "deck.jog",
+                                          "mixer.volume", "mixer.filter", "deck.hotcue1" };
+
                 for (int d = 0; d < 2; ++d)
-                    for (const auto* id : { "deck.play", "deck.cue", "deck.sync", "deck.tempo", "deck.jog",
-                                            "mixer.volume", "mixer.filter", "deck.hotcue1" })
-                        expect (hasTarget (p, { id, d }), p.name + " has no " + id + "@" + juce::String (d));
+                    for (const auto& id : essentials)
+                        if (id != "mixer.filter" || ! noFilter.contains (p.id))
+                            expect (hasTarget (p, { id, d }), p.name + " has no " + id + "@" + juce::String (d));
 
-                expect (hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
+                if (! p.player)
+                {
+                    expect (hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
 
-                int samplerSlots = 0;
-                for (int s = 1; s <= 8; ++s)
-                    samplerSlots += hasTarget (p, { "global.sampler" + juce::String (s), -1 }) ? 1 : 0;
-                expectEquals (samplerSlots, 8, p.name + " sampler");
+                    int samplerSlots = 0;
+                    for (int s = 1; s <= 8; ++s)
+                        samplerSlots += hasTarget (p, { "global.sampler" + juce::String (s), -1 }) ? 1 : 0;
+                    expectEquals (samplerSlots, 8, p.name + " sampler");
+                }
 
                 // The same control in the same mode does one thing (DDJ-200's TRANSITION FX
                 // routes the effect to both decks, then switches it).
@@ -107,7 +119,10 @@ public:
         {
             for (const auto& p : ControllerPresets::getBuiltIn())
             {
-                const auto expected = p.id != "pioneer-ddj-200" && p.id != "hercules-starlight" && p.id != "numark-party-mix-2";
+                // Controllers where no free control fits (see docs/CONTROLLERS.md).
+                static const juce::StringArray none { "pioneer-ddj-200", "hercules-starlight", "numark-party-mix-2",
+                                                      "denon-mc4000", "denon-mc7000", "denon-mc6000mk2", "denon-mc3000" };
+                const auto expected = ! none.contains (p.id) && ! p.player;
                 expect (hasTarget (p, { "global.albumWallToggle", -1 }) == expected, p.name);
             }
         }
@@ -303,6 +318,12 @@ public:
                   <GLOBAL ch="1"><MAP cc="1" target="master.vu"/><MAP note="2" target="deck.play@0" on="300"/></GLOBAL>
                 </CONTROLLER>)"), more);
             expectEquals (more.size(), 2);
+
+            MidiMapping knob;
+            knob.mode = MidiMapping::Mode::incDec;
+            expect (knob.stepsFor (0) == 1 && knob.stepsFor (127) == -1);
+            knob.mode = MidiMapping::Mode::relativeOffset;
+            expect (knob.stepsFor (0) == 0 && knob.stepsFor (65) == 1 && knob.stepsFor (60) == -4);
 
             MidiMapping bend;
             bend.isPitchBend = true;
