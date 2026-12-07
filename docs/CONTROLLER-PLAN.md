@@ -98,7 +98,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Native Instruments Traktor Kontrol F1 | HID | pending |
 | Native Instruments Traktor Kontrol S2 Mk1 | HID | pending |
 | Native Instruments Traktor Kontrol S2 MK2 | HID | pending |
-| Native Instruments Traktor Kontrol X1 | MIDI | later (script-only) |
+| Native Instruments Traktor Kontrol X1 | MIDI | done |
 | Native Instruments Traktor Kontrol Z1 | HID | pending |
 | Nintendo Wii Remote | HID | pending |
 | Novation Dicer | MIDI | done |

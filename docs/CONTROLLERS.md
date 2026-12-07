@@ -124,6 +124,7 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Hercules P32 DJ | `p32dj` | Numbers from the Mixxx mapping; pad modes switched in the hardware; encoders left to MIDI Learn | No |
 | Numark N4 | `numarkn4` | Numbers from the Mixxx mapping; four decks | No |
 | Allen & Heath Xone:K1 / K2 / K3 | `xonek1`, `xonek2`, `xonek3` | Numbers from the Mixxx mapping; FluidoDJ's own layout; channel 15 | No |
+| Native Instruments Traktor Kontrol X1 | `kontrolx1`, `traktorx1` | Numbers from the Mixxx mapping; MIDI mode | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new
