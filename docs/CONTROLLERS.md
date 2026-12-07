@@ -106,6 +106,12 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | DJ-Tech Mix-101 | `mix101` | Numbers from the Mixxx mapping; push-to-load not mapped | No |
 | DJ-Tech Mixer One | `mixerone` | Numbers from the Mixxx mapping; four-channel mixer only; channels 3-4 drive decks A-B | No |
 | Stanton SCS.1m | `scs1m` | Numbers from the Mixxx mapping | No |
+| MixVibes U-Mix Control 2 | `umixcontrol2` | Numbers from the Mixxx mapping | No |
+| MixVibes U-Mix Control Pro 2 | `umixcontrolpro2` | Numbers from the Mixxx mapping | No |
+| Evolution X-Session | `xsession`, `evolutionxsession` | Numbers from the Mixxx mapping; no jog wheels or hot cues | No |
+| M-Audio X-Session Pro | `xsessionpro` | Numbers from the Mixxx mapping; no jog wheels or hot cues | No |
+| Korg KAOSS DJ | `kaossdj` | Numbers from the Mixxx mapping; touch pad left to the hardware | No |
+| Kontrol DJ KDJ500 | `kdj500` | Numbers from the Mixxx mapping | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

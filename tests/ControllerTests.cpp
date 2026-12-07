@@ -322,6 +322,9 @@ public:
             expect (knob.stepsFor (0) == 1 && knob.stepsFor (127) == -1);
             knob.mode = MidiMapping::Mode::relativeOffset;
             expect (knob.stepsFor (0) == 0 && knob.stepsFor (65) == 1 && knob.stepsFor (60) == -4);
+            knob.mode = MidiMapping::Mode::incDec;
+            knob.invert = true;   // 127 = one step forward, 1 = one step back
+            expect (knob.stepsFor (127) == 1 && knob.stepsFor (1) == -1);
 
             MidiMapping bend;
             bend.isPitchBend = true;

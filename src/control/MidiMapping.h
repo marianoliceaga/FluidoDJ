@@ -78,7 +78,7 @@ struct MidiMapping
     bool isPitchBend = false; // the channel's pitch bend (14 bits; number unused): pitch faders of some controllers
     int number = 0;        // 0..127
     Mode mode = Mode::button;
-    bool invert = false;   // absolute: 127 = minimum
+    bool invert = false;   // absolute: 127 = minimum; relative: turns the other way
     juce::String when;     // built-in mappings: "padA=loop" (a controller variable's value)
     MidiTarget target;
 
@@ -104,13 +104,15 @@ struct MidiMapping
     static int relativeSteps (int value) { return value < 64 ? value : value - 128; }
 
     /** Steps of a relative control in this mapping's mode. */
+    /** Steps of a relative control; invert="yes" flips the direction. */
     int stepsFor (int value) const
     {
+        int steps = relativeSteps (value);
         if (mode == Mode::relativeOffset)
-            return value == 0 ? 0 : value - 64;
-        if (mode == Mode::incDec)
-            return value < 64 ? 1 : -1;
-        return relativeSteps (value);
+            steps = value == 0 ? 0 : value - 64;
+        else if (mode == Mode::incDec)
+            steps = value < 64 ? 1 : -1;
+        return invert ? -steps : steps;
     }
 
     bool isRelative() const { return mode == Mode::relative || mode == Mode::relativeOffset || mode == Mode::incDec; }

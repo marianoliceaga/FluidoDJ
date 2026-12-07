@@ -44,7 +44,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | DJ-Tech Mixer One | MIDI | done |
 | EKS Otus HID | HID | pending |
 | Electrix Tweaker | MIDI | pending |
-| Evolution X-Session | MIDI | pending |
+| Evolution X-Session | MIDI | done |
 | FaderFox DJ2 | MIDI | pending |
 | Gemini CDMP-7000 L | MIDI | done |
 | Gemini CDMP-7000 R | MIDI | done |
@@ -79,12 +79,12 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Ion Discover DJ | MIDI | done |
 | Ion Discover DJ Pro | MIDI | done |
 | Keith McMillen Instruments QuNeo | MIDI | pending |
-| Kontrol DJ KDJ500 | MIDI | pending |
-| Korg KAOSS DJ | MIDI | pending |
+| Kontrol DJ KDJ500 | MIDI | done |
+| Korg KAOSS DJ | MIDI | done |
 | Korg nanoKONTROL | MIDI | pending |
 | Korg nanoKONTROL2 | MIDI | pending |
 | Korg nanoPAD2 | MIDI | pending |
-| M-Audio X-Session Pro | MIDI | pending |
+| M-Audio X-Session Pro | MIDI | done |
 | M-Vave SMC-Mixer | MIDI | pending |
 | M-Vave SMK-25 II | MIDI | pending |
 | MIDI for light | MIDI | pending |
@@ -93,12 +93,12 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Mixman DM2 (Linux) | MIDI | pending |
 | Mixman DM2 (OS X) | MIDI | pending |
 | Mixman DM2 (Windows) | MIDI | pending |
-| MixVibes U-Mix Control 2 | MIDI | pending |
-| MixVibes U-Mix Control Pro 2 | MIDI | pending |
+| MixVibes U-Mix Control 2 | MIDI | done |
+| MixVibes U-Mix Control Pro 2 | MIDI | done |
 | Native Instruments Traktor Kontrol F1 | HID | pending |
 | Native Instruments Traktor Kontrol S2 Mk1 | HID | pending |
 | Native Instruments Traktor Kontrol S2 MK2 | HID | pending |
-| Native Instruments Traktor Kontrol X1 | MIDI | pending |
+| Native Instruments Traktor Kontrol X1 | MIDI | later (script-only) |
 | Native Instruments Traktor Kontrol Z1 | HID | pending |
 | Nintendo Wii Remote | HID | pending |
 | Novation Dicer | MIDI | pending |
