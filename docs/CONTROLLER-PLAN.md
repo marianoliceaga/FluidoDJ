@@ -7,7 +7,7 @@ hardware) are taken from the Mixxx mapping, and everything else is FluidoDJ's ow
 
 This list is the models in Mixxx's `res/controllers` (names only). Status: **done** (a FluidoDJ
 preset exists), **pending**, **not needed (Windows only)**, **not a device** (a generic Mixxx setup, not tied to hardware), **not mapped** (listed at the end), **later (script-only)** (the Mixxx mapping does almost everything in
-JavaScript, so its message numbers alone say little; these need more reading). None is tried on hardware. HID models need the HID layer.
+JavaScript, so its message numbers alone say little; these need more reading). None is tried on hardware. HID models use the HID layer (Windows, hidapi); their byte and bit positions come from the Mixxx HID scripts.
 
 | Controller | Protocol | Status |
 |---|---|---|
@@ -42,7 +42,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | DJ-Tech Kontrol One | MIDI | not mapped (see below) |
 | DJ-Tech MIX-101 | MIDI | done |
 | DJ-Tech Mixer One | MIDI | done |
-| EKS Otus HID | HID | pending |
+| EKS Otus HID | HID | done |
 | Electrix Tweaker | MIDI | done |
 | Evolution X-Session | MIDI | done |
 | FaderFox DJ2 | MIDI | done |
@@ -100,7 +100,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Native Instruments Traktor Kontrol S2 MK2 | HID | done |
 | Native Instruments Traktor Kontrol X1 | MIDI | done |
 | Native Instruments Traktor Kontrol Z1 | HID | done |
-| Nintendo Wii Remote | HID | pending |
+| Nintendo Wii Remote | HID | done |
 | Novation Dicer | MIDI | done |
 | Novation Launchpad | MIDI | done |
 | Novation Launchpad Mini | MIDI | done |
@@ -126,7 +126,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Numark Scratch | MIDI | done |
 | Numark Total Control | MIDI | done |
 | Numark V7 | MIDI | done |
-| Pioneer CDJ HID | HID | pending |
+| Pioneer CDJ HID | HID | done |
 | Pioneer CDJ-2000 | MIDI | done |
 | Pioneer CDJ-350 CH1 | MIDI | done |
 | Pioneer CDJ-350 CH2 | MIDI | done |
@@ -146,7 +146,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Reloop Mixage | MIDI | done |
 | Reloop Terminal Mix 2/4 | MIDI | done |
 | Roland DJ-505 | MIDI | done |
-| Sony SixxAxis | HID | pending |
+| Sony SixxAxis | HID | done |
 | Soundless joyMIDI | MIDI | done |
 | Stanton DJC.4 | MIDI | done |
 | Stanton SCS.1d (unfinished) | MIDI | not mapped (see below) |

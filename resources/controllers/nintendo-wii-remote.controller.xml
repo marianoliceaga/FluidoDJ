@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nintendo Wii Remote over Bluetooth (HID 057e:0306 and 057e:0330). Byte and bit positions
+     only (facts about the hardware), read from the community Mixxx HID script; the layout is
+     FluidoDJ's own. Buttons arrive in report 0x30 (the remote's default mode). It drives deck A:
+     A = play, B = cue, 1 and 2 = hot cues 1 and 2, up/down = library, left/right = nudge,
+     + = load, - = sync, HOME = headphone cue. The motion sensors are not used. -->
+<CONTROLLER id="nintendo-wii-remote" name="Nintendo Wii Remote" hid="057e:0306 057e:0330" hidusage="0x1 0x5" kind="player"
+            lacks="deck.jog"
+            source="Byte and bit positions from the Mixxx Nintendo Wiimote HID script (facts only)" verified="no">
+  <HID byte="1" report="48" mask="0x08" note="0x10"/>
+  <HID byte="1" report="48" mask="0x04" note="0x11"/>
+  <HID byte="1" report="48" mask="0x02" note="0x12"/>
+  <HID byte="1" report="48" mask="0x01" note="0x13"/>
+  <HID byte="0" report="48" mask="0x08" ch="3" note="0x14"/>
+  <HID byte="0" report="48" mask="0x04" ch="3" note="0x15"/>
+  <HID byte="0" report="48" mask="0x01" note="0x16"/>
+  <HID byte="0" report="48" mask="0x02" note="0x17"/>
+  <HID byte="0" report="48" mask="0x10" note="0x18"/>
+  <HID byte="1" report="48" mask="0x10" note="0x19"/>
+  <HID byte="1" report="48" mask="0x80" note="0x1A"/>
+  <GLOBAL ch="3">
+    <MAP note="0x14" target="library.up"/>
+    <MAP note="0x15" target="library.down"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x10" target="deck.play"/>
+    <MAP note="0x11" target="deck.cue"/>
+    <MAP note="0x12" target="deck.hotcue1"/>
+    <MAP note="0x13" target="deck.hotcue2"/>
+    <MAP note="0x16" target="deck.nudgeDown"/>
+    <MAP note="0x17" target="deck.nudgeUp"/>
+    <MAP note="0x18" target="library.load"/>
+    <MAP note="0x19" target="deck.sync"/>
+    <MAP note="0x1A" target="deck.headphoneCue"/>
+  </DECKS>
+</CONTROLLER>

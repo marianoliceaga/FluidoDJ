@@ -423,6 +423,25 @@ public:
             preset.hid.setLed (leds, 0, 1, true, 0x10, 0);
             expectEquals ((int) static_cast<const juce::uint8*> (leds.getData())[1], 0);
 
+            // A signed 16-bit slider from -1000 to 1000 (0 in the middle).
+            {
+                juce::StringArray e4;
+                const auto sl = ControllerPreset::fromXml (*juce::parseXML (R"(
+                    <CONTROLLER id="s" name="S" hid="08e4:0157">
+                      <HID byte="0" size="16" signed="yes" min="-1000" max="1000" cc="0x05"/>
+                    </CONTROLLER>)"), e4);
+                expect (e4.isEmpty(), e4.joinIntoString ("; "));
+                const auto at = [&sl, &report] (int v)
+                {
+                    const auto u = v & 0xFFFF;
+                    const auto m = sl.hid.decode ({}, report ({ u & 0xFF, u >> 8 }));
+                    return m.size() == 1 ? m[0].getControllerValue() : -1;
+                };
+                expectEquals (at (-1000), 0);
+                expectEquals (at (0), 64);
+                expectEquals (at (1000), 127);
+            }
+
             // Two LED reports: each HIDOUT writes only into its own.
             {
                 juce::StringArray e3;

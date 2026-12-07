@@ -1,5 +1,7 @@
 #include "control/HidReport.h"
 
+#include <limits>
+
 namespace bati
 {
 
@@ -12,6 +14,8 @@ namespace
             return fallback;
         if (t.startsWithIgnoreCase ("0x"))
             return t.substring (2).getHexValue32();
+        if (t.startsWith ("-") && t.length() > 1 && t.substring (1).containsOnly ("0123456789"))
+            return t.getIntValue();
         return t.containsOnly ("0123456789") ? t.getIntValue() : -1;
     }
 
@@ -25,19 +29,29 @@ namespace
         return i >= 0 && i < (int) b.getSize() ? (int) static_cast<const juce::uint8*> (b.getData())[i] : -1;
     }
 
-    /** The raw value of a field, or -1 if the report is too short. */
+    constexpr int missing = std::numeric_limits<int>::min();
+
+    /** The raw value of a field, or `missing` if the report is too short. */
     int rawValue (const HidField& f, const juce::MemoryBlock& report)
     {
         int value = byteAt (report, f.byte);
         if (value < 0)
-            return -1;
+            return missing;
 
         if (f.size == 16)
         {
             const auto other = byteAt (report, f.byte + 1);
             if (other < 0)
-                return -1;
+                return missing;
             value = f.bigEndian ? (value << 8) | other : value | (other << 8);
+        }
+
+        if (f.isSigned && f.mask == 0)
+        {
+            const auto bits = f.size;
+            if (value >= (1 << (bits - 1)))
+                value -= (1 << bits);
+            return value;
         }
 
         if (f.mask != 0)
@@ -93,17 +107,17 @@ std::vector<juce::MidiMessage> HidLayout::decode (const juce::MemoryBlock& previ
             continue;
 
         const auto now = rawValue (f, current);
-        if (now < 0)
+        if (now == missing)
             continue;
 
-        const auto before = previous.isEmpty() ? -1 : rawValue (f, previous);
+        const auto before = previous.isEmpty() ? missing : rawValue (f, previous);
 
         switch (f.kind)
         {
             case HidField::Kind::button:
             {
                 const auto down = (now != 0) != f.invert;
-                const auto wasDown = before >= 0 && ((before != 0) != f.invert);
+                const auto wasDown = before != missing && ((before != 0) != f.invert);
                 if (down == wasDown)
                     break;
                 out.push_back (f.isNote ? (down ? juce::MidiMessage::noteOn (f.channel, f.number, (juce::uint8) 127)
@@ -117,7 +131,8 @@ std::vector<juce::MidiMessage> HidLayout::decode (const juce::MemoryBlock& previ
                 if (now == before)
                     break;
                 const auto top = largest (f);
-                const auto scaled14 = juce::roundToInt (16383.0 * juce::jlimit (0, top, now) / (double) top);
+                const auto bottom = f.min;
+                const auto scaled14 = top > bottom ? juce::roundToInt (16383.0 * (juce::jlimit (bottom, top, now) - bottom) / (double) (top - bottom)) : 0;
                 if (f.lsb >= 0)
                 {
                     out.push_back (juce::MidiMessage::controllerEvent (f.channel, f.number, scaled14 >> 7));
@@ -145,7 +160,7 @@ std::vector<juce::MidiMessage> HidLayout::decode (const juce::MemoryBlock& previ
             case HidField::Kind::counter:
             {
                 // An absolute position that wraps around: the shortest way from the old one.
-                if (before < 0 || now == before)
+                if (before == missing || now == before)
                     break;
                 const auto span = largest (f) + 1;
                 auto steps = (now - before) % span;
@@ -257,6 +272,8 @@ HidLayout HidLayout::fromXml (const juce::XmlElement& controller, juce::StringAr
         f.size = number (e->getStringAttribute ("size"), 8);
         f.mask = number (e->getStringAttribute ("mask"), 0);
         f.max = number (e->getStringAttribute ("max"), 0);
+        f.min = number (e->getStringAttribute ("min"), 0);
+        f.isSigned = yes (e->getStringAttribute ("signed"));
         f.bigEndian = e->getStringAttribute ("endian").equalsIgnoreCase ("big");
         f.invert = yes (e->getStringAttribute ("invert"));
         f.lsb = number (e->getStringAttribute ("lsb"), -1);

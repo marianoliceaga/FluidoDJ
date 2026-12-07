@@ -156,6 +156,10 @@ The file format is described in `src/control/HidReport.h`.
 | Native Instruments Traktor Kontrol S4 MK2 | USB 17cc:1310 | Numbers from the Mixxx mapping; HID; byte positions; REMIX buttons = sampler; decks C/D unused | No |
 | Native Instruments Traktor Kontrol S4 MK3 | USB 17cc:1720 | Numbers from the Mixxx mapping; HID; byte positions; motor wheels not driven; decks C/D unused | No |
 | Native Instruments Traktor MX2 | USB 17cc:2420 | Numbers from the Mixxx mapping; HID; byte positions; pads 5-8 = sampler | No |
+| Pioneer CDJ (HID mode) | USB 08e4:0157, 014b, 014a | Numbers from the Mixxx mapping; HID; byte positions; one player, deck A; no LEDs | No |
+| EKS Otus | USB 1157:0300 | Numbers from the Mixxx mapping; HID; byte positions; no LEDs | No |
+| Nintendo Wii Remote | Bluetooth 057e:0306, 0330 | Numbers from the Mixxx mapping; HID; byte positions; deck A buttons only | No |
+| Sony SIXAXIS | USB 054c:0268 | Numbers from the Mixxx mapping; HID; byte positions; buttons only | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

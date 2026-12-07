@@ -27,6 +27,8 @@ namespace bati
           <GLOBAL ch="1"> ... MAPs on those notes and CCs as for MIDI ... </GLOBAL>
         </CONTROLLER>
 
+    A signed absolute value takes signed="yes" min="-1000" max="1000".
+
     Optional attributes: report="1" (report ID, when the device numbers its reports),
     ch="1" (the virtual MIDI channel, default 1), endian="big" (16-bit values),
     invert="yes" (a button that reads 0 when pressed). The controller takes
@@ -49,6 +51,8 @@ struct HidField
     bool bigEndian = false;
     bool invert = false;    // buttons only
     int max = 0;            // 0: the largest value the mask allows
+    int min = 0;            // absolute only: the value that maps to 0
+    bool isSigned = false;  // signed="yes": two's complement (no mask)
 
     int channel = 1;
     bool isNote = false;

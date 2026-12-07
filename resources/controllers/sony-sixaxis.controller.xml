@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sony SIXAXIS game pad over USB (HID 054c:0268). Byte and bit positions only (facts about
+     the hardware), read from the community Mixxx HID script; the layout is FluidoDJ's own.
+     Left side drives deck A, right side deck B: L1/R1 = play, L2/R2 = cue, square/triangle =
+     hot cues 1 and 2 of A, circle/cross = hot cues 1 and 2 of B, d-pad up/down = library,
+     d-pad left/right = load into A/B, SELECT/START = sync A/B, stick buttons = headphone cue.
+     On Windows the pad may need a third-party driver to show up as a HID device. -->
+<CONTROLLER id="sony-sixaxis" name="Sony SIXAXIS" hid="054c:0268" hidusage="0x1 0x4"
+            lacks="albumwall global.sampler deck.tempo deck.jog mixer.volume mixer.filter master.crossfader"
+            source="Byte and bit positions from the Mixxx Sony SixxAxis HID script (facts only)" verified="no">
+  <HID byte="2" report="1" mask="0x04" note="0x10"/>
+  <HID byte="2" report="1" mask="0x08" ch="2" note="0x10"/>
+  <HID byte="2" report="1" mask="0x01" note="0x11"/>
+  <HID byte="2" report="1" mask="0x02" ch="2" note="0x11"/>
+  <HID byte="2" report="1" mask="0x80" note="0x12"/>
+  <HID byte="2" report="1" mask="0x10" note="0x13"/>
+  <HID byte="2" report="1" mask="0x20" ch="2" note="0x12"/>
+  <HID byte="2" report="1" mask="0x40" ch="2" note="0x13"/>
+  <HID byte="1" report="1" mask="0x10" ch="3" note="0x14"/>
+  <HID byte="1" report="1" mask="0x40" ch="3" note="0x15"/>
+  <HID byte="1" report="1" mask="0x80" note="0x16"/>
+  <HID byte="1" report="1" mask="0x20" ch="2" note="0x16"/>
+  <HID byte="1" report="1" mask="0x01" note="0x17"/>
+  <HID byte="1" report="1" mask="0x08" ch="2" note="0x17"/>
+  <HID byte="1" report="1" mask="0x02" note="0x18"/>
+  <HID byte="1" report="1" mask="0x04" ch="2" note="0x18"/>
+  <GLOBAL ch="3">
+    <MAP note="0x14" target="library.up"/>
+    <MAP note="0x15" target="library.down"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x10" target="deck.play"/>
+    <MAP note="0x11" target="deck.cue"/>
+    <MAP note="0x12" target="deck.hotcue1"/>
+    <MAP note="0x13" target="deck.hotcue2"/>
+    <MAP note="0x16" target="library.load"/>
+    <MAP note="0x17" target="deck.sync"/>
+    <MAP note="0x18" target="deck.headphoneCue"/>
+  </DECKS>
+</CONTROLLER>
