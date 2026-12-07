@@ -78,7 +78,25 @@ public:
         expect (deck.getTrack()->file == second, "keeps the track it plays");
         expectEquals ((int) refused.size(), 1);
 
+        beginTest ("A missing or undecodable file is reported, and the deck keeps its track");
         deck.setPlaying (false);
+        std::vector<juce::File> failed;
+        engine.onLoadFailed = [&failed] (int, const juce::File& f) { failed.push_back (f); };
+
+        const auto missing = dir.getChildFile ("missing.mp3");
+        expect (! engine.loadTrack (0, missing));
+        expectEquals ((int) failed.size(), 1);
+
+        const auto broken = dir.getChildFile ("broken.mp3");
+        broken.replaceWithText ("not audio at all");
+        expect (engine.loadTrack (0, broken), "a supported type starts loading");
+        waitForLoad();
+        expectEquals ((int) failed.size(), 2);
+        expect (failed.size() == 2 && failed[1] == broken);
+        expect (! deck.isLoading());
+        expect (deck.getTrack()->file == second, "keeps its track");
+
+        engine.onLoadFailed = nullptr;
         engine.onLoadRefused = nullptr;
         dir.deleteRecursively();
     }

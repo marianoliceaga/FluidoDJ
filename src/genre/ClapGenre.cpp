@@ -1,4 +1,5 @@
 #include "genre/ClapGenre.h"
+#include "audio/TrackRepair.h"
 
 #include "genre/GenreFeatures.h"
 
@@ -190,7 +191,7 @@ std::vector<float> embedFile (const juce::File& file, juce::AudioFormatManager& 
     if (! isAvailable())
         return {};
 
-    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+    auto reader = TrackRepair::openReader (formats, file); // a repaired copy stands in for a damaged file
     if (reader == nullptr || reader->lengthInSamples <= 0 || reader->sampleRate <= 0)
         return {};
 

@@ -1,4 +1,5 @@
 #include "analysis/TrackAnalyzer.h"
+#include "audio/TrackRepair.h"
 
 #include <juce_dsp/juce_dsp.h>
 
@@ -455,7 +456,7 @@ TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::
                                                   const std::vector<styles::BpmRange>& expected)
 {
     Result result;
-    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+    auto reader = TrackRepair::openReader (formats, file); // a repaired copy stands in for a damaged file
 
     if (reader == nullptr || reader->lengthInSamples <= 0 || reader->sampleRate <= 0)
         return result;

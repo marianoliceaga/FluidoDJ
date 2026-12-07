@@ -1,4 +1,5 @@
 #include "genre/GenreFeatures.h"
+#include "audio/TrackRepair.h"
 
 #include "analysis/TrackAnalyzer.h"
 
@@ -263,7 +264,7 @@ std::vector<float> extract (const float* mono, int numSamples, double sampleRate
 
 std::vector<float> extractFromFile (const juce::File& file, juce::AudioFormatManager& formats)
 {
-    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+    auto reader = TrackRepair::openReader (formats, file); // a repaired copy stands in for a damaged file
     if (reader == nullptr || reader->lengthInSamples <= 0 || reader->sampleRate <= 0)
         return {};
 

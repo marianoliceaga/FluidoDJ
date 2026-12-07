@@ -110,6 +110,21 @@ public:
     /** Called on the message thread when a load is refused because the deck is playing. */
     std::function<void (int deckIndex)> onLoadRefused;
 
+    /** Called on the message thread when a file can't be loaded: it is missing, its
+        type isn't supported, or it can't be decoded (damaged or unusual encoding). */
+    std::function<void (int deckIndex, const juce::File&)> onLoadFailed;
+
+    /** A local file that can't be decoded is repaired in the background (see
+        TrackRepair): the original stays as it is and the next load of it uses the
+        repaired copy. Each file is tried once per run. */
+    bool isRepairing (const juce::File&) const;
+
+    /** Repair was tried in this run and nothing could be rescued. */
+    bool couldNotRepair (const juce::File&) const;
+
+    /** Called on the message thread when a repair ends. */
+    std::function<void (const juce::File&, bool repaired)> onRepairFinished;
+
     /** Decodes the file on a background thread, then puts it on the deck.
         Returns false (and loads nothing) when the deck is playing. If the deck
         starts playing while the file is decoded, the decoded track is dropped. */
@@ -191,6 +206,11 @@ private:
     juce::AudioFormatManager formatManager;
     juce::ThreadPool loaderPool { juce::ThreadPoolOptions{}.withThreadName ("Track loader")
                                                           .withNumberOfThreads (2) };
+    juce::ThreadPool repairPool { juce::ThreadPoolOptions{}.withThreadName ("Track repair")
+                                                          .withNumberOfThreads (1) };
+    std::atomic<bool> stopRepairs { false };
+    juce::StringArray repairing, unrepairable;
+    void startRepair (const juce::File&);
 
     std::array<Deck, numDecks> decks;
     std::array<ChannelStrip, numDecks> strips;

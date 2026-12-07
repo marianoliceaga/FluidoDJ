@@ -106,6 +106,11 @@ hotcues, loop y FX de cada bandeja pasan a ser pestañas.
 Una bandeja que está sonando nunca recibe otro tema: pausala primero. La línea de estado de la
 librería te avisa cuando no se pudo cargar.
 
+Si un archivo está dañado o su codificación no está soportada, la línea de estado te lo dice y
+FluidoDJ repara una copia en segundo plano mientras seguís mezclando: *Reparado: ... Ya lo podés
+cargar.* La copia queda en `%APPDATA%\FluidoDJ\Reparados` y tu archivo original nunca se toca;
+al cargar el original suena la copia. Un archivo sin audio para rescatar no se puede reparar.
+
 La bandeja muestra título, artista, BPM, tonalidad (Key) y tiempo. Hacé clic en el tiempo para
 alternar entre transcurrido y restante.
 

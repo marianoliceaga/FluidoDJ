@@ -2,6 +2,7 @@
 
 #include "app/Settings.h"
 #include "audio/Sync.h"
+#include "audio/TrackRepair.h"
 #include "library/TagReader.h"
 
 namespace bati
@@ -50,6 +51,8 @@ AudioEngine::~AudioEngine()
     deviceManager.removeAudioCallback (this);
     deviceManager.closeAudioDevice();
     loaderPool.removeAllJobs (true, 5000);
+    stopRepairs = true;
+    repairPool.removeAllJobs (true, 10000);
 }
 
 void AudioEngine::loadSamplerSettings()
@@ -168,7 +171,8 @@ bool AudioEngine::canLoad (const juce::File& file) const
 
 LoadedTrack::Ptr AudioEngine::decode (juce::AudioFormatManager& formats, const juce::File& file, const TrackInfo* info)
 {
-    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+    // A repaired copy (see TrackRepair) stands in for a damaged original.
+    auto reader = TrackRepair::openReader (formats, file);
 
     if (reader == nullptr || reader->lengthInSamples <= 0 || reader->sampleRate <= 0)
         return nullptr;
@@ -226,8 +230,15 @@ bool AudioEngine::loadTrack (int deckIndex, const juce::File& file, const TrackI
 
 bool AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optional<TrackInfo> info)
 {
-    if (! juce::isPositiveAndBelow (deckIndex, numDecks) || ! canLoad (file))
+    if (! juce::isPositiveAndBelow (deckIndex, numDecks))
         return false;
+
+    if (! canLoad (file))
+    {
+        if (onLoadFailed != nullptr)
+            onLoadFailed (deckIndex, file);
+        return false;
+    }
 
     if (! acceptsLoad (deckIndex))
         return false;
@@ -245,7 +256,7 @@ bool AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optiona
     {
         auto track = decode (formats, file, info ? &*info : nullptr);
 
-        juce::MessageManager::callAsync ([weakThis, deckIndex, track]
+        juce::MessageManager::callAsync ([weakThis, deckIndex, track, file, streamed = info.has_value()]
         {
             if (auto* engine = weakThis.get())
             {
@@ -268,12 +279,61 @@ bool AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optiona
                 else
                 {
                     target.setLoading (false);
+
+                    // Streamed downloads are temporary: only local files get a repaired copy.
+                    if (! streamed)
+                        engine->startRepair (file);
+
+                    if (engine->onLoadFailed != nullptr)
+                        engine->onLoadFailed (deckIndex, file);
                 }
             }
         });
     });
 
     return true;
+}
+
+bool AudioEngine::isRepairing (const juce::File& file) const
+{
+    return repairing.contains (file.getFullPathName());
+}
+
+bool AudioEngine::couldNotRepair (const juce::File& file) const
+{
+    return unrepairable.contains (file.getFullPathName());
+}
+
+void AudioEngine::startRepair (const juce::File& file)
+{
+    const auto path = file.getFullPathName();
+
+    if (! canLoad (file) || repairing.contains (path) || unrepairable.contains (path))
+        return;
+
+    repairing.add (path);
+    juce::WeakReference<AudioEngine> weakThis (this);
+
+    repairPool.addJob ([weakThis, file, &formats = formatManager, &stop = stopRepairs]
+    {
+        const auto result = TrackRepair::repair (formats, file, &stop);
+
+        if (result.ok)
+            DBG ("Repaired " + file.getFullPathName() + " (" + result.method + ")");
+
+        juce::MessageManager::callAsync ([weakThis, file, ok = result.ok]
+        {
+            if (auto* engine = weakThis.get())
+            {
+                engine->repairing.removeString (file.getFullPathName());
+                if (! ok)
+                    engine->unrepairable.addIfNotAlreadyThere (file.getFullPathName());
+
+                if (engine->onRepairFinished != nullptr)
+                    engine->onRepairFinished (file, ok);
+            }
+        });
+    });
 }
 
 void AudioEngine::updateTrackInfo (const juce::File& file, double bpm, const MusicalKey& key, double firstBeat)
