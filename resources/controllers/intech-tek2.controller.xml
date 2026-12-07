@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Intech TEK2. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. Two touch-sensitive wheels (64 +/- steps) with
+     play and cue buttons, one set per deck. Nothing else. -->
+<CONTROLLER id="intech-tek2" name="Intech TEK2" match="tek2" kind="player"
+            lacks="albumwall deck.hotcue1"
+            source="Message numbers from the Mixxx Intech TEK2 mapping (numbers only)" verified="no">
+  <DECKS ch="1 1">
+    <MAP note="0x20 0x22" target="deck.play"/>
+    <MAP note="0x21 0x23" target="deck.cue"/>
+    <MAP note="0x28 0x29" target="deck.jogTouch"/>
+    <MAP cc="0x08 0x09" mode="relative64" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

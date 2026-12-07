@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Electrix Tweaker. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Left half = deck A, right half = deck B:
+     the 4x2 pads per side are hot cues 1-8; the encoders above them are high, mid and low
+     (push = kill); knob = filter, fader = volume; mode/headphones/play = cue, PFL, play; the
+     side arrows load. The big encoder scrolls the library; the bottom pad row plays sampler 1-8.
+     No jog wheels or tempo faders. -->
+<CONTROLLER id="electrix-tweaker" name="Electrix Tweaker" match="tweaker"
+            lacks="albumwall deck.jog deck.tempo"
+            source="Message numbers from the Mixxx Electrix Tweaker mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x37" target="master.crossfader"/>
+    <MAP cc="0x38" mode="incdec" target="library.scroll"/>
+    <MAP note="0x27" target="library.up"/>
+    <MAP note="0x29" target="library.down"/>
+    <MAP note="0x1A" target="global.quantize"/>
+    <MAP note="0x3F" target="global.sampler1"/>
+    <MAP note="0x40" target="global.sampler2"/>
+    <MAP note="0x41" target="global.sampler3"/>
+    <MAP note="0x42" target="global.sampler4"/>
+    <MAP note="0x43" target="global.sampler5"/>
+    <MAP note="0x44" target="global.sampler6"/>
+    <MAP note="0x45" target="global.sampler7"/>
+    <MAP note="0x46" target="global.sampler8"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x01 0x05" target="deck.hotcue1"/>
+    <MAP note="0x02 0x06" target="deck.hotcue2"/>
+    <MAP note="0x03 0x07" target="deck.hotcue3"/>
+    <MAP note="0x04 0x08" target="deck.hotcue4"/>
+    <MAP note="0x09 0x0D" target="deck.hotcue5"/>
+    <MAP note="0x0A 0x0E" target="deck.hotcue6"/>
+    <MAP note="0x0B 0x0F" target="deck.hotcue7"/>
+    <MAP note="0x0C 0x10" target="deck.hotcue8"/>
+    <MAP note="0x11 0x15" target="deck.jumpForward"/>
+    <MAP note="0x19 0x1D" target="deck.jumpBack"/>
+    <MAP note="0x1B 0x1F" target="deck.keyLock"/>
+    <MAP note="0x1C 0x20" target="deck.sync"/>
+    <MAP note="0x22 0x25" target="deck.headphoneCue"/>
+    <MAP note="0x23 0x26" target="deck.play"/>
+    <MAP note="0x21 0x24" target="deck.cue"/>
+    <MAP note="0x2A 0x2B" target="library.load"/>
+    <MAP note="0x2D 0x30" target="deck.killHigh"/>
+    <MAP note="0x2E 0x31" target="deck.killMid"/>
+    <MAP note="0x2F 0x32" target="deck.killLow"/>
+    <MAP cc="0x33 0x34" target="mixer.filter"/>
+    <MAP cc="0x35 0x36" target="mixer.volume"/>
+    <MAP cc="0x39 0x3C" target="mixer.high"/>
+    <MAP cc="0x3A 0x3D" target="mixer.mid"/>
+    <MAP cc="0x3B 0x3E" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

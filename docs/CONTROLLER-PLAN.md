@@ -6,7 +6,7 @@ MIDI/HID table. Where the maker publishes none, only the message numbers (facts 
 hardware) are taken from the Mixxx mapping, and everything else is FluidoDJ's own.
 
 This list is the models in Mixxx's `res/controllers` (names only). Status: **done** (a FluidoDJ
-preset exists), **pending**, **not needed (Windows only)**, **not a device** (a generic Mixxx setup, not tied to hardware), **later (script-only)** (the Mixxx mapping does almost everything in
+preset exists), **pending**, **not needed (Windows only)**, **not a device** (a generic Mixxx setup, not tied to hardware), **not mapped** (listed at the end), **later (script-only)** (the Mixxx mapping does almost everything in
 JavaScript, so its message numbers alone say little; these need more reading). None is tried on hardware. HID models need the HID layer.
 
 | Controller | Protocol | Status |
@@ -22,7 +22,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Behringer BCD2000 | MIDI | done |
 | Behringer BCD3000 | MIDI | done |
 | Behringer BCD3000 Advanced | MIDI | done |
-| Behringer BCR2000 | MIDI | later (script-only) |
+| Behringer BCR2000 | MIDI | not mapped (see below) |
 | Behringer CMD Micro | MIDI | done |
 | Behringer CMD MM-1 | MIDI | done |
 | Behringer CMD STUDIO 4a | MIDI | done |
@@ -39,11 +39,11 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | DJ-Tech CDJ-101 | MIDI | done |
 | DJ-Tech DJM-101 | MIDI | done |
 | DJ-Tech i-Mix Reload | MIDI | done |
-| DJ-Tech Kontrol One | MIDI | later (script-only) |
+| DJ-Tech Kontrol One | MIDI | not mapped (see below) |
 | DJ-Tech MIX-101 | MIDI | done |
 | DJ-Tech Mixer One | MIDI | done |
 | EKS Otus HID | HID | pending |
-| Electrix Tweaker | MIDI | later (script-only) |
+| Electrix Tweaker | MIDI | done |
 | Evolution X-Session | MIDI | done |
 | FaderFox DJ2 | MIDI | done |
 | Gemini CDMP-7000 L | MIDI | done |
@@ -75,10 +75,10 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Hercules P32 DJ | MIDI | done |
 | Icon iControls | MIDI | done |
 | Icon P1-Nano MIDI 1 | MIDI | done |
-| Intech TEK2 | MIDI | later (script-only) |
+| Intech TEK2 | MIDI | done |
 | Ion Discover DJ | MIDI | done |
 | Ion Discover DJ Pro | MIDI | done |
-| Keith McMillen Instruments QuNeo | MIDI | later (script-only) |
+| Keith McMillen Instruments QuNeo | MIDI | not mapped (see below) |
 | Kontrol DJ KDJ500 | MIDI | done |
 | Korg KAOSS DJ | MIDI | done |
 | Korg nanoKONTROL | MIDI | done |
@@ -149,13 +149,13 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Sony SixxAxis | HID | pending |
 | Soundless joyMIDI | MIDI | done |
 | Stanton DJC.4 | MIDI | done |
-| Stanton SCS.1d (unfinished) | MIDI | later (script-only) |
+| Stanton SCS.1d (unfinished) | MIDI | not mapped (see below) |
 | Stanton SCS.1m | MIDI | done |
-| Stanton SCS.3d | MIDI | later (script-only) |
-| Stanton SCS.3d (alternate) | MIDI | later (script-only) |
+| Stanton SCS.3d | MIDI | not mapped (see below) |
+| Stanton SCS.3d (alternate) | MIDI | not mapped (see below) |
 | Stanton SCS.3m | MIDI | done |
 | Tascam US-428 | MIDI | done |
-| TrakProDJ iPad | MIDI | later (script-only) |
+| TrakProDJ iPad | MIDI | not mapped (see below) |
 | Traktor Kontrol S2 MK3 | HID | pending |
 | Traktor Kontrol S3 | HID | pending |
 | Traktor Kontrol S4 MK2 | HID | pending |
@@ -175,3 +175,17 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 
 FluidoDJ also has presets Mixxx lacks: Pioneer DDJ-RB, AlphaTheta DDJ-FLX2, Hercules DJControl
 Inpulse 200 MK3, Numark Mixtrack Go, Numark Party Mix II.
+
+## Not mapped
+
+These Mixxx mappings carry no usable message numbers on their own, so FluidoDJ has no preset
+for them; MIDI Learn still works with each of them.
+
+- **Behringer BCR2000**: Mixxx expects the unit reprogrammed with its own preset; there is no
+  factory layout to read.
+- **DJ-Tech Kontrol One** and **Keith McMillen QuNeo**: every control goes through script code
+  that changes meaning by mode, so the numbers alone say nothing about a layout.
+- **TrakProDJ iPad**: an iPad app whose messages are decoded in script code.
+- **Stanton SCS.3d** (both mappings) and **SCS.1d**: the units need a two-way SysEx exchange
+  (status request, mode switching) before they send usable controls. The SCS.1d mapping in
+  Mixxx is marked unfinished.

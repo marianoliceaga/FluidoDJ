@@ -135,6 +135,8 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Icon P1-Nano | `p1nano` | Numbers from the Mixxx mapping; jog wheel not mapped | No |
 | M-Vave SMK-25 II | `smk25` | Numbers from the Mixxx mapping; keyboard; knobs drive deck A | No |
 | Arturia KeyLab Mk 1 | `keylab49` and the other sizes | Numbers from the Mixxx mapping; keyboard; knobs drive deck A | No |
+| Electrix Tweaker | `tweaker` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Intech TEK2 | `tek2` | Numbers from the Mixxx mapping; wheels, play and cue only | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

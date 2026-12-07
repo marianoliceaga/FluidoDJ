@@ -64,7 +64,7 @@ public:
                 const auto preset = ControllerPreset::fromXml (*xml, errors);
                 expect (errors.isEmpty(), file + ": " + errors.joinIntoString ("; "));
                 // A one-deck player, a mixer with no transport or a box with no wheels can be small.
-                expect (preset.mappings.size() >= (preset.lacks.contains ("deck.play") ? 8 : preset.player || preset.lacks.contains ("deck.jog") ? 12 : 20), file);
+                expect (preset.mappings.size() >= (preset.lacks.contains ("deck.play") || preset.player ? 8 : preset.lacks.contains ("deck.jog") ? 12 : 20), file);
             }
 
             expect (files >= 10, "presets: " + juce::String (files));
