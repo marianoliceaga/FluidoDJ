@@ -123,6 +123,10 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Novation Launchpad Mini MK3 | `lpminimk3` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout; switched to programmer mode | No |
 | Tascam US-428 | `us428` | Numbers from the Mixxx mapping; wheel and crossfader not mapped | No |
 | Mixman DM2 | `dm2`, `mixman` | Numbers from the Mixxx mapping; wheels not mapped | No |
+| Korg nanoKONTROL2 | `nanokontrol2` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| DJ TechTools MIDI Fighter | `midifighter` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| DJ TechTools MIDI Fighter Spectra | `midifighterspectra` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| DJ TechTools MIDI Fighter Twister | `midifightertwister` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

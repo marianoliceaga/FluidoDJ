@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DJ TechTools MIDI Fighter. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     A 4x4 grid of arcade buttons. FluidoDJ's own layout, top row first: play A, cue A,
+     cue B, play B; hot cues 1-2 of A and B; hot cues 3-4 of A and B; sync A, loop A, loop B,
+     sync B. -->
+<CONTROLLER id="djtt-midi-fighter" name="DJ TechTools MIDI Fighter" match="midifighter" lacks="albumwall global.sampler deck.tempo deck.jog mixer.volume mixer.filter master.crossfader"
+            source="Message numbers from the Mixxx DJ TechTools MIDI Fighter mapping (numbers only)" verified="no">
+  <GLOBAL ch="3">
+    <MAP note="0x30" target="deck.play@0"/>
+    <MAP note="0x31" target="deck.cue@0"/>
+    <MAP note="0x32" target="deck.cue@1"/>
+    <MAP note="0x33" target="deck.play@1"/>
+    <MAP note="0x2C" target="deck.hotcue1@0"/>
+    <MAP note="0x2D" target="deck.hotcue2@0"/>
+    <MAP note="0x2E" target="deck.hotcue1@1"/>
+    <MAP note="0x2F" target="deck.hotcue2@1"/>
+    <MAP note="0x28" target="deck.hotcue3@0"/>
+    <MAP note="0x29" target="deck.hotcue4@0"/>
+    <MAP note="0x2A" target="deck.hotcue3@1"/>
+    <MAP note="0x2B" target="deck.hotcue4@1"/>
+    <MAP note="0x24" target="deck.sync@0"/>
+    <MAP note="0x25" target="deck.loop@0"/>
+    <MAP note="0x26" target="deck.loop@1"/>
+    <MAP note="0x27" target="deck.sync@1"/>
+  </GLOBAL>
+</CONTROLLER>

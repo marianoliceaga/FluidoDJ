@@ -33,9 +33,9 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Denon MC4000 | MIDI | done |
 | Denon MC6000MK2 | MIDI | done |
 | Denon MC7000 | MIDI | done |
-| DJ TechTools MIDI Fighter | MIDI | pending |
-| DJ TechTools MIDI Fighter Spectra | MIDI | pending |
-| DJ TechTools MIDI Fighter Twister | MIDI | pending |
+| DJ TechTools MIDI Fighter | MIDI | done |
+| DJ TechTools MIDI Fighter Spectra | MIDI | done |
+| DJ TechTools MIDI Fighter Twister | MIDI | done |
 | DJ-Tech CDJ-101 | MIDI | done |
 | DJ-Tech DJM-101 | MIDI | done |
 | DJ-Tech i-Mix Reload | MIDI | done |
@@ -82,7 +82,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Kontrol DJ KDJ500 | MIDI | done |
 | Korg KAOSS DJ | MIDI | done |
 | Korg nanoKONTROL | MIDI | done |
-| Korg nanoKONTROL2 | MIDI | pending |
+| Korg nanoKONTROL2 | MIDI | done |
 | Korg nanoPAD2 | MIDI | pending |
 | M-Audio X-Session Pro | MIDI | done |
 | M-Vave SMC-Mixer | MIDI | pending |
