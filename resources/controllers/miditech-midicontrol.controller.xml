@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MidiTech MidiControl. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     A keyboard controller: the keys play, cue, search and bend each deck. -->
+<CONTROLLER id="miditech-midicontrol" name="MidiTech MidiControl" match="miditech" lacks="albumwall global.sampler deck.sync deck.jog deck.hotcue1 mixer.filter mixer.volume"
+            source="Message numbers from the Mixxx MidiTech MidiControl mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x10" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x24 0x3C" target="deck.play"/>
+    <MAP note="0x32 0x4A" target="deck.cue"/>
+    <MAP note="0x28 0x40" target="deck.jumpBack"/>
+    <MAP note="0x29 0x41" target="deck.jumpForward"/>
+    <MAP note="0x2B 0x43" target="deck.tempoDown"/>
+    <MAP note="0x2C 0x44" target="deck.tempoUp"/>
+    <MAP note="0x2D 0x45" target="deck.nudgeDown"/>
+    <MAP note="0x2E 0x46" target="deck.nudgeUp"/>
+    <MAP note="0x34 0x4C" target="deck.fx"/>
+    <MAP cc="0x0B 0x11" target="mixer.gain"/>
+    <MAP cc="0x0C 0x12" target="mixer.high"/>
+    <MAP cc="0x0D 0x13" target="mixer.mid"/>
+    <MAP cc="0x0E 0x14" target="mixer.low"/>
+    <MAP cc="0x0F 0x15" target="deck.tempo"/>
+  </DECKS>
+</CONTROLLER>

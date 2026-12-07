@@ -63,7 +63,8 @@ public:
                 juce::StringArray errors;
                 const auto preset = ControllerPreset::fromXml (*xml, errors);
                 expect (errors.isEmpty(), file + ": " + errors.joinIntoString ("; "));
-                expect (preset.mappings.size() >= 20, file);
+                // A one-deck player, a mixer with no transport or a box with no wheels can be small.
+                expect (preset.mappings.size() >= (preset.player || preset.lacks.contains ("deck.play") || preset.lacks.contains ("deck.jog") ? 12 : 20), file);
             }
 
             expect (files >= 10, "presets: " + juce::String (files));
@@ -77,9 +78,6 @@ public:
             {
                 expect (ids.insert (p.id).second, "duplicate id " + p.id);
 
-                // Controllers without a filter knob.
-                static const juce::StringArray noFilter { "denon-mc3000" };
-
                 // Media players (one deck unit each, no mixer): transport and jog only.
                 const juce::StringArray essentials = p.player
                     ? juce::StringArray { "deck.play", "deck.cue", "deck.jog", "deck.hotcue1" }
@@ -88,12 +86,14 @@ public:
 
                 for (int d = 0; d < 2; ++d)
                     for (const auto& id : essentials)
-                        if (id != "mixer.filter" || ! noFilter.contains (p.id))
+                        if (! p.lacks.contains (id))
                             expect (hasTarget (p, { id, d }), p.name + " has no " + id + "@" + juce::String (d));
 
                 if (! p.player)
+                    expect (p.lacks.contains ("master.crossfader") || hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
+
+                if (! p.player && ! p.lacks.contains ("global.sampler"))
                 {
-                    expect (hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
 
                     int samplerSlots = 0;
                     for (int s = 1; s <= 8; ++s)
@@ -119,10 +119,8 @@ public:
         {
             for (const auto& p : ControllerPresets::getBuiltIn())
             {
-                // Controllers where no free control fits (see docs/CONTROLLERS.md).
-                static const juce::StringArray none { "pioneer-ddj-200", "hercules-starlight", "numark-party-mix-2",
-                                                      "denon-mc4000", "denon-mc7000", "denon-mc6000mk2", "denon-mc3000" };
-                const auto expected = ! none.contains (p.id) && ! p.player;
+                // lacks="albumwall": no free control fits (see docs/CONTROLLERS.md).
+                const auto expected = ! p.lacks.contains ("albumwall") && ! p.player;
                 expect (hasTarget (p, { "global.albumWallToggle", -1 }) == expected, p.name);
             }
         }
@@ -145,7 +143,10 @@ public:
             expectEquals (idFor ("MixTrack GO"), juce::String ("numark-mixtrack-go"));
             expectEquals (idFor ("Party Mix II"), juce::String ("numark-party-mix-2"));
             expectEquals (idFor ("PARTYMIX MKII MIDI"), juce::String ("numark-party-mix-2"));
-            expectEquals (idFor ("Launchpad Mini"), juce::String ("-"));
+            expectEquals (idFor ("Launchpad Mini"), juce::String ("novation-launchpad-mini"));
+            expectEquals (idFor ("Launchpad MK2"), juce::String ("novation-launchpad-mk2"));
+            expectEquals (idFor ("LPMiniMK3 MIDI"), juce::String ("novation-launchpad-mini-mk3"));
+            expectEquals (idFor ("Keystation 49"), juce::String ("-"));
             expectEquals (idFor ("DDJ-SB3"), juce::String ("pioneer-ddj-sb3"));
             expectEquals (idFor ("Unknown Box 3000"), juce::String ("-"));
         }
@@ -324,6 +325,9 @@ public:
             expect (knob.stepsFor (0) == 1 && knob.stepsFor (127) == -1);
             knob.mode = MidiMapping::Mode::relativeOffset;
             expect (knob.stepsFor (0) == 0 && knob.stepsFor (65) == 1 && knob.stepsFor (60) == -4);
+            knob.mode = MidiMapping::Mode::incDec;
+            knob.invert = true;   // 127 = one step forward, 1 = one step back
+            expect (knob.stepsFor (127) == 1 && knob.stepsFor (1) == -1);
 
             MidiMapping bend;
             bend.isPitchBend = true;

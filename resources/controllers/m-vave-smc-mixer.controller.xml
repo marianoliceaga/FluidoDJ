@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- M-Vave SMC-Mixer. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     A Mackie-style surface: each fader sends pitch bend on its own MIDI channel (1-8).
+     Faders: volume A, volume B, tempo A, tempo B, crossfader, filter A, filter B, headphones.
+     Knobs: gain, high, mid, low for A and B in turn.
+     Button rows (first four columns): play A/B, cue A/B; headphones A/B, sync A/B;
+     hot cue 1 A/B, hot cue 2 A/B; loop A/B, low kill A/B. No library buttons: use the mouse. -->
+<CONTROLLER id="m-vave-smc-mixer" name="M-Vave SMC-Mixer" match="smcmixer" lacks="albumwall global.sampler deck.jog"
+            source="Message numbers from the Mixxx M-Vave SMC-Mixer mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP pitch="yes" target="mixer.volume@0"/>
+  </GLOBAL>
+  <GLOBAL ch="2">
+    <MAP pitch="yes" target="mixer.volume@1"/>
+  </GLOBAL>
+  <GLOBAL ch="3">
+    <MAP pitch="yes" target="deck.tempo@0"/>
+  </GLOBAL>
+  <GLOBAL ch="4">
+    <MAP pitch="yes" target="deck.tempo@1"/>
+  </GLOBAL>
+  <GLOBAL ch="5">
+    <MAP pitch="yes" target="master.crossfader"/>
+  </GLOBAL>
+  <GLOBAL ch="6">
+    <MAP pitch="yes" target="mixer.filter@0"/>
+  </GLOBAL>
+  <GLOBAL ch="7">
+    <MAP pitch="yes" target="mixer.filter@1"/>
+  </GLOBAL>
+  <GLOBAL ch="8">
+    <MAP pitch="yes" target="master.phones"/>
+  </GLOBAL>
+  <GLOBAL ch="1">
+    <MAP cc="0x10" target="mixer.gain@0"/>
+    <MAP cc="0x11" target="mixer.gain@1"/>
+    <MAP cc="0x12" target="mixer.high@0"/>
+    <MAP cc="0x13" target="mixer.high@1"/>
+    <MAP cc="0x14" target="mixer.mid@0"/>
+    <MAP cc="0x15" target="mixer.mid@1"/>
+    <MAP cc="0x16" target="mixer.low@0"/>
+    <MAP cc="0x17" target="mixer.low@1"/>
+    <MAP note="0x00" target="deck.play@0"/>
+    <MAP note="0x01" target="deck.play@1"/>
+    <MAP note="0x02" target="deck.cue@0"/>
+    <MAP note="0x03" target="deck.cue@1"/>
+    <MAP note="0x08" target="deck.headphoneCue@0"/>
+    <MAP note="0x09" target="deck.headphoneCue@1"/>
+    <MAP note="0x0A" target="deck.sync@0"/>
+    <MAP note="0x0B" target="deck.sync@1"/>
+    <MAP note="0x10" target="deck.hotcue1@0"/>
+    <MAP note="0x11" target="deck.hotcue1@1"/>
+    <MAP note="0x12" target="deck.hotcue2@0"/>
+    <MAP note="0x13" target="deck.hotcue2@1"/>
+    <MAP note="0x18" target="deck.loop@0"/>
+    <MAP note="0x19" target="deck.loop@1"/>
+    <MAP note="0x1A" target="deck.killLow@0"/>
+    <MAP note="0x1B" target="deck.killLow@1"/>
+  </GLOBAL>
+</CONTROLLER>

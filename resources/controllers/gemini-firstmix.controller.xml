@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gemini FirstMix. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Everything is on MIDI channel 1. Jog
+     wheels and the browse knob are endless (1..63 = forward, 65..127 = back). The channel
+     faders work inside the unit and send nothing; there are no pitch faders, filters, hot
+     cues or sampler pads in the mapping. -->
+<CONTROLLER id="gemini-firstmix" name="Gemini FirstMix" match="firstmix"
+            lacks="albumwall deck.tempo mixer.volume mixer.filter deck.hotcue1 global.sampler"
+            source="Message numbers from the Mixxx Gemini FirstMix mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x0A" target="master.crossfader"/>
+    <MAP cc="0x17" target="master.cueMix"/>
+    <MAP cc="0x1A" mode="relative" target="library.scroll"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x4A 0x4C" target="deck.play"/>
+    <MAP note="0x3B 0x42" target="deck.cue"/>
+    <MAP note="0x33 0x3C" target="deck.sync"/>
+    <MAP note="0x43 0x45" target="deck.headphoneCue"/>
+    <MAP note="0x48 0x35" target="deck.vinyl"/>
+    <MAP note="0x4B 0x34" target="library.load"/>
+    <MAP note="0x4D 0x4E" target="deck.jogTouch"/>
+    <MAP cc="0x08 0x09" target="mixer.high"/>
+    <MAP cc="0x10 0x11" target="mixer.mid"/>
+    <MAP cc="0x14 0x15" target="mixer.low"/>
+    <MAP cc="0x16 0x1C" target="mixer.gain"/>
+    <MAP cc="0x19 0x18" mode="relative" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stanton SCS.1m. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     The CANCEL and ENTER buttons load the selected track into deck A and deck B.
+     The jog encoders send 64 +/- steps. -->
+<CONTROLLER id="stanton-scs-1m" name="Stanton SCS.1m" match="scs1m" lacks="albumwall global.sampler deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx Stanton SCS.1m mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x00" target="master.crossfader"/>
+    <MAP cc="0x1D" target="master.phones"/>
+    <MAP cc="0x1E" target="master.cueMix"/>
+    <MAP cc="0x1F" target="master.volume"/>
+    <MAP cc="0x70" mode="relative64" target="library.scroll"/>
+    <MAP note="0x18" target="library.load@0"/>
+    <MAP note="0x1A" target="library.load@1"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x29 0x2A" target="deck.play"/>
+    <MAP note="0x2D 0x2E" target="deck.cue"/>
+    <MAP note="0x09 0x04" target="deck.sync"/>
+    <MAP note="0x0C 0x01" target="deck.headphoneCue"/>
+    <MAP note="0x0D 0x02" target="deck.jumpBack"/>
+    <MAP note="0x0E 0x03" target="deck.jumpForward"/>
+    <MAP note="0x0B 0x06" target="deck.tempoUp"/>
+    <MAP note="0x0A 0x05" target="deck.tempoDown"/>
+    <MAP note="0x28 0x2B" target="deck.nudgeUp"/>
+    <MAP note="0x2C 0x2F" target="deck.nudgeDown"/>
+    <MAP note="0x10 0x13" target="deck.fx"/>
+    <MAP cc="0x04 0x07" target="deck.tempo"/>
+    <MAP cc="0x05 0x06" target="mixer.volume"/>
+    <MAP cc="0x0D 0x18" target="mixer.gain"/>
+    <MAP cc="0x0E 0x19" target="mixer.high"/>
+    <MAP cc="0x0F 0x16" target="mixer.mid"/>
+    <MAP cc="0x10 0x12" target="mixer.low"/>
+    <MAP cc="0x7E 0x7D" mode="relative64" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

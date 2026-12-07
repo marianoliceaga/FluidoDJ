@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Wireless DJ App. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     An iPad app that sends MIDI over the network. Its jog strip needs the app's own scheme,
+     so it is not mapped. -->
+<CONTROLLER id="wireless-dj-app" name="Wireless DJ App" match="wirelessdj" lacks="albumwall global.sampler deck.sync deck.jog deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx Wireless DJ App mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x1A" target="master.crossfader"/>
+    <MAP cc="0x1B" target="master.cueMix"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x01" target="deck.play"/>
+    <MAP note="0x02" target="deck.cue"/>
+    <MAP note="0x03" target="deck.headphoneCue"/>
+    <MAP note="0x08" target="deck.fx"/>
+    <MAP cc="0x14" target="deck.tempo"/>
+    <MAP cc="0x15" target="mixer.volume"/>
+    <MAP cc="0x17" target="mixer.high"/>
+    <MAP cc="0x18" target="mixer.mid"/>
+    <MAP cc="0x19" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

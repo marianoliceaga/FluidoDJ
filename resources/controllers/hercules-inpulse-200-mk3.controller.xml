@@ -6,6 +6,8 @@
      Pad modes are switched by the controller (HOT CUE, FX; SHIFT: LOOP, SAMPLER) and each
      sends its own notes; shift is handled by the controller (shifted controls send on
      channels 4-6). ASSIST./PREP.: AlbumWall Take Over / Back. -->
+<!-- Also used for the first Inpulse 200 (same scheme). Jog touch, VINYL and the tempo
+     fader's low 7 bits: numbers from the community Mixxx Inpulse 200 mapping. -->
 <CONTROLLER id="hercules-inpulse-200-mk3" name="Hercules DJControl Inpulse 200 MK3" match="inpulse200"
             source="Guillemot, MIDI commands of Hercules DJControl Inpulse 200 V1.0 (MK3 not published)" verified="no">
   <GLOBAL ch="1">
@@ -30,9 +32,11 @@
     <MAP cc="0x03" target="mixer.mid"/>
     <MAP cc="0x04" target="mixer.high"/>
     <MAP cc="0x05" target="mixer.gain"/>
-    <MAP cc="0x08" target="deck.tempo"/>
+    <MAP cc="0x08" lsb="0x28" target="deck.tempo"/>
     <MAP cc="0x09" mode="relative" target="deck.jog"/>
     <MAP cc="0x0A" mode="relative" target="deck.jog"/>
+    <MAP note="0x08" target="deck.jogTouch"/>
+    <MAP note="0x03" target="deck.vinyl"/>
   </DECKS>
   <!-- With SHIFT -->
   <DECKS ch="5 6">
@@ -40,7 +44,8 @@
     <MAP note="0x09" target="deck.loopHalve"/>
     <MAP note="0x0A" target="deck.loopDouble"/>
     <MAP cc="0x04" target="mixer.gain"/>
-    <MAP cc="0x08" target="deck.tempo"/>
+    <MAP cc="0x08" lsb="0x28" target="deck.tempo"/>
+    <MAP note="0x08" target="deck.jogTouch"/>
     <MAP cc="0x09" mode="relative" target="deck.jog"/>
     <MAP cc="0x0A" mode="relative" target="deck.jog"/>
   </DECKS>

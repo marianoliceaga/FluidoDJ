@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stanton DJC.4. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Decks 1-4 on MIDI channels 1-4
+     (FluidoDJ plays decks 3 and 4 on its two decks); browser and master knobs on channel 1.
+     The pitch faders send pitch bend. Jog wheels and the browse knob send 64 +/- steps.
+     Hot cues 1-4 (SHIFT deletes), sampler 1-4 (left decks) and 5-8 (right decks). -->
+<CONTROLLER id="stanton-djc-4" name="Stanton DJC.4" match="djc4"
+            lacks="albumwall"
+            source="Message numbers from the Mixxx DJC.4 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x0E" mode="relative64" target="library.scroll"/>
+    <MAP cc="0x10" target="master.crossfader"/>
+    <MAP cc="0x13" target="master.cueMix"/>
+    <MAP cc="0x14" target="master.phones"/>
+  </GLOBAL>
+  <DECKS ch="1 2 3 4">
+    <MAP note="0x18" target="deck.play"/>
+    <MAP note="0x17" target="deck.cue"/>
+    <MAP note="0x12" target="deck.sync"/>
+    <MAP note="0x1C" target="deck.headphoneCue"/>
+    <MAP note="0x10" target="deck.keyLock"/>
+    <MAP note="0x13" target="deck.nudgeDown"/>
+    <MAP note="0x14" target="deck.nudgeUp"/>
+    <MAP note="0x15" target="deck.vinyl"/>
+    <MAP note="0x26" target="deck.jogTouch"/>
+    <MAP note="0x22 0x23 0x22 0x23" target="library.load"/>
+    <MAP note="0x01" target="deck.loop"/>
+    <MAP note="0x02" target="deck.loopHalve"/>
+    <MAP note="0x03" target="deck.loopDouble"/>
+    <MAP note="0x04" target="deck.loopIn"/>
+    <MAP note="0x05" target="deck.loopOut"/>
+    <PADS note="0x08" count="4" target="deck.hotcue{n}"/>
+    <PADS note="0x3A" count="4" target="deck.deleteHotcue{n}"/>
+    <PADS note="0x0C" count="4" target="global.sampler{n}" first="1 5 1 5"/>
+    <MAP note="0x19" target="deck.killHigh"/>
+    <MAP note="0x1A" target="deck.killMid"/>
+    <MAP note="0x1B" target="deck.killLow"/>
+    <MAP note="0x1F" target="deck.fx"/>
+    <MAP note="0x20" target="deck.fxNext"/>
+    <MAP pitch="yes" target="deck.tempo"/>
+    <MAP cc="0x02" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x03" target="mixer.gain"/>
+    <MAP cc="0x04" target="mixer.high"/>
+    <MAP cc="0x05" target="mixer.mid"/>
+    <MAP cc="0x06" target="mixer.low"/>
+    <MAP cc="0x07" target="mixer.volume"/>
+    <MAP cc="0x09" target="fx.amount"/>
+    <MAP cc="0x24" target="mixer.filter"/>
+  </DECKS>
+</CONTROLLER>

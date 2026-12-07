@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gemini CDMP-7000. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. One unit is one deck: a unit on MIDI
+     channel 1 plays deck A, a unit on channel 2 plays deck B.
+     The jog wheel sends 64 +/- steps. Three hot cues. -->
+<CONTROLLER id="gemini-cdmp-7000" name="Gemini CDMP-7000" match="cdmp7000" kind="player" lacks="albumwall"
+            source="Message numbers from the Mixxx CDMP-7000 L and R mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP note="0x22" target="library.up"/>
+    <MAP note="0x23" target="library.down"/>
+    <MAP cc="0x29" target="fx.amount"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x02" target="deck.play"/>
+    <MAP note="0x01" target="deck.cue"/>
+    <MAP note="0x0D" target="deck.sync"/>
+    <MAP note="0x1C" target="deck.keyLock"/>
+    <MAP note="0x05" target="deck.hotcue1"/>
+    <MAP note="0x06" target="deck.hotcue2"/>
+    <MAP note="0x07" target="deck.hotcue3"/>
+    <MAP note="0x10" target="deck.loopIn"/>
+    <MAP note="0x11" target="deck.loopOut"/>
+    <MAP note="0x12" target="deck.loop"/>
+    <MAP note="0x09" target="deck.jumpBack"/>
+    <MAP note="0x0A" target="deck.jumpForward"/>
+    <MAP note="0x03" target="deck.tempoUp"/>
+    <MAP note="0x04" target="deck.tempoDown"/>
+    <MAP note="0x0F" target="library.load"/>
+    <MAP note="0x0E" target="deck.vinyl"/>
+    <MAP note="0x18" target="deck.jogTouch"/>
+    <MAP note="0x24" target="deck.fx"/>
+    <MAP note="0x1D" target="global.quantize"/>
+    <MAP cc="0x21" target="deck.tempo"/>
+    <MAP cc="0x20" mode="relative64" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

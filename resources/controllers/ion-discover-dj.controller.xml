@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ion Discover DJ (also sold as Discover DJ Pro). Message numbers only (facts about the
+     hardware), read from the community Mixxx mapping; the layout below is FluidoDJ's own.
+     Everything is on MIDI channel 1. Jog wheels and the browse knob are endless (1..63 =
+     forward, 65..127 = back). Tempo comes from the + / - buttons (no pitch fader). The
+     channel faders work inside the unit and send nothing. No filters, hot cues or sampler. -->
+<CONTROLLER id="ion-discover-dj" name="Ion Discover DJ" match="discoverdj"
+            lacks="albumwall deck.tempo mixer.volume mixer.filter deck.hotcue1 global.sampler"
+            source="Message numbers from the Mixxx Ion Discover DJ mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x0A" target="master.crossfader"/>
+    <MAP cc="0x17" target="master.volume"/>
+    <MAP cc="0x1A" mode="relative" target="library.scroll"/>
+    <MAP note="0x4F" target="library.mode"/>
+    <MAP note="0x48" target="deck.vinyl"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x4A 0x4C" target="deck.play"/>
+    <MAP note="0x3B 0x42" target="deck.cue"/>
+    <MAP note="0x40 0x47" target="deck.sync"/>
+    <MAP note="0x4B 0x34" target="library.load"/>
+    <MAP note="0x4D 0x4E" target="deck.jogTouch"/>
+    <MAP note="0x43 0x45" target="deck.tempoDown"/>
+    <MAP note="0x44 0x46" target="deck.tempoUp"/>
+    <MAP cc="0x10 0x11" target="mixer.high"/>
+    <MAP cc="0x14 0x15" target="mixer.mid"/>
+    <MAP cc="0x08 0x09" target="mixer.low"/>
+    <MAP cc="0x19 0x18" mode="relative" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DJ-Tech CDJ-101. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. One unit is one deck: a unit on MIDI
+     channel 1 plays deck A, a unit on channel 2 plays deck B.
+     The pitch fader sends pitch bend; the jog wheel sends 64 +/- steps (edge and top).
+     Pushing the browse knob loads the selected track. No hot cue buttons. -->
+<CONTROLLER id="dj-tech-cdj-101" name="DJ-Tech CDJ-101" match="cdj101" kind="player" lacks="albumwall deck.hotcue1"
+            source="Message numbers from the Mixxx DJ-Tech CDJ-101 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x38" mode="relative64" target="library.scroll"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x2A" target="deck.play"/>
+    <MAP note="0x2B" target="deck.cue"/>
+    <MAP note="0x20" target="deck.jogTouch"/>
+    <MAP note="0x1F" target="library.load"/>
+    <MAP cc="0x35" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x36" mode="relative64" target="deck.jog"/>
+  </DECKS>
+  <DECKS ch="1 2">
+    <MAP pitch="yes" target="deck.tempo"/>
+  </DECKS>
+</CONTROLLER>

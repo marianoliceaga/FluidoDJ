@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numark DJ2Go. Numark publishes no MIDI list: message numbers only (facts about the
+     hardware), read from the community Mixxx mapping; the layout below is FluidoDJ's own.
+     Everything is on MIDI channel 1. Jog wheels and the browse knob are endless
+     (1..63 = forward, 65..127 = back). The two buttons above the decks load the selected
+     track; BACK switches between the folder list and the tracks. No EQ, filter, hot cues
+     or sampler on this controller. -->
+<CONTROLLER id="numark-dj2go" name="Numark DJ2Go" match="dj2go"
+            lacks="albumwall mixer.filter deck.hotcue1 global.sampler"
+            source="Message numbers from the Mixxx DJ2Go mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x0A" target="master.crossfader"/>
+    <MAP cc="0x17" target="master.volume"/>
+    <MAP cc="0x0B" target="master.phones"/>
+    <MAP cc="0x1A" mode="relative" target="library.scroll"/>
+    <MAP note="0x59" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x3B 0x42" target="deck.play"/>
+    <MAP note="0x33 0x3C" target="deck.cue"/>
+    <MAP note="0x40 0x47" target="deck.sync"/>
+    <MAP note="0x65 0x66" target="deck.headphoneCue"/>
+    <MAP note="0x44 0x46" target="deck.loopIn"/>
+    <MAP note="0x43 0x45" target="deck.loopOut"/>
+    <MAP note="0x4B 0x34" target="library.load"/>
+    <MAP cc="0x08 0x09" target="mixer.volume"/>
+    <MAP cc="0x0D 0x0E" target="deck.tempo"/>
+    <MAP cc="0x19 0x18" mode="relative" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

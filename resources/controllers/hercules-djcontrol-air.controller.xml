@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Control AIR. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Everything on MIDI channel 1:
+     deck B's notes are deck A's + 0x16. No hotcue pads, filter or gain knobs. The jog wheels
+     send 1 (forward) or 127 (back). -->
+<CONTROLLER id="hercules-djcontrol-air" name="Hercules DJ Control AIR" match="djcontrolair"
+            lacks="albumwall mixer.filter deck.hotcue1"
+            source="Message numbers from the Mixxx DJ Control AIR mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x3A" target="master.crossfader"/>
+    <MAP note="0x33" target="library.up"/>
+    <MAP note="0x34" target="library.down"/>
+    <MAP note="0x35" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x01 0x17" target="deck.fx"/>
+    <MAP note="0x02 0x18" target="deck.beatHere"/>
+    <MAP note="0x03 0x19" target="global.quantize"/>
+    <MAP note="0x04 0x1A" target="deck.keyLock"/>
+    <PADS note="0x05 0x1B" count="4" target="global.sampler{n}" first="1 5"/>
+    <MAP note="0x09 0x1F" target="deck.loopIn"/>
+    <MAP note="0x0A 0x20" target="deck.loopOut"/>
+    <MAP note="0x0B 0x21" target="deck.loopDouble"/>
+    <MAP note="0x0C 0x22" target="deck.loop"/>
+    <MAP note="0x0D 0x23" target="deck.tempoDown"/>
+    <MAP note="0x0E 0x24" target="deck.tempoUp"/>
+    <MAP note="0x11 0x27" target="deck.cue"/>
+    <MAP note="0x12 0x28" target="deck.play"/>
+    <MAP note="0x13 0x29" target="deck.sync"/>
+    <MAP note="0x14 0x2A" target="deck.headphoneCue"/>
+    <MAP note="0x15 0x2B" target="library.load"/>
+    <MAP note="0x16 0x2C" target="deck.jogTouch"/>
+    <MAP cc="0x30 0x31" mode="relative" target="deck.jog"/>
+    <MAP cc="0x32 0x33" mode="relative" target="deck.jog"/>
+    <MAP cc="0x34 0x35" target="deck.tempo"/>
+    <MAP cc="0x36 0x3B" target="mixer.volume"/>
+    <MAP cc="0x37 0x3C" target="mixer.high"/>
+    <MAP cc="0x38 0x3D" target="mixer.mid"/>
+    <MAP cc="0x39 0x3E" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

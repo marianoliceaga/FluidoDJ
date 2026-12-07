@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numark Party Mix (first model). Numark publishes no MIDI list: message numbers only
+     (facts about the hardware), read from the community Mixxx mapping; the layout below is
+     FluidoDJ's own, the same as the Party Mix II's. The pads send the same notes in every
+     mode, so FluidoDJ keeps the pad mode: CUE, LOOP, SAMPLER and EFFECT pick it. No filter
+     knobs, no SHIFT. The light show stays in the controller's automatic mode. -->
+<CONTROLLER id="numark-party-mix" lacks="albumwall mixer.filter" name="Numark Party Mix" match="partymix"
+            source="Message numbers from the Mixxx Party Mix mapping (numbers only)" verified="no">
+  <VAR name="padA" values="hotcue loop sampler fx"/>
+  <VAR name="padB" values="hotcue loop sampler fx"/>
+  <GLOBAL ch="16">
+    <MAP cc="0x00" mode="relative" target="library.scroll"/>
+    <MAP note="0x07" target="library.mode"/>
+    <MAP note="0x02" target="library.load@0"/>
+    <MAP note="0x03" target="library.load@1"/>
+    <MAP cc="0x08" target="master.crossfader"/>
+    <MAP cc="0x0A" target="master.volume"/>
+    <MAP cc="0x0C" target="master.phones"/>
+    <MAP cc="0x0D" target="master.cueMix"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x00" target="deck.play"/>
+    <MAP note="0x01" target="deck.cue"/>
+    <MAP note="0x02" target="deck.sync"/>
+    <MAP note="0x1B" target="deck.headphoneCue"/>
+    <MAP note="0x07" target="deck.vinyl"/>
+    <MAP cc="0x06" mode="relative" target="deck.jog"/>
+    <MAP cc="0x09" target="deck.tempo"/>
+    <MAP cc="0x17" target="mixer.gain"/>
+    <MAP cc="0x18" target="mixer.high"/>
+    <MAP cc="0x19" target="mixer.low"/>
+    <MAP cc="0x1C" target="mixer.volume"/>
+  </DECKS>
+  <DECKS ch="5 6">
+    <MAP note="0x00" target="set.pad{deck}.hotcue"/>
+    <MAP note="0x0E" target="set.pad{deck}.loop"/>
+    <MAP note="0x0B" target="set.pad{deck}.sampler"/>
+    <MAP note="0x18" target="set.pad{deck}.fx"/>
+    <PADS note="0x14" count="4" target="deck.hotcue{n}" when="pad{deck}=hotcue"/>
+    <MAP note="0x14" target="deck.loop" when="pad{deck}=loop"/>
+    <MAP note="0x15" target="deck.loopHalve" when="pad{deck}=loop"/>
+    <MAP note="0x16" target="deck.loopDouble" when="pad{deck}=loop"/>
+    <MAP note="0x17" target="deck.jumpForward" when="pad{deck}=loop"/>
+    <PADS note="0x14" count="4" first="1 5" target="global.sampler{n}" when="pad{deck}=sampler"/>
+    <MAP note="0x14" target="deck.fx" when="pad{deck}=fx"/>
+    <MAP note="0x15" target="deck.fxNext" when="pad{deck}=fx"/>
+    <MAP note="0x16" target="deck.fxAmountDown" when="pad{deck}=fx"/>
+    <MAP note="0x17" target="deck.fxAmountUp" when="pad{deck}=fx"/>
+  </DECKS>
+</CONTROLLER>

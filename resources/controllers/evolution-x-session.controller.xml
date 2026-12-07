@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Evolution X-Session. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     A knob-and-fader controller with no jog wheels or hot cue buttons. -->
+<CONTROLLER id="evolution-x-session" name="Evolution X-Session" match="xsession|evolutionxsession" lacks="albumwall global.sampler deck.sync deck.jog deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx Evolution X-Session mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x0A" target="master.crossfader"/>
+    <MAP cc="0x17" target="master.volume"/>
+    <MAP cc="0x16" target="master.phones"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x46 0x45" target="deck.play"/>
+    <MAP note="0x3A 0x3B" target="deck.cue"/>
+    <MAP note="0x2E 0x38" target="deck.jumpBack"/>
+    <MAP note="0x2B 0x39" target="deck.jumpForward"/>
+    <MAP note="0x2C 0x2D" target="deck.headphoneCue"/>
+    <MAP cc="0x18 0x10" target="mixer.volume"/>
+    <MAP cc="0x19 0x11" target="deck.tempo"/>
+    <MAP cc="0x1A 0x12" target="mixer.gain"/>
+    <MAP cc="0x1B 0x13" target="mixer.high"/>
+    <MAP cc="0x1C 0x14" target="mixer.mid"/>
+    <MAP cc="0x1D 0x15" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

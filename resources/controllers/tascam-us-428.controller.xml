@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tascam US-428. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     The control surface of the audio interface, in its native MIDI mode. The faders and
+     knobs send on MIDI channel 1 for both decks; the transport buttons send on channel 1
+     for deck A and 2 for deck B. The wheel sends an absolute position, which FluidoDJ does
+     not read yet, and the Mixxx mapping's crossfader number (0xA4) is not a valid MIDI
+     controller, so neither is mapped. -->
+<CONTROLLER id="tascam-us-428" name="Tascam US-428" match="us428|us-428" lacks="albumwall global.sampler deck.sync deck.jog deck.hotcue1 mixer.filter master.crossfader"
+            source="Message numbers from the Mixxx Tascam US-428 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x4C" target="master.phones"/>
+    <MAP cc="0x4D" target="master.cueMix"/>
+    <MAP note="0x66" target="deck.fx@0"/>
+    <MAP note="0x67" target="deck.fx@1"/>
+    <MAP cc="0x40" target="mixer.volume@0"/>
+    <MAP cc="0x41" target="mixer.volume@1"/>
+    <MAP cc="0x42" target="mixer.low@0"/>
+    <MAP cc="0x45" target="mixer.low@1"/>
+    <MAP cc="0x43" target="mixer.mid@0"/>
+    <MAP cc="0x46" target="mixer.mid@1"/>
+    <MAP cc="0x44" target="mixer.high@0"/>
+    <MAP cc="0x47" target="mixer.high@1"/>
+    <MAP cc="0x48" target="deck.tempo@0"/>
+    <MAP cc="0x49" target="deck.tempo@1"/>
+    <MAP cc="0x4A" target="mixer.gain@0"/>
+    <MAP cc="0x4B" target="mixer.gain@1"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x3E" target="deck.play"/>
+    <MAP note="0x3F" target="deck.cue"/>
+    <MAP note="0x33" target="deck.headphoneCue"/>
+    <MAP note="0x3C" target="deck.jumpBack"/>
+    <MAP note="0x3D" target="deck.jumpForward"/>
+  </DECKS>
+</CONTROLLER>

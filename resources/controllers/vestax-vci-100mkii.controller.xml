@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vestax VCI-100MKII. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Decks 1-4 on MIDI channels
+     1-4 (FluidoDJ plays decks 3 and 4 on its two decks), browser and master on 5. Some
+     knobs and loop buttons use different numbers on the left and right side (taken as the
+     mapping gives them). Jog wheels send 64 +/- steps. Hot cue buttons 1 and 2 (SHIFT
+     deletes). No sampler pads. -->
+<CONTROLLER id="vestax-vci-100mkii" name="Vestax VCI-100MKII" match="vci100mkii|vci100mk2|vci102"
+            lacks="albumwall global.sampler"
+            source="Message numbers from the Mixxx VCI-100MKII mapping (numbers only)" verified="no">
+  <GLOBAL ch="5">
+    <MAP cc="0x10" lsb="0x20" target="master.crossfader"/>
+    <MAP cc="0x12" target="master.phones"/>
+    <MAP cc="0x13" target="master.cueMix"/>
+    <MAP cc="0x14" target="master.volume"/>
+    <MAP note="0x36" target="library.mode"/>
+    <MAP note="0x37" target="library.up"/>
+    <MAP note="0x38" target="library.down"/>
+  </GLOBAL>
+  <DECKS ch="1 2 3 4">
+    <MAP note="0x22" target="deck.play"/>
+    <MAP note="0x23" target="deck.cue"/>
+    <MAP note="0x24" target="deck.sync"/>
+    <MAP note="0x2D" target="deck.keyLock"/>
+    <MAP note="0x4D" target="global.quantize"/>
+    <MAP note="0x36" target="deck.headphoneCue"/>
+    <MAP note="0x37" target="library.load"/>
+    <MAP note="0x3B" target="deck.vinyl"/>
+    <MAP note="0x2A" target="deck.hotcue1"/>
+    <MAP note="0x2B" target="deck.hotcue2"/>
+    <MAP note="0x4A" target="deck.deleteHotcue1"/>
+    <MAP note="0x4B" target="deck.deleteHotcue2"/>
+    <MAP note="0x26 0x33 0x26 0x33" target="deck.loop"/>
+    <MAP note="0x33 0x29 0x33 0x29" target="deck.loopHalve"/>
+    <MAP note="0x29 0x26 0x29 0x26" target="deck.loopDouble"/>
+    <MAP note="0x53 0x49 0x53 0x49" target="deck.jumpBack"/>
+    <MAP note="0x49 0x46 0x49 0x46" target="deck.jumpForward"/>
+    <MAP note="0x2C 0x28 0x2C 0x28" target="deck.fx"/>
+    <MAP cc="0x10" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x1B 0x11 0x1B 0x11" lsb="0x2B 0x21 0x2B 0x21" target="deck.tempo"/>
+    <MAP cc="0x1C 0x16 0x1C 0x16" lsb="0x2C 0x26 0x2C 0x26" target="mixer.volume"/>
+    <MAP cc="0x11 0x14 0x11 0x14" target="mixer.high"/>
+    <MAP cc="0x12 0x1C 0x12 0x1C" target="mixer.mid"/>
+    <MAP cc="0x13" target="mixer.low"/>
+    <MAP cc="0x15" target="mixer.gain"/>
+    <MAP cc="0x1A 0x1B 0x1A 0x1B" target="mixer.filter"/>
+  </DECKS>
+</CONTROLLER>

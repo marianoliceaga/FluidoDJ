@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numark V7 (motorised turntable controller, no mixer). Numark publishes no MIDI list:
+     message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. Everything is on MIDI channel 1; the deck
+     select switch makes the unit send deck A's or deck B's notes. The platter sends its
+     position, which FluidoDJ does not read yet. Hot cue buttons 1-5. -->
+<CONTROLLER id="numark-v7" name="Numark V7" match="numarkv7" kind="player"
+            lacks="albumwall deck.jog"
+            source="Message numbers from the Mixxx V7 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x44" mode="relative" target="library.scroll"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x11 0x32" target="deck.play"/>
+    <MAP note="0x10 0x31" target="deck.cue"/>
+    <MAP note="0x0F 0x30" target="deck.sync"/>
+    <MAP note="0x18 0x39" target="deck.nudgeDown"/>
+    <MAP note="0x19 0x3A" target="deck.nudgeUp"/>
+    <MAP note="0x1B 0x3C" target="deck.keyLock"/>
+    <MAP note="0x0C 0x0E" target="library.load"/>
+    <PADS note="0x13 0x34" count="5" target="deck.hotcue{n}"/>
+    <MAP note="0x22 0x43" target="deck.loopHalve"/>
+    <MAP note="0x23 0x44" target="deck.loopDouble"/>
+    <MAP note="0x28 0x49" target="deck.loopIn"/>
+    <MAP note="0x29 0x4A" target="deck.loopOut"/>
+    <MAP note="0x24 0x45" target="deck.loop"/>
+    <MAP note="0x52 0x59" target="deck.fx"/>
+    <MAP cc="0x04 0x05" lsb="0x24 0x25" target="deck.tempo"/>
+  </DECKS>
+</CONTROLLER>

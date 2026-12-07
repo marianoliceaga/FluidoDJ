@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DJ TechTools MIDI Fighter Twister. Message numbers only (facts about the hardware), read
+     from the community Mixxx mapping; the layout below is FluidoDJ's own. Sixteen endless
+     knobs in the factory setup: turns send CC 0-15 on MIDI channel 1, pushes on channel 2.
+     Rows, top first: gain A, high A, high B, gain B; tempo A, mid A, mid B, tempo B;
+     volume A, low A, low B, volume B; crossfader, filter A, filter B, master. Pushing the
+     knobs plays (gain), cues (tempo), sends to headphones (volume), kills the EQ band, and
+     syncs (crossfader = A, master = B). -->
+<CONTROLLER id="djtt-midi-fighter-twister" name="DJ TechTools MIDI Fighter Twister" match="midifightertwister"
+            lacks="albumwall global.sampler deck.jog deck.hotcue1"
+            source="Message numbers from the Mixxx DJ TechTools MIDI Fighter Twister mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x00" target="mixer.gain@0"/>
+    <MAP cc="0x01" target="mixer.high@0"/>
+    <MAP cc="0x02" target="mixer.high@1"/>
+    <MAP cc="0x03" target="mixer.gain@1"/>
+    <MAP cc="0x04" target="deck.tempo@0"/>
+    <MAP cc="0x05" target="mixer.mid@0"/>
+    <MAP cc="0x06" target="mixer.mid@1"/>
+    <MAP cc="0x07" target="deck.tempo@1"/>
+    <MAP cc="0x08" target="mixer.volume@0"/>
+    <MAP cc="0x09" target="mixer.low@0"/>
+    <MAP cc="0x0A" target="mixer.low@1"/>
+    <MAP cc="0x0B" target="mixer.volume@1"/>
+    <MAP cc="0x0C" target="master.crossfader"/>
+    <MAP cc="0x0D" target="mixer.filter@0"/>
+    <MAP cc="0x0E" target="mixer.filter@1"/>
+    <MAP cc="0x0F" target="master.volume"/>
+  </GLOBAL>
+  <GLOBAL ch="2">
+    <MAP cc="0x00" target="deck.play@0"/>
+    <MAP cc="0x01" target="deck.killHigh@0"/>
+    <MAP cc="0x02" target="deck.killHigh@1"/>
+    <MAP cc="0x03" target="deck.play@1"/>
+    <MAP cc="0x04" target="deck.cue@0"/>
+    <MAP cc="0x05" target="deck.killMid@0"/>
+    <MAP cc="0x06" target="deck.killMid@1"/>
+    <MAP cc="0x07" target="deck.cue@1"/>
+    <MAP cc="0x08" target="deck.headphoneCue@0"/>
+    <MAP cc="0x09" target="deck.killLow@0"/>
+    <MAP cc="0x0A" target="deck.killLow@1"/>
+    <MAP cc="0x0B" target="deck.headphoneCue@1"/>
+    <MAP cc="0x0C" target="deck.sync@0"/>
+    <MAP cc="0x0F" target="deck.sync@1"/>
+  </GLOBAL>
+</CONTROLLER>

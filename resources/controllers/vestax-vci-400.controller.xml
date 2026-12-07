@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vestax VCI-400. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Decks 1-4 on MIDI channels 3-6
+     (FluidoDJ plays decks 3 and 4 on its two decks), FX on 13 and 14, browser and master on
+     15, crossfader on 1. The pad mode buttons choose what the 8 pads do: HOT CUE (8 hot
+     cues), LOOP (loop, halve, double, in, out, jump back, jump forward), ROLL (FX on, next
+     FX, amount down, up) and SAMPLER (8 sampler pads). Jog wheels send 64 +/- steps. -->
+<CONTROLLER id="vestax-vci-400" name="Vestax VCI-400" match="vci400"
+            lacks="albumwall"
+            source="Message numbers from the Mixxx VCI-400 mapping (numbers only)" verified="no">
+  <VAR name="padA" values="hotcue loop fx sampler"/>
+  <VAR name="padB" values="hotcue loop fx sampler"/>
+  <GLOBAL ch="1">
+    <MAP cc="0x14" target="master.crossfader"/>
+  </GLOBAL>
+  <GLOBAL ch="15">
+    <MAP cc="0x28" mode="relative64" target="library.scroll"/>
+    <MAP cc="0x2A" target="master.cueMix"/>
+    <MAP cc="0x2B" target="master.volume"/>
+    <MAP note="0x71" target="library.mode"/>
+  </GLOBAL>
+  <GLOBAL ch="13">
+    <MAP note="0x01" target="deck.fx@0"/>
+    <MAP note="0x09" target="deck.fxNext@0"/>
+    <MAP cc="0x01" target="fx.amount@0"/>
+  </GLOBAL>
+  <GLOBAL ch="14">
+    <MAP note="0x01" target="deck.fx@1"/>
+    <MAP note="0x09" target="deck.fxNext@1"/>
+    <MAP cc="0x01" target="fx.amount@1"/>
+  </GLOBAL>
+  <DECKS ch="3 4 5 6">
+    <MAP note="0x19 0x19 0x1C 0x1C" target="deck.cue"/>
+    <MAP note="0x1A 0x1A 0x1D 0x1D" target="deck.play"/>
+    <MAP note="0x01" target="deck.sync"/>
+    <MAP note="0x02" target="library.load"/>
+    <MAP note="0x05" target="deck.headphoneCue"/>
+    <MAP note="0x06" target="deck.vinyl"/>
+    <MAP note="0x14" target="deck.loop"/>
+    <MAP note="0x27" target="deck.jogTouch"/>
+    <MAP note="0x15" target="set.pad{deck}.hotcue"/>
+    <MAP note="0x16" target="set.pad{deck}.loop"/>
+    <MAP note="0x17" target="set.pad{deck}.fx"/>
+    <MAP note="0x18" target="set.pad{deck}.sampler"/>
+    <PADS note="0x07" count="8" target="deck.hotcue{n}" when="pad{deck}=hotcue"/>
+    <MAP note="0x07" target="deck.loop" when="pad{deck}=loop"/>
+    <MAP note="0x08" target="deck.loopHalve" when="pad{deck}=loop"/>
+    <MAP note="0x09" target="deck.loopDouble" when="pad{deck}=loop"/>
+    <MAP note="0x0A" target="deck.loopIn" when="pad{deck}=loop"/>
+    <MAP note="0x0B" target="deck.loopOut" when="pad{deck}=loop"/>
+    <MAP note="0x0C" target="deck.jumpBack" when="pad{deck}=loop"/>
+    <MAP note="0x0D" target="deck.jumpForward" when="pad{deck}=loop"/>
+    <MAP note="0x07" target="deck.fx" when="pad{deck}=fx"/>
+    <MAP note="0x08" target="deck.fxNext" when="pad{deck}=fx"/>
+    <MAP note="0x09" target="deck.fxAmountDown" when="pad{deck}=fx"/>
+    <MAP note="0x0A" target="deck.fxAmountUp" when="pad{deck}=fx"/>
+    <PADS note="0x07" count="8" target="global.sampler{n}" when="pad{deck}=sampler"/>
+    <MAP cc="0x0C" target="mixer.gain"/>
+    <MAP cc="0x0D" target="mixer.high"/>
+    <MAP cc="0x0E" target="mixer.mid"/>
+    <MAP cc="0x0F" target="mixer.low"/>
+    <MAP cc="0x10" target="mixer.filter"/>
+    <MAP cc="0x11" lsb="0x31" target="mixer.volume"/>
+    <MAP cc="0x12" lsb="0x32" target="deck.tempo"/>
+    <MAP cc="0x13" mode="relative64" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

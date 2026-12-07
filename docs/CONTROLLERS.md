@@ -29,6 +29,109 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Denon MC3000 | contains `MC3000` | Numbers from the Mixxx mapping; tempo fader assumed (pitch bend); no LED feedback yet | No |
 | Denon DN-SC2000 | contains `SC2000` | Numbers from the Mixxx mapping; media player; tempo fader not mapped | No |
 | Denon DN-HS5500 | contains `HS5500` | Numbers from the Mixxx mapping; media player | No |
+| Hercules DJControl Inpulse 300 | contains `Inpulse 300` | Numbers from the Mixxx mapping | No |
+| Hercules DJControl Inpulse 500 | contains `Inpulse 500` | Numbers from the Mixxx mapping; 14-bit faders | No |
+| Hercules DJControl Jogvision | contains `Jogvision` | Numbers from the Mixxx mapping | No |
+| Hercules DJControl Compact | contains `DJControl Compact` | Numbers from the Mixxx mapping; no channel faders or filter in the mapping | No |
+| Hercules DJControl MIX | contains `DJControl MIX` | Numbers from the Mixxx mapping | No |
+| Hercules DJ Control AIR | contains `DJ Control AIR` | Numbers from the Mixxx mapping | No |
+| Hercules DJ Control Instinct | contains `DJ Control Instinct` | Numbers from the Mixxx mapping | No |
+| Hercules DJ Control MP3 e2 / MP3 LE / Glow | contains `DJ Control MP3 e2`, `MP3 LE` or `Glow` | Numbers from the Mixxx mapping; which PITCH BEND and folder button is up is assumed | No |
+| Hercules DJ Control MP3 (MIDI mode) | contains `DJ Control MP3` | Numbers from the Mixxx mapping; FX buttons hold hot cues 1-3; no sampler | No |
+| Hercules DJ Console Mk4 | contains `DJ Console Mk4` | Numbers from the Mixxx mapping | No |
+| Hercules DJ Console Mk2 (MIDI mode) | contains `DJ Console Mk2` | Numbers from the Mixxx mapping; FX buttons hold hot cues 1-3; no sampler | No |
+| Hercules DJ Console Mac Edition | contains `DJ Console Mac` | Numbers from the Mixxx mapping; no hot cues or sampler; jog assumed endless | No |
+| Hercules DJ Console RMX (MIDI mode) | contains `DJ Console RMX` | Numbers from the Mixxx mapping; no hot cues or sampler | No |
+| Hercules DJ Console RMX Advanced | contains `DJ Console RMX Advanced` | Numbers from the Mixxx mapping; no sampler | No |
+| Hercules DJ Console RMX 2 | contains `DJ Console RMX2` | Numbers from the Mixxx mapping; sampler pads 1-4 only | No |
+| Hercules DJ Control Steel | contains `DJ Control Steel` | Numbers from the Mixxx mapping; no sampler | No |
+| Hercules DJ Console 4-Mx | contains `DJ Console 4-Mx` | Numbers from the Mixxx mapping; decks C and D play on FluidoDJ's two decks | No |
+| Numark Mixtrack Platinum FX | contains `Mixtrack Platinum FX` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
+| Numark Mixtrack Platinum | contains `Mixtrack Platinum` | Numbers from the Mixxx mapping; tempo fine part on CC 0x77 | No |
+| Numark Mixtrack Pro FX | contains `Mixtrack Pro FX` | Numbers from the Mixxx mapping | No |
+| Numark Mixtrack (Pro) 3 | contains `Mixtrack 3` or `Mixtrack Pro 3` | Numbers from the Mixxx mapping; no gain knobs | No |
+| Numark Mixtrack (Pro) II | contains `Mixtrack II`, `Mixtrack 2` or `Mixtrack Pro II` | Numbers from the Mixxx mapping; no filter or gain | No |
+| Numark Mixtrack Pro | contains `Mixtrack Pro` | Numbers from the Mixxx mapping; hot cues 1-3, no filter or sampler | No |
+| Numark Mixtrack | contains `Mixtrack` | Numbers from the Mixxx mapping; no hot cues, filter, gain or sampler | No |
+| Numark Party Mix | contains `Party Mix` | Numbers from the Mixxx mapping; no filter | No |
+| Numark DJ2Go | contains `DJ2Go` | Numbers from the Mixxx mapping; no EQ, filter, hot cues or sampler | No |
+| Numark DJ2GO2 Touch | contains `DJ2GO2` | Numbers from the Mixxx mapping; no channel faders | No |
+| Numark NS4FX | contains `NS4FX` | Numbers from the Mixxx mapping; no sampler pads in the mapping | No |
+| Numark NS6II | contains `NS6II` | Numbers from the Mixxx mapping | No |
+| Numark NS7 | contains `NS7` | Numbers from the Mixxx mapping; platters send their position: not read yet | No |
+| Numark V7 | contains `Numark V7` | Numbers from the Mixxx mapping; player; platter sends its position: not read yet | No |
+| Numark Mixstream Pro | contains `Mixstream Pro` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet | No |
+| Numark Scratch | contains `Numark Scratch` | Numbers from the Mixxx mapping; mixer with pads, no decks | No |
+| Numark iDJ Live II | contains `iDJ Live II` | Numbers from the Mixxx mapping; no pitch, filter, hot cues or sampler | No |
+| Numark Total Control | contains `Total Control` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Numark Omni Control | contains `Omni Control` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Reloop Terminal Mix 2/4 | contains `Terminal Mix` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
+| Reloop Mixage | contains `Mixage` | Numbers from the Mixxx mapping; no sampler | No |
+| Reloop Beatmix 2/4 MK2 | contains `Beatmix 2 MK2`, `Beatmix 4 MK2` or `Beatmix MK2` | Numbers from the Mixxx mapping; no filter | No |
+| Reloop Jockey 3 ME | contains `Jockey 3` | Numbers from the Mixxx mapping; no sampler | No |
+| Reloop Digital Jockey 2 Controller Edition | contains `Digital Jockey 2` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Reloop Beatpad | contains `Beatpad` | Numbers from the Mixxx mapping | No |
+| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
+| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
+| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
+| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Vestax VCI-100MKII | contains `VCI-100MKII` or `VCI-102` | Numbers from the Mixxx mapping; no sampler | No |
+| Vestax VCI-300 | contains `VCI-300` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet | No |
+| Vestax VCI-400 | contains `VCI-400` | Numbers from the Mixxx mapping | No |
+| Behringer CMD Micro | contains `CMD Micro` | Numbers from the Mixxx mapping; no EQ, filter, hot cues or sampler | No |
+| Behringer CMD STUDIO 4a | contains `CMD STUDIO 4a` | Numbers from the Mixxx mapping; no sampler | No |
+| Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| American Audio VMS2 | contains `VMS2` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
+| American Audio VMS4 / VMS4.1 | contains `VMS4` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
+| Gemini FirstMix | contains `FirstMix` | Numbers from the Mixxx mapping; no pitch faders, filters, hot cues or sampler | No |
+| Stanton DJC.4 | contains `DJC.4` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
+| Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
+| Ion Discover DJ Pro | contains `Discover DJ Pro` | Numbers from the Mixxx mapping | No |
+| Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
+| DJ-Tech i-Mix Reload | contains `i-Mix Reload` | Numbers from the Mixxx mapping; jog wheels send notes: not read yet | No |
+| Pioneer CDJ-850 / CDJ-2000 (MIDI mode) | `cdj850`, `cdj2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| Pioneer CDJ-850 / CDJ-2000 (MIDI mode) | `cdj850`, `cdj2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| Pioneer CDJ-350 (MIDI mode) | `cdj350` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
+| Pioneer CDJ-350 (MIDI mode) | `cdj350` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
+| DJ-Tech CDJ-101 | `cdj101` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
+| American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| DJ-Tech DJM-101 | `djm101` | Numbers from the Mixxx mapping; mixer only, no transport | No |
+| DJ-Tech Mix-101 | `mix101` | Numbers from the Mixxx mapping; push-to-load not mapped | No |
+| DJ-Tech Mixer One | `mixerone` | Numbers from the Mixxx mapping; four-channel mixer only; channels 3-4 drive decks A-B | No |
+| Stanton SCS.1m | `scs1m` | Numbers from the Mixxx mapping | No |
+| MixVibes U-Mix Control 2 | `umixcontrol2` | Numbers from the Mixxx mapping | No |
+| MixVibes U-Mix Control Pro 2 | `umixcontrolpro2` | Numbers from the Mixxx mapping | No |
+| Evolution X-Session | `xsession`, `evolutionxsession` | Numbers from the Mixxx mapping; no jog wheels or hot cues | No |
+| M-Audio X-Session Pro | `xsessionpro` | Numbers from the Mixxx mapping; no jog wheels or hot cues | No |
+| Korg KAOSS DJ | `kaossdj` | Numbers from the Mixxx mapping; touch pad left to the hardware | No |
+| Kontrol DJ KDJ500 | `kdj500` | Numbers from the Mixxx mapping | No |
+| Roland DJ-505 | `dj505` | Numbers from the Mixxx mapping; four decks; TR-S drum machine left to the hardware | No |
+| Akai MPD24 | `mpd24` | Numbers from the Mixxx mapping; no jog or hot cues | No |
+| Faderfox DJ2 | `faderfoxdj2` | Numbers from the Mixxx mapping; absolute jog encoders not mapped | No |
+| Korg nanoKONTROL | `nanokontrol` | Numbers from the Mixxx mapping; scene 1 | No |
+| MidiTech MidiControl | `miditech` | Numbers from the Mixxx mapping; keyboard | No |
+| Novation Launchpad | `launchpad` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout | No |
+| Novation Launchpad Mini | `launchpadmini` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout | No |
+| Novation Launchpad MK2 | `launchpadmk2` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout | No |
+| Novation Launchpad Mini MK3 | `lpminimk3` | Numbers from the Mixxx mapping; pad grid with FluidoDJ's own layout; switched to programmer mode | No |
+| Tascam US-428 | `us428` | Numbers from the Mixxx mapping; wheel and crossfader not mapped | No |
+| Mixman DM2 | `dm2`, `mixman` | Numbers from the Mixxx mapping; wheels not mapped | No |
+| Korg nanoKONTROL2 | `nanokontrol2` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| DJ TechTools MIDI Fighter | `midifighter` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| DJ TechTools MIDI Fighter Spectra | `midifighterspectra` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| DJ TechTools MIDI Fighter Twister | `midifightertwister` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Novation Dicer | `dicer` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Wireless DJ App (iPad) | `wirelessdj` | Numbers from the Mixxx mapping; jog strip not mapped | No |
+| Yaeltex MiniMixxx | `minimixxx` | Numbers from the Mixxx mapping; encoders left to MIDI Learn | No |
+| Icon iControls | `icontrols` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| M-Vave SMC-Mixer | `smcmixer` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

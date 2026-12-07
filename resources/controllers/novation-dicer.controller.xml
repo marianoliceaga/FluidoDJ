@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Novation Dicer. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     One unit per deck (left = A, right = B). Each unit's mode buttons change the MIDI
+     channel: HOT CUE sends on 11 (A) / 14 (B), LOOP on 12 / 15, the third mode on 13 / 16.
+     Hot cue mode: buttons 1-5 = hot cues 1-5, with SHIFT = delete. Loop mode: loop in, loop
+     out, loop, halve, double. Third mode: play, cue, FX, sync, load and library up/down. -->
+<CONTROLLER id="novation-dicer" name="Novation Dicer" match="dicer" lacks="albumwall global.sampler deck.tempo deck.jog mixer.volume mixer.filter master.crossfader"
+            source="Message numbers from the Mixxx Novation Dicer mapping (numbers only)" verified="no">
+  <DECKS ch="11 14">
+    <MAP note="0x3C" target="deck.hotcue1"/>
+    <MAP note="0x3D" target="deck.hotcue2"/>
+    <MAP note="0x3E" target="deck.hotcue3"/>
+    <MAP note="0x3F" target="deck.hotcue4"/>
+    <MAP note="0x40" target="deck.hotcue5"/>
+    <MAP note="0x41" target="deck.deleteHotcue1"/>
+    <MAP note="0x42" target="deck.deleteHotcue2"/>
+    <MAP note="0x43" target="deck.deleteHotcue3"/>
+    <MAP note="0x44" target="deck.deleteHotcue4"/>
+    <MAP note="0x45" target="deck.deleteHotcue5"/>
+  </DECKS>
+  <DECKS ch="12 15">
+    <MAP note="0x3C" target="deck.loopIn"/>
+    <MAP note="0x3D" target="deck.loopOut"/>
+    <MAP note="0x3E" target="deck.loop"/>
+    <MAP note="0x3F" target="deck.loopHalve"/>
+    <MAP note="0x40" target="deck.loopDouble"/>
+  </DECKS>
+  <DECKS ch="13 16">
+    <MAP note="0x3C" target="deck.play"/>
+    <MAP note="0x3D" target="deck.cue"/>
+    <MAP note="0x3E" target="deck.fx"/>
+    <MAP note="0x3F" target="deck.sync"/>
+    <MAP note="0x43" target="library.load"/>
+    <MAP note="0x42" target="library.up"/>
+    <MAP note="0x44" target="library.down"/>
+  </DECKS>
+</CONTROLLER>

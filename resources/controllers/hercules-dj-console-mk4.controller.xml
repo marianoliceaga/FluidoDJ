@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Console Mk4. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Same scheme as the
+     DJ Control MP3 e2: MIDI channel 1, deck B's notes are deck A's + 0x14, endless jog and
+     pitch encoders, button LEDs on the button's own note. Which PITCH BEND button is
+     "down" is assumed. -->
+<CONTROLLER id="hercules-dj-console-mk4" name="Hercules DJ Console Mk4" match="djconsolemk4"
+            lacks="albumwall mixer.filter mixer.gain"
+            source="Message numbers from the Mixxx DJ Console Mk4 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x38" target="master.crossfader"/>
+    <MAP cc="0x3D" target="master.cueMix"/>
+    <MAP note="0x29" target="library.up"/>
+    <MAP note="0x2A" target="library.down"/>
+    <MAP note="0x2D" target="deck.vinyl"/>   <!-- SCRATCH: both decks -->
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <PADS note="0x01 0x15" count="4" target="global.sampler{n}" first="1 5"/>
+    <PADS note="0x05 0x19" count="4" target="deck.hotcue{n}"/>
+    <MAP note="0x0A 0x1E" target="deck.nudgeDown"/>
+    <MAP note="0x0B 0x1F" target="deck.nudgeUp"/>
+    <MAP note="0x0C 0x20" target="deck.jumpBack"/>
+    <MAP note="0x0D 0x21" target="deck.jumpForward"/>
+    <MAP note="0x0E 0x22" target="deck.cue"/>
+    <MAP note="0x0F 0x23" target="deck.play"/>
+    <MAP note="0x10 0x24" target="deck.headphoneCue"/>
+    <MAP note="0x11 0x25" target="library.load"/>
+    <MAP note="0x12 0x26" target="deck.sync"/>
+    <MAP note="0x13 0x27" target="deck.fx"/>
+    <MAP cc="0x30 0x31" mode="relative" target="deck.jog"/>
+    <MAP cc="0x32 0x33" mode="relative" target="deck.tempo"/>
+    <MAP cc="0x34 0x39" target="mixer.volume"/>
+    <MAP cc="0x35 0x3A" target="mixer.high"/>
+    <MAP cc="0x36 0x3B" target="mixer.mid"/>
+    <MAP cc="0x37 0x3C" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

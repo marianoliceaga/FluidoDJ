@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pioneer CDJ-350 (MIDI mode). Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. One unit is one deck: a unit on MIDI
+     channel 1 plays deck A, a unit on channel 2 plays deck B.
+     The jog wheel sends 64 +/- steps. No hot cue buttons. -->
+<CONTROLLER id="pioneer-cdj-350" name="Pioneer CDJ-350 (MIDI mode)" match="cdj350" kind="player" lacks="albumwall deck.hotcue1"
+            source="Message numbers from the Mixxx CDJ-350 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x4F" mode="relative64" target="library.scroll"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x00" target="deck.play"/>
+    <MAP note="0x01" target="deck.cue"/>
+    <MAP note="0x02" target="deck.jumpForward"/>
+    <MAP note="0x03" target="deck.jumpBack"/>
+    <MAP note="0x06" target="deck.loopIn"/>
+    <MAP note="0x07" target="deck.loopOut"/>
+    <MAP note="0x08" target="deck.loop"/>
+    <MAP note="0x26" target="deck.sync"/>
+    <MAP note="0x16" target="deck.loopDouble"/>
+    <MAP note="0x17" target="deck.loopHalve"/>
+    <MAP note="0x11" target="deck.keyLock"/>
+    <MAP note="0x33" target="library.load"/>
+    <MAP cc="0x30" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x10" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x1D" target="deck.tempo"/>
+  </DECKS>
+</CONTROLLER>

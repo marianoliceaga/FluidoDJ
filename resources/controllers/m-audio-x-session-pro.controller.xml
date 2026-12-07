@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- M-Audio X-Session Pro. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     A knob-and-fader controller with no jog wheels or hot cue buttons. -->
+<CONTROLLER id="m-audio-x-session-pro" name="M-Audio X-Session Pro" match="xsessionpro" lacks="albumwall global.sampler deck.sync deck.jog deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx M-Audio X-Session Pro mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x11" target="master.crossfader"/>
+    <MAP cc="0x21" target="master.volume"/>
+    <MAP cc="0x1A" target="master.phones"/>
+    <MAP cc="0x19" target="master.cueMix"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x46 0x45" target="deck.play"/>
+    <MAP note="0x3A 0x3B" target="deck.cue"/>
+    <MAP note="0x2E 0x38" target="deck.jumpBack"/>
+    <MAP note="0x2B 0x39" target="deck.jumpForward"/>
+    <MAP note="0x2C 0x2D" target="deck.headphoneCue"/>
+    <MAP cc="0x0B 0x0E" target="mixer.volume"/>
+    <MAP cc="0x0C 0x0F" target="deck.tempo"/>
+    <MAP cc="0x18 0x1F" target="mixer.gain"/>
+    <MAP cc="0x1B 0x22" target="mixer.high"/>
+    <MAP cc="0x1C 0x23" target="mixer.mid"/>
+    <MAP cc="0x1D 0x24" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

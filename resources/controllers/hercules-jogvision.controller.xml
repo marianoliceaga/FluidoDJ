@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJControl Jogvision. Message numbers only (facts about the hardware), read from
+     the community Mixxx mapping; the layout below is FluidoDJ's own. Deck A on MIDI channel 1,
+     deck B on channel 2; the mixer and browser send on channel 1. VINYL is kept by FluidoDJ. -->
+<CONTROLLER id="hercules-jogvision" name="Hercules DJControl Jogvision" match="jogvision" lacks="albumwall"
+            source="Message numbers from the Mixxx Jogvision mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x00" target="master.crossfader"/>
+    <MAP cc="0x4E" mode="relative" target="library.scroll"/>
+    <MAP note="0x4F" target="library.mode"/>
+    <MAP note="0x46" target="deck.vinyl"/>   <!-- both decks -->
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x30" target="deck.sync"/>
+    <MAP note="0x31" target="deck.cue"/>
+    <MAP note="0x32" target="deck.play"/>
+    <MAP note="0x33" target="deck.headphoneCue"/>
+    <MAP note="0x34" target="deck.keyLock"/>
+    <MAP note="0x35" target="deck.master"/>
+    <MAP note="0x51" target="library.load"/>
+    <MAP note="0x52" target="deck.beatHere"/>
+    <MAP note="0x55" target="deck.jogTouch"/>
+    <MAP note="0x00" target="deck.loopHalve"/>
+    <MAP note="0x01" target="deck.loop"/>
+    <MAP note="0x02" target="deck.loopDouble"/>
+    <MAP note="0x04" target="deck.fx"/>
+    <MAP note="0x0C" target="deck.fxNext"/>
+    <PADS note="0x10" count="8" target="deck.hotcue{n}"/>
+    <PADS note="0x18" count="8" target="deck.deleteHotcue{n}"/>
+    <PADS note="0x20" count="4" target="global.sampler{n}" first="1 5"/>
+    <MAP cc="0x01" target="mixer.volume"/>
+    <MAP cc="0x02" lsb="0x22" target="deck.tempo"/>
+    <MAP cc="0x03" target="mixer.high"/>
+    <MAP cc="0x04" target="mixer.mid"/>
+    <MAP cc="0x05" target="mixer.low"/>
+    <MAP cc="0x0F" target="mixer.filter"/>
+    <MAP cc="0x4F" target="mixer.gain"/>
+    <MAP cc="0x40" mode="relative" target="deck.jog"/>
+    <MAP cc="0x41" mode="relative" target="deck.jog"/>
+    <MAP cc="0x46" target="fx.wet"/>
+    <MAP cc="0x47" target="fx.amount"/>
+  </DECKS>
+</CONTROLLER>

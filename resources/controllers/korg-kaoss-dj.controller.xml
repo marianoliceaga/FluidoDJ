@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Korg KAOSS DJ. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     The left and right decks send on MIDI channels 8 and 9, the centre section on 7.
+     The wheels send two's-complement steps. The four sample pads play sampler slots 1-4;
+     the touch pad is left to the hardware's own effects. -->
+<CONTROLLER id="korg-kaoss-dj" name="Korg KAOSS DJ" match="kaossdj" lacks="albumwall global.sampler mixer.filter"
+            source="Message numbers from the Mixxx Korg KAOSS DJ mapping (numbers only)" verified="no">
+  <GLOBAL ch="7">
+    <MAP cc="0x17" target="master.crossfader"/>
+    <MAP cc="0x1E" mode="relative" target="library.scroll"/>
+    <MAP note="0x4A" target="global.sampler1"/>
+    <MAP note="0x4B" target="global.sampler2"/>
+    <MAP note="0x4C" target="global.sampler3"/>
+    <MAP note="0x4D" target="global.sampler4"/>
+  </GLOBAL>
+  <DECKS ch="8 9">
+    <MAP note="0x1B" target="deck.play"/>
+    <MAP note="0x1E" target="deck.cue"/>
+    <MAP note="0x1D" target="deck.sync"/>
+    <MAP note="0x19" target="deck.headphoneCue"/>
+    <MAP note="0x0E" target="library.load"/>
+    <MAP note="0x0F" target="deck.loopHalve"/>
+    <MAP note="0x10" target="deck.loop"/>
+    <MAP note="0x11" target="deck.loopDouble"/>
+    <MAP note="0x28" target="deck.loopIn"/>
+    <MAP note="0x2A" target="deck.loopOut"/>
+    <MAP note="0x29" target="deck.loop"/>
+    <MAP note="0x12" target="deck.hotcue1"/>
+    <MAP note="0x13" target="deck.hotcue2"/>
+    <MAP note="0x14" target="deck.hotcue3"/>
+    <MAP note="0x2B" target="deck.deleteHotcue1"/>
+    <MAP note="0x2C" target="deck.deleteHotcue2"/>
+    <MAP note="0x2D" target="deck.deleteHotcue3"/>
+    <MAP note="0x15" target="deck.nudgeDown"/>
+    <MAP note="0x17" target="deck.nudgeUp"/>
+    <MAP note="0x16" target="deck.vinyl"/>
+    <MAP note="0x18" target="deck.fx"/>
+    <MAP note="0x1F" target="deck.jogTouch"/>
+    <MAP cc="0x0E" mode="relative" target="deck.jog"/>
+    <MAP cc="0x10" mode="relative" target="deck.jog"/>
+    <MAP cc="0x18" target="mixer.volume"/>
+    <MAP cc="0x19" target="deck.tempo"/>
+    <MAP cc="0x1A" target="mixer.gain"/>
+    <MAP cc="0x1B" target="mixer.high"/>
+    <MAP cc="0x1C" target="mixer.mid"/>
+    <MAP cc="0x1D" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

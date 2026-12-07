@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Numark NS7. Numark publishes no MIDI list: message numbers only (facts about the
+     hardware), read from the community Mixxx mapping; the layout below is FluidoDJ's own.
+     Everything is on MIDI channel 1. The motorised platters send their position, which
+     FluidoDJ does not read yet, so the platters do nothing for now. Hot cue buttons 1-5, loop in and out (the mapping gives deck A's RELOOP the same note as deck B's CUE, so RELOOP is left out);
+     SCRATCH switches vinyl mode for the day the platters work. -->
+<CONTROLLER id="numark-ns7" name="Numark NS7" match="ns7"
+            lacks="albumwall deck.jog mixer.filter global.sampler"
+            source="Message numbers from the Mixxx NS7 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x07" target="master.crossfader"/>
+    <MAP cc="0x40" target="master.volume"/>
+    <MAP cc="0x42" target="master.phones"/>
+    <MAP cc="0x12" target="master.cueMix"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x11 0x32" target="deck.play"/>
+    <MAP note="0x10 0x31" target="deck.cue"/>
+    <MAP note="0x0F 0x30" target="deck.sync"/>
+    <MAP note="0x18 0x39" target="deck.nudgeDown"/>
+    <MAP note="0x19 0x3A" target="deck.nudgeUp"/>
+    <MAP note="0x1A 0x3B" target="deck.tempoRange"/>
+    <MAP note="0x1B 0x3C" target="deck.keyLock"/>
+    <MAP note="0x1F 0x40" target="deck.jumpBack"/>
+    <MAP note="0x20 0x41" target="deck.jumpForward"/>
+    <MAP note="0x21 0x42" target="deck.vinyl"/>
+    <MAP note="0x0C 0x0E" target="library.load"/>
+    <PADS note="0x13 0x34" count="5" target="deck.hotcue{n}"/>
+    <MAP note="0x28 0x49" target="deck.loopIn"/>
+    <MAP note="0x29 0x50" target="deck.loopOut"/>
+    <MAP cc="0x04 0x05" target="deck.tempo"/>
+    <MAP cc="0x08 0x0D" target="mixer.volume"/>
+    <MAP cc="0x0C 0x11" target="mixer.gain"/>
+    <MAP cc="0x0B 0x10" target="mixer.high"/>
+    <MAP cc="0x0A 0x0F" target="mixer.mid"/>
+    <MAP cc="0x09 0x0E" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

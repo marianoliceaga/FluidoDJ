@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DJ-Tech Mixer One. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     A four-channel mixer with no transport. Channels 1-4 send on MIDI channels 6-9;
+     FluidoDJ has two decks, so channels 3 and 4 also drive decks A and B. -->
+<CONTROLLER id="dj-tech-mixer-one" name="DJ-Tech Mixer One" match="mixerone" lacks="albumwall global.sampler deck.play deck.cue deck.sync deck.tempo deck.jog deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx DJ-Tech Mixer One mapping (numbers only)" verified="no">
+  <GLOBAL ch="6">
+    <MAP cc="0x0B" target="master.volume"/>
+    <MAP cc="0x0C" target="master.phones"/>
+    <MAP cc="0x0D" target="master.cueMix"/>
+    <MAP cc="0x0F" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="6 7 8 9">
+    <MAP cc="0x10 0x15 0x10 0x15" target="mixer.gain"/>
+    <MAP cc="0x11 0x16 0x11 0x16" target="mixer.high"/>
+    <MAP cc="0x12 0x17 0x12 0x17" target="mixer.mid"/>
+    <MAP cc="0x13 0x18 0x13 0x18" target="mixer.low"/>
+    <MAP cc="0x14 0x19 0x14 0x19" target="mixer.volume"/>
+    <MAP note="0x06 0x02 0x06 0x02" target="deck.killHigh"/>
+    <MAP note="0x09 0x01 0x09 0x01" target="deck.killMid"/>
+    <MAP note="0x08 0x04 0x08 0x04" target="deck.killLow"/>
+    <MAP note="0x07 0x03 0x07 0x03" target="deck.headphoneCue"/>
+  </DECKS>
+</CONTROLLER>

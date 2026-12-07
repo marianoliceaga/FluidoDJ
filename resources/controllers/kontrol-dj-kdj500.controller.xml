@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kontrol DJ KDJ500. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     The wheels and the browse knob send 127 for one step forward and 1 for one step back.
+     The loop button makes an 8-beat loop. -->
+<CONTROLLER id="kontrol-dj-kdj500" name="Kontrol DJ KDJ500" match="kdj500" lacks="albumwall global.sampler deck.sync deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx Kontrol DJ KDJ500 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x0D" target="master.crossfader"/>
+    <MAP cc="0x2A" mode="incdec" invert="yes" target="library.scroll"/>
+    <MAP cc="0x2E" mode="incdec" invert="yes" target="library.scroll"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x10 0x26" target="deck.play"/>
+    <MAP note="0x0E 0x24" target="deck.cue"/>
+    <MAP note="0x2C 0x2E" target="deck.headphoneCue"/>
+    <MAP note="0x03 0x19" target="deck.loop"/>
+    <MAP note="0x14 0x28" target="library.load"/>
+    <MAP cc="0x01 0x05" target="mixer.gain"/>
+    <MAP cc="0x02 0x06" target="mixer.high"/>
+    <MAP cc="0x03 0x07" target="mixer.mid"/>
+    <MAP cc="0x04 0x08" target="mixer.low"/>
+    <MAP cc="0x09 0x0A" target="deck.tempo"/>
+    <MAP cc="0x0B 0x0C" target="mixer.volume"/>
+    <MAP cc="0x28 0x2C" mode="incdec" invert="yes" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

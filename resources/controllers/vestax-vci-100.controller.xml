@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vestax VCI-100 (also the MixVibes 3DEX edition and the Hile mod, which send the same
+     messages). Message numbers only (facts about the hardware), read from the community
+     Mixxx mappings; the layout below is FluidoDJ's own. Everything is on MIDI channel 1.
+     Jog wheels send 64 +/- steps (one CC when touched on top, another by the edge).
+     FLANGER = FX on; the first flanger knob of each side = FX amount. No filters, hot cue
+     buttons or sampler pads in the mapping. -->
+<CONTROLLER id="vestax-vci-100" name="Vestax VCI-100" match="vci100"
+            lacks="albumwall mixer.filter deck.hotcue1 global.sampler"
+            source="Message numbers from the Mixxx VCI-100 mappings (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x08" target="master.crossfader"/>
+    <MAP cc="0x07" target="master.volume"/>
+    <MAP cc="0x58" target="master.phones"/>
+    <MAP cc="0x59" target="master.cueMix"/>
+    <MAP cc="0x46" target="fx.amount@0"/>
+    <MAP cc="0x54" target="fx.amount@1"/>
+    <MAP note="0x5C" target="library.up"/>
+    <MAP note="0x5D" target="library.down"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x32 0x36" target="deck.play"/>
+    <MAP note="0x33 0x37" target="deck.cue"/>
+    <MAP note="0x46 0x47" target="deck.sync"/>
+    <MAP note="0x48 0x49" target="deck.headphoneCue"/>
+    <MAP note="0x42 0x45" target="deck.jumpBack"/>
+    <MAP note="0x44 0x43" target="deck.jumpForward"/>
+    <MAP note="0x4A 0x4B" target="deck.fx"/>
+    <MAP note="0x60 0x61" target="library.load"/>
+    <MAP note="0x3A 0x3C" target="deck.nudgeUp"/>
+    <MAP note="0x3B 0x3D" target="deck.nudgeDown"/>
+    <MAP note="0x30 0x31" target="deck.jogTouch"/>
+    <MAP cc="0x0C 0x0D" target="mixer.volume"/>
+    <MAP cc="0x14 0x18" target="mixer.gain"/>
+    <MAP cc="0x15 0x19" target="mixer.high"/>
+    <MAP cc="0x16 0x1A" target="mixer.mid"/>
+    <MAP cc="0x17 0x1B" target="mixer.low"/>
+    <MAP cc="0x0E 0x0F" target="deck.tempo"/>
+    <MAP cc="0x12 0x13" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x10 0x11" mode="relative64" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

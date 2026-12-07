@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Console 4-Mx. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Buttons of decks A and B
+     are on MIDI channel 1, those of decks C and D on channel 2 (same notes); deck B/D notes
+     are deck A/C's + 0x20. Knobs and faders are CCs on channel 1: deck B = A + 0x08,
+     C = A + 0x10, D = A + 0x18. The wheel sends one CC when turned by its edge and another
+     when pressed on top, both endless (1..63 = forward, 65..127 = back). FluidoDJ plays
+     decks C and D on its two decks. The 12 FX buttons are hot cues 1-4, sampler pads 1-4
+     and loop in / out / halve / double. -->
+<CONTROLLER id="hercules-dj-console-4-mx" name="Hercules DJ Console 4-Mx" match="djconsole4mx"
+            lacks="albumwall"
+            source="Message numbers from the Mixxx DJ Console 4-Mx mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x21" target="master.volume"/>
+    <MAP cc="0x22" target="master.crossfader"/>
+    <MAP cc="0x23" target="master.cueMix"/>
+    <MAP note="0x3D" target="deck.vinyl"/>   <!-- SCRATCH: both decks -->
+    <MAP note="0x40" target="library.up"/>
+    <MAP note="0x41" target="library.down"/>
+    <MAP note="0x4A" target="library.load@0"/>
+    <MAP note="0x4B" target="library.load@1"/>
+  </GLOBAL>
+  <DECKS ch="1 1 2 2">
+    <PADS note="0x01 0x21" count="4" target="deck.hotcue{n}"/>
+    <PADS note="0x05 0x25" count="4" target="global.sampler{n}" first="1 5"/>
+    <MAP note="0x09 0x29" target="deck.loopIn"/>
+    <MAP note="0x0A 0x2A" target="deck.loopOut"/>
+    <MAP note="0x0B 0x2B" target="deck.loopHalve"/>
+    <MAP note="0x0C 0x2C" target="deck.loopDouble"/>
+    <MAP note="0x0D 0x2D" target="deck.cue"/>
+    <MAP note="0x0E 0x2E" target="deck.play"/>
+    <MAP note="0x0F 0x2F" target="deck.headphoneCue"/>
+    <MAP note="0x11 0x31" target="deck.sync"/>
+    <MAP note="0x17 0x37" target="deck.killHigh"/>
+    <MAP note="0x18 0x38" target="deck.killMid"/>
+    <MAP note="0x19 0x39" target="deck.killLow"/>
+    <MAP note="0x1A 0x3A" target="deck.jogTouch"/>
+    <MAP note="0x1D 0x43" target="deck.nudgeDown"/>
+    <MAP note="0x1E 0x44" target="deck.nudgeUp"/>
+    <MAP note="0x1F 0x45" target="deck.jumpBack"/>
+    <MAP note="0x20 0x46" target="deck.jumpForward"/>
+  </DECKS>
+  <DECKS ch="1 1 1 1">
+    <MAP cc="0x01 0x09 0x11 0x19" mode="relative" target="deck.jog"/>
+    <MAP cc="0x24 0x25 0x26 0x27" mode="relative" target="deck.jog"/>
+    <MAP cc="0x02 0x0A 0x12 0x1A" target="mixer.filter"/>
+    <MAP cc="0x03 0x0B 0x13 0x1B" target="mixer.volume"/>
+    <MAP cc="0x04 0x0C 0x14 0x1C" target="mixer.gain"/>
+    <MAP cc="0x05 0x0D 0x15 0x1D" target="deck.tempo"/>
+    <MAP cc="0x06 0x0E 0x16 0x1E" target="mixer.high"/>
+    <MAP cc="0x07 0x0F 0x17 0x1F" target="mixer.mid"/>
+    <MAP cc="0x08 0x10 0x18 0x20" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

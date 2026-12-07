@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- American Audio Radius 2000. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. One unit is one deck: a unit on MIDI
+     channel 1 plays deck A, a unit on channel 2 plays deck B.
+     The pitch fader sends pitch bend; the jog wheel sends 64 +/- steps. Four hot cues. -->
+<CONTROLLER id="american-audio-radius-2000" name="American Audio Radius 2000" match="radius2000" kind="player" lacks="albumwall"
+            source="Message numbers from the Mixxx Radius 2000 CH1 and CH2 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP note="0x1D" target="library.down"/>
+    <MAP note="0x29" target="library.up"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x2A" target="deck.play"/>
+    <MAP note="0x30" target="deck.cue"/>
+    <MAP note="0x12" target="deck.sync"/>
+    <MAP note="0x26" target="deck.jogTouch"/>
+    <MAP note="0x06" target="deck.keyLock"/>
+    <MAP note="0x0C" target="deck.tempoRange"/>
+    <MAP note="0x07" target="deck.nudgeDown"/>
+    <MAP note="0x0D" target="deck.nudgeUp"/>
+    <MAP note="0x02" target="deck.loop"/>
+    <MAP note="0x0B" target="deck.loopIn"/>
+    <MAP note="0x05" target="deck.loopOut"/>
+    <MAP note="0x17" target="deck.loop"/>
+    <MAP note="0x08" target="deck.loopDouble"/>
+    <MAP note="0x0E" target="deck.loopHalve"/>
+    <MAP note="0x11" target="deck.jumpBack"/>
+    <MAP note="0x23" target="deck.jumpForward"/>
+    <MAP note="0x16" target="deck.hotcue1"/>
+    <MAP note="0x10" target="deck.hotcue2"/>
+    <MAP note="0x0A" target="deck.hotcue3"/>
+    <MAP note="0x22" target="deck.hotcue4"/>
+    <MAP note="0x1F" target="library.load"/>
+    <MAP note="0x2D" target="deck.fx"/>
+    <MAP cc="0x35" mode="relative64" target="deck.jog"/>
+  </DECKS>
+  <DECKS ch="1 2">
+    <MAP pitch="yes" target="deck.tempo"/>
+  </DECKS>
+</CONTROLLER>

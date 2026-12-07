@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Control Steel. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Every control is a CC on MIDI
+     channel 1, buttons included (127 = pressed). The jog wheels are endless encoders
+     (1..63 = forward, 65..127 = back); pitch faders and knobs are absolute.
+     Keypad buttons 1-6: hot cues 1-4, loop in, loop out; 7-12: loop, halve, double, FX,
+     delete hot cue 1 and 2. -->
+<CONTROLLER id="hercules-djcontrol-steel" name="Hercules DJ Control Steel" match="djcontrolsteel" lacks="albumwall global.sampler mixer.filter"
+            source="Message numbers from the Mixxx DJ Control Steel mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x38" target="master.volume"/>
+    <MAP cc="0x39" target="master.crossfader"/>
+    <MAP cc="0x3A" target="master.cueMix"/>
+    <MAP cc="0x29" target="deck.vinyl"/>   <!-- SCRATCH: both decks -->
+    <MAP cc="0x2A" target="library.up"/>
+    <MAP cc="0x2B" target="library.down"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP cc="0x01 0x19" target="deck.hotcue1"/>
+    <MAP cc="0x02 0x1A" target="deck.hotcue2"/>
+    <MAP cc="0x03 0x1B" target="deck.hotcue3"/>
+    <MAP cc="0x04 0x1C" target="deck.hotcue4"/>
+    <MAP cc="0x05 0x1D" target="deck.loopIn"/>
+    <MAP cc="0x06 0x1E" target="deck.loopOut"/>
+    <MAP cc="0x64 0x6A" target="deck.loop"/>
+    <MAP cc="0x65 0x6B" target="deck.loopHalve"/>
+    <MAP cc="0x66 0x6C" target="deck.loopDouble"/>
+    <MAP cc="0x67 0x6D" target="deck.fx"/>
+    <MAP cc="0x68 0x6E" target="deck.deleteHotcue1"/>
+    <MAP cc="0x69 0x6F" target="deck.deleteHotcue2"/>
+    <MAP cc="0x07 0x1F" target="deck.sync"/>
+    <MAP cc="0x09 0x21" target="deck.jumpBack"/>
+    <MAP cc="0x0A 0x22" target="deck.jumpForward"/>
+    <MAP cc="0x0B 0x23" target="deck.play"/>
+    <MAP cc="0x0C 0x24" target="deck.cue"/>
+    <MAP cc="0x0E 0x26" target="deck.killHigh"/>
+    <MAP cc="0x0F 0x27" target="deck.killMid"/>
+    <MAP cc="0x10 0x28" target="deck.killLow"/>
+    <MAP cc="0x12 0x16" target="library.load"/>
+    <MAP cc="0x14 0x18" target="deck.headphoneCue"/>
+    <MAP cc="0x2F 0x30" mode="relative" target="deck.jog"/>
+    <MAP cc="0x31 0x3B" target="deck.tempo"/>
+    <MAP cc="0x32 0x3C" target="mixer.volume"/>
+    <MAP cc="0x33 0x3D" target="mixer.gain"/>
+    <MAP cc="0x34 0x3E" target="mixer.high"/>
+    <MAP cc="0x35 0x3F" target="mixer.mid"/>
+    <MAP cc="0x36 0x40" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

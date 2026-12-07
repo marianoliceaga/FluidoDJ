@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Korg nanoKONTROL. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     Scene 1 of the factory setup. Its buttons send controller changes (127 pressed). -->
+<CONTROLLER id="korg-nanokontrol" name="Korg nanoKONTROL" match="nanokontrol" lacks="albumwall global.sampler deck.sync deck.jog deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx Korg nanoKONTROL mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x11" target="master.phones"/>
+    <MAP cc="0x12" target="master.cueMix"/>
+    <MAP cc="0x13" target="master.volume"/>
+    <MAP cc="0x06" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP cc="0x21 0x26" target="deck.play"/>
+    <MAP cc="0x17 0x1C" target="deck.cue"/>
+    <MAP cc="0x22 0x27" target="deck.jumpBack"/>
+    <MAP cc="0x23 0x28" target="deck.jumpForward"/>
+    <MAP cc="0x24 0x29" target="deck.headphoneCue"/>
+    <MAP cc="0x18 0x1D" target="deck.loopIn"/>
+    <MAP cc="0x19 0x1E" target="deck.loopOut"/>
+    <MAP cc="0x1A 0x1F" target="deck.loop"/>
+    <MAP cc="0x0E 0x14" target="mixer.low"/>
+    <MAP cc="0x0F 0x15" target="mixer.mid"/>
+    <MAP cc="0x10 0x16" target="mixer.high"/>
+    <MAP cc="0x02 0x0D" target="deck.tempo"/>
+    <MAP cc="0x03 0x0C" target="mixer.gain"/>
+    <MAP cc="0x05 0x08" target="mixer.volume"/>
+  </DECKS>
+</CONTROLLER>

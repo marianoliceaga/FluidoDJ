@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vestax VCI-300. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Everything is on MIDI channel 1. The
+     pitch faders are 14-bit. The jog wheels send their position, which FluidoDJ does not
+     read yet. CUE 1-3 IN = hot cues 1-3; OUT 1 / 2 / 3 = loop in / loop out / loop.
+     No sampler pads or filter knobs. -->
+<CONTROLLER id="vestax-vci-300" name="Vestax VCI-300" match="vci300"
+            lacks="albumwall deck.jog mixer.filter global.sampler"
+            source="Message numbers from the Mixxx VCI-300 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x18" target="master.crossfader"/>
+    <MAP cc="0x19" target="master.cueMix"/>
+    <MAP note="0x4D" target="library.up"/>
+    <MAP note="0x4E" target="library.down"/>
+    <MAP note="0x4F" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x25 0x38" target="deck.play"/>
+    <MAP note="0x24 0x37" target="deck.cue"/>
+    <MAP note="0x29 0x3C" target="deck.sync"/>
+    <MAP note="0x36 0x49" target="deck.headphoneCue"/>
+    <MAP note="0x26 0x39" target="deck.keyLock"/>
+    <MAP note="0x27 0x3A" target="deck.nudgeDown"/>
+    <MAP note="0x28 0x3B" target="deck.nudgeUp"/>
+    <MAP note="0x2D 0x40" target="deck.vinyl"/>
+    <MAP note="0x53 0x54" target="deck.jogTouch"/>
+    <PADS note="0x2A 0x3D" count="3" target="deck.hotcue{n}"/>
+    <MAP note="0x2E 0x41" target="deck.loopIn"/>
+    <MAP note="0x2F 0x42" target="deck.loopOut"/>
+    <MAP note="0x30 0x43" target="deck.loop"/>
+    <MAP note="0x33 0x46" target="deck.loop"/>
+    <MAP note="0x34 0x47" target="deck.loopHalve"/>
+    <MAP note="0x35 0x48" target="deck.loopDouble"/>
+    <MAP cc="0x0D 0x13" lsb="0x2D 0x33" target="deck.tempo"/>
+    <MAP cc="0x0C 0x12" target="mixer.volume"/>
+    <MAP cc="0x0E 0x14" target="mixer.gain"/>
+    <MAP cc="0x0F 0x15" target="mixer.high"/>
+    <MAP cc="0x10 0x16" target="mixer.mid"/>
+    <MAP cc="0x11 0x17" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

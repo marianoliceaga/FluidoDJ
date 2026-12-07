@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DJ-Tech DJM-101. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own.
+     A two-channel mixer with no transport: only the mixer section is mapped. -->
+<CONTROLLER id="dj-tech-djm-101" name="DJ-Tech DJM-101" match="djm101" lacks="albumwall global.sampler deck.play deck.cue deck.sync deck.tempo deck.jog deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx DJ-Tech DJM-101 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x45" target="master.phones"/>
+    <MAP cc="0x44" target="master.cueMix"/>
+    <MAP cc="0x43" target="master.volume"/>
+    <MAP cc="0x40" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP cc="0x48 0x4F" target="mixer.gain"/>
+    <MAP cc="0x41 0x42" target="mixer.volume"/>
+    <MAP cc="0x4A 0x4D" target="mixer.high"/>
+    <MAP cc="0x4E 0x4B" target="mixer.mid"/>
+    <MAP cc="0x4C 0x49" target="mixer.low"/>
+    <MAP note="0x21 0x22" target="deck.headphoneCue"/>
+  </DECKS>
+</CONTROLLER>

@@ -5,7 +5,7 @@
      decks A and B. The Mixxx mapping has no tempo fader: pitch bend is assumed, as on the
      MC6000MK2 (least certain). No filter knob. Browse knob: 0 = down, other values = up.
      LEDs use the LED-number-in-value scheme FluidoDJ does not drive yet. -->
-<CONTROLLER id="denon-mc3000" name="Denon MC3000" match="mc3000"
+<CONTROLLER id="denon-mc3000" lacks="albumwall mixer.filter" name="Denon MC3000" match="mc3000"
             source="Message numbers from the Mixxx MC3000 mapping (numbers only)" verified="no">
   <GLOBAL ch="1">
     <MAP cc="0x54" mode="incdec" target="library.scroll"/>

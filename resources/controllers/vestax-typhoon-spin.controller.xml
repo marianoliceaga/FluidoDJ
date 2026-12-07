@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vestax Typhoon and Vestax Spin (same messages). Message numbers only (facts about the
+     hardware), read from the community Mixxx mappings; the layout below is FluidoDJ's own.
+     Decks on MIDI channels 1 and 2, browser, crossfader and FX on channel 3. Jog wheels
+     send 64 +/- steps (one CC when touched on top, another by the edge). The mode button
+     next to the wheel switches vinyl mode. No hot cue buttons, filters or sampler pads. -->
+<CONTROLLER id="vestax-typhoon-spin" name="Vestax Typhoon / Spin" match="typhoon|vestaxspin|spin"
+            lacks="albumwall mixer.filter deck.hotcue1 global.sampler"
+            source="Message numbers from the Mixxx Vestax Typhoon and Spin mappings (numbers only)" verified="no">
+  <GLOBAL ch="3">
+    <MAP cc="0x08" target="master.crossfader"/>
+    <MAP cc="0x51" target="fx.wet@0"/>
+    <MAP cc="0x52" target="fx.wet@1"/>
+    <MAP note="0x29" target="deck.fx@0"/>
+    <MAP note="0x28" target="deck.fx@1"/>
+    <MAP note="0x60" target="library.load@0"/>
+    <MAP note="0x61" target="library.load@1"/>
+    <MAP note="0x5C" target="library.up"/>
+    <MAP note="0x5D" target="library.down"/>
+    <MAP note="0x26" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x32" target="deck.play"/>
+    <MAP note="0x35" target="deck.cue"/>
+    <MAP note="0x46" target="deck.sync"/>
+    <MAP note="0x25" target="deck.headphoneCue"/>
+    <MAP note="0x37" target="deck.jumpBack"/>
+    <MAP note="0x38" target="deck.jumpForward"/>
+    <MAP note="0x24" target="deck.vinyl"/>
+    <MAP note="0x22" target="deck.nudgeDown"/>
+    <MAP note="0x23" target="deck.nudgeUp"/>
+    <MAP note="0x2E" target="deck.jogTouch"/>
+    <MAP note="0x2F" target="deck.jogTouch"/>
+    <MAP note="0x20" target="deck.loop"/>
+    <MAP note="0x21" target="deck.loopHalve"/>
+    <MAP note="0x42" target="deck.loopDouble"/>
+    <MAP cc="0x0E" target="deck.tempo"/>
+    <MAP cc="0x10" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x11" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x14" target="mixer.gain"/>
+    <MAP cc="0x15" target="mixer.high"/>
+    <MAP cc="0x16" target="mixer.mid"/>
+    <MAP cc="0x17" target="mixer.low"/>
+    <MAP cc="0x0C" target="mixer.volume"/>
+  </DECKS>
+</CONTROLLER>

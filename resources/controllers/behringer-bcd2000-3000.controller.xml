@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Behringer BCD2000, BCD3000 and BCD3000 (Advanced mapping): same messages. Message
+     numbers only (facts about the hardware), read from the community Mixxx mappings; the
+     layout below is FluidoDJ's own. Everything is on MIDI channel 1. Jog wheels send 64 +/-
+     steps. The two loop buttons of each deck are loop in and loop out, RELOOP = loop.
+     FLANGER = FX on; the first flanger knob = FX amount. No filters, hot cues or sampler. -->
+<CONTROLLER id="behringer-bcd2000-3000" name="Behringer BCD2000 / BCD3000" match="bcd2000|bcd3000"
+            lacks="albumwall mixer.filter deck.hotcue1 global.sampler"
+            source="Message numbers from the Mixxx BCD2000 and BCD3000 mappings (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x01" target="master.crossfader"/>
+    <MAP cc="0x11" target="master.cueMix"/>
+    <MAP cc="0x0D" target="fx.amount"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x12 0x1A" target="deck.play"/>
+    <MAP note="0x13 0x1B" target="deck.cue"/>
+    <MAP note="0x10 0x18" target="deck.sync"/>
+    <MAP note="0x23 0x24" target="deck.headphoneCue"/>
+    <MAP note="0x00 0x06" target="deck.jumpBack"/>
+    <MAP note="0x01 0x07" target="deck.jumpForward"/>
+    <MAP note="0x02 0x08" target="deck.nudgeDown"/>
+    <MAP note="0x03 0x09" target="deck.nudgeUp"/>
+    <MAP note="0x04 0x0A" target="deck.loopIn"/>
+    <MAP note="0x0F 0x17" target="deck.loopOut"/>
+    <MAP note="0x05 0x0B" target="deck.loop"/>
+    <MAP note="0x0C 0x14" target="deck.killLow"/>
+    <MAP note="0x0D 0x15" target="deck.killMid"/>
+    <MAP note="0x0E 0x16" target="deck.killHigh"/>
+    <MAP note="0x11 0x19" target="deck.vinyl"/>
+    <MAP note="0x20 0x21" target="deck.fx"/>
+    <MAP cc="0x00 0x02" target="mixer.volume"/>
+    <MAP cc="0x03 0x07" target="mixer.low"/>
+    <MAP cc="0x04 0x08" target="mixer.mid"/>
+    <MAP cc="0x05 0x09" target="mixer.high"/>
+    <MAP cc="0x06 0x0A" target="mixer.gain"/>
+    <MAP cc="0x0B 0x0C" target="deck.tempo"/>
+    <MAP cc="0x13 0x12" mode="relative64" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

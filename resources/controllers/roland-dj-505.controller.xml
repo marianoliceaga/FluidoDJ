@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Roland DJ-505. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. Four-deck controller: its decks 3 and 4
+     drive decks A and B. Decks send on MIDI channels 1-4, their pads on 5-8, the FX units on
+     9-10 and the browser, load buttons, crossfader and sample buttons on 16. The pads send the
+     same notes in every pad mode, so FluidoDJ keeps the mode (HOT CUE, ROLL/LOOP = loops,
+     SAMPLER). The jog wheel sends 64 +/- steps. The TR-S drum machine is left to the hardware. -->
+<CONTROLLER id="roland-dj-505" lacks="albumwall" name="Roland DJ-505" match="dj505"
+            source="Message numbers from the Mixxx Roland DJ-505 mapping (numbers only)" verified="no">
+  <VAR name="padA" values="hotcue loop sampler"/>
+  <VAR name="padB" values="hotcue loop sampler"/>
+  <GLOBAL ch="16">
+    <MAP cc="0x00" mode="relative" target="library.scroll"/>
+    <MAP note="0x07" target="library.mode"/>
+    <MAP note="0x02" target="library.load@0"/>
+    <MAP note="0x04" target="library.load@0"/>
+    <MAP note="0x03" target="library.load@1"/>
+    <MAP note="0x05" target="library.load@1"/>
+    <MAP cc="0x08" lsb="0x58" target="master.crossfader"/>
+    <MAP note="0x21" target="global.sampler1"/>
+    <MAP note="0x22" target="global.sampler2"/>
+    <MAP note="0x23" target="global.sampler3"/>
+    <MAP note="0x24" target="global.sampler4"/>
+    <MAP note="0x25" target="global.sampler5"/>
+    <MAP note="0x26" target="global.sampler6"/>
+    <MAP note="0x2E" target="global.sampler7"/>
+    <MAP note="0x2F" target="global.sampler8"/>
+  </GLOBAL>
+  <!-- FX1 is deck A's FX, FX2 deck B's -->
+  <DECKS ch="9 10">
+    <MAP note="0x00" target="deck.fx"/>
+    <MAP note="0x01" target="deck.fxNext"/>
+    <MAP cc="0x00" target="fx.amount"/>
+    <MAP cc="0x03" target="fx.wet"/>
+  </DECKS>
+  <DECKS ch="1 2 3 4">
+    <MAP note="0x00" target="deck.play"/>
+    <MAP note="0x01" target="deck.cue"/>
+    <MAP note="0x02" target="deck.sync"/>
+    <MAP note="0x0D" target="deck.keyLock"/>
+    <MAP note="0x1B" target="deck.headphoneCue"/>
+    <MAP note="0x06" target="deck.jogTouch"/>
+    <MAP cc="0x06" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x09" lsb="0x3B" target="deck.tempo"/>
+    <MAP cc="0x16" lsb="0x34" target="mixer.gain"/>
+    <MAP cc="0x17" lsb="0x35" target="mixer.high"/>
+    <MAP cc="0x18" lsb="0x36" target="mixer.mid"/>
+    <MAP cc="0x19" lsb="0x37" target="mixer.low"/>
+    <MAP cc="0x1A" target="mixer.filter"/>
+    <MAP cc="0x1C" lsb="0x3A" target="mixer.volume"/>
+  </DECKS>
+  <DECKS ch="5 6 7 8">
+    <!-- Pad mode buttons -->
+    <MAP note="0x00" target="set.pad{deck}.hotcue"/>
+    <MAP note="0x08" target="set.pad{deck}.loop"/>
+    <MAP note="0x0D" target="set.pad{deck}.loop"/>
+    <MAP note="0x0B" target="set.pad{deck}.sampler"/>
+    <!-- HOT CUE: 8 hot cues, SHIFT + pad deletes -->
+    <PADS note="0x14" count="8" target="deck.hotcue{n}" when="pad{deck}=hotcue"/>
+    <PADS note="0x1C" count="8" target="deck.deleteHotcue{n}" when="pad{deck}=hotcue"/>
+    <!-- Loops -->
+    <MAP note="0x14" target="deck.loop" when="pad{deck}=loop"/>
+    <MAP note="0x15" target="deck.loopHalve" when="pad{deck}=loop"/>
+    <MAP note="0x16" target="deck.loopDouble" when="pad{deck}=loop"/>
+    <MAP note="0x17" target="deck.loopIn" when="pad{deck}=loop"/>
+    <MAP note="0x18" target="deck.loopOut" when="pad{deck}=loop"/>
+    <MAP note="0x1A" target="deck.jumpBack" when="pad{deck}=loop"/>
+    <MAP note="0x1B" target="deck.jumpForward" when="pad{deck}=loop"/>
+    <!-- SAMPLER: 8 sounds -->
+    <PADS note="0x14" count="8" target="global.sampler{n}" when="pad{deck}=sampler"/>
+    <!-- Loop section -->
+    <MAP note="0x32" target="deck.loop"/>
+    <MAP note="0x33" target="deck.loop"/>
+    <MAP note="0x34" target="deck.loopHalve"/>
+    <MAP note="0x35" target="deck.loopDouble"/>
+    <MAP note="0x38" target="deck.loopIn"/>
+    <MAP note="0x39" target="deck.loopOut"/>
+  </DECKS>
+</CONTROLLER>

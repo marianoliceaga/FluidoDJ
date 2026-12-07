@@ -6,130 +6,131 @@ MIDI/HID table. Where the maker publishes none, only the message numbers (facts 
 hardware) are taken from the Mixxx mapping, and everything else is FluidoDJ's own.
 
 This list is the models in Mixxx's `res/controllers` (names only). Status: **done** (a FluidoDJ
-preset exists), **pending**. None is tried on hardware. HID models need the HID layer.
+preset exists), **pending**, **not needed (Windows only)**, **not a device** (a generic Mixxx setup, not tied to hardware), **later (script-only)** (the Mixxx mapping does almost everything in
+JavaScript, so its message numbers alone say little; these need more reading). None is tried on hardware. HID models need the HID layer.
 
 | Controller | Protocol | Status |
 |---|---|---|
-| Akai LPD8 | MIDI | pending |
-| Akai MPD24 | MIDI | pending |
-| Allen&Heath Xone K1/K2/K3 | MIDI | pending |
-| American Audio Radius 2000 CH1 | MIDI | pending |
-| American Audio Radius 2000 CH2 | MIDI | pending |
-| American Audio VMS2 | MIDI | pending |
-| American Audio VMS4/4.1 | MIDI | pending |
-| Arturia KeyLab Mk 1 | MIDI | pending |
-| Behringer BCD2000 | MIDI | pending |
-| Behringer BCD3000 | MIDI | pending |
-| Behringer BCD3000 Advanced | MIDI | pending |
-| Behringer BCR2000 | MIDI | pending |
-| Behringer CMD Micro | MIDI | pending |
-| Behringer CMD MM-1 | MIDI | pending |
-| Behringer CMD STUDIO 4a | MIDI | pending |
-| Behringer DDM4000 | MIDI | pending |
+| Akai LPD8 | MIDI | later (script-only) |
+| Akai MPD24 | MIDI | done |
+| Allen&Heath Xone K1/K2/K3 | MIDI | later (script-only) |
+| American Audio Radius 2000 CH1 | MIDI | done |
+| American Audio Radius 2000 CH2 | MIDI | done |
+| American Audio VMS2 | MIDI | done |
+| American Audio VMS4/4.1 | MIDI | done |
+| Arturia KeyLab Mk 1 | MIDI | later (script-only) |
+| Behringer BCD2000 | MIDI | done |
+| Behringer BCD3000 | MIDI | done |
+| Behringer BCD3000 Advanced | MIDI | done |
+| Behringer BCR2000 | MIDI | later (script-only) |
+| Behringer CMD Micro | MIDI | done |
+| Behringer CMD MM-1 | MIDI | later (script-only) |
+| Behringer CMD STUDIO 4a | MIDI | done |
+| Behringer DDM4000 | MIDI | later (script-only) |
 | Denon DN SC2000 | MIDI | done |
 | Denon HS5500 | MIDI | done |
 | Denon MC3000 v0.995 | MIDI | done |
 | Denon MC4000 | MIDI | done |
 | Denon MC6000MK2 | MIDI | done |
 | Denon MC7000 | MIDI | done |
-| DJ TechTools MIDI Fighter | MIDI | pending |
-| DJ TechTools MIDI Fighter Spectra | MIDI | pending |
-| DJ TechTools MIDI Fighter Twister | MIDI | pending |
-| DJ-Tech CDJ-101 | MIDI | pending |
-| DJ-Tech DJM-101 | MIDI | pending |
-| DJ-Tech i-Mix Reload | MIDI | pending |
-| DJ-Tech Kontrol One | MIDI | pending |
-| DJ-Tech MIX-101 | MIDI | pending |
-| DJ-Tech Mixer One | MIDI | pending |
+| DJ TechTools MIDI Fighter | MIDI | done |
+| DJ TechTools MIDI Fighter Spectra | MIDI | done |
+| DJ TechTools MIDI Fighter Twister | MIDI | done |
+| DJ-Tech CDJ-101 | MIDI | done |
+| DJ-Tech DJM-101 | MIDI | done |
+| DJ-Tech i-Mix Reload | MIDI | done |
+| DJ-Tech Kontrol One | MIDI | later (script-only) |
+| DJ-Tech MIX-101 | MIDI | done |
+| DJ-Tech Mixer One | MIDI | done |
 | EKS Otus HID | HID | pending |
-| Electrix Tweaker | MIDI | pending |
-| Evolution X-Session | MIDI | pending |
-| FaderFox DJ2 | MIDI | pending |
-| Gemini CDMP-7000 L | MIDI | pending |
-| Gemini CDMP-7000 R | MIDI | pending |
-| Gemini FirstMix | MIDI | pending |
-| Hercules DJ Console 4-Mx | MIDI | pending |
-| Hercules DJ Console Mac Edition | MIDI | pending |
+| Electrix Tweaker | MIDI | later (script-only) |
+| Evolution X-Session | MIDI | done |
+| FaderFox DJ2 | MIDI | done |
+| Gemini CDMP-7000 L | MIDI | done |
+| Gemini CDMP-7000 R | MIDI | done |
+| Gemini FirstMix | MIDI | done |
+| Hercules DJ Console 4-Mx | MIDI | done |
+| Hercules DJ Console Mac Edition | MIDI | done |
 | Hercules DJ Console MK1 | HID | pending |
-| Hercules DJ Console Mk2 | MIDI | pending |
+| Hercules DJ Console Mk2 | MIDI | done |
 | Hercules DJ Console MK2 HID | HID | pending |
-| Hercules DJ Console MK4 | MIDI | pending |
-| Hercules DJ Console RMX | MIDI | pending |
-| Hercules DJ Console RMX Advanced | MIDI | pending |
+| Hercules DJ Console MK4 | MIDI | done |
+| Hercules DJ Console RMX | MIDI | done |
+| Hercules DJ Console RMX Advanced | MIDI | done |
 | Hercules DJ Console RMX HID | HID | pending |
-| Hercules DJ Console RMX2 | MIDI | pending |
-| Hercules DJ Control AIR | MIDI | pending |
-| Hercules DJ Control Instinct | MIDI | pending |
-| Hercules DJ Control MP3 | MIDI | pending |
-| Hercules DJ Control MP3 e2 / MP3 LE / Glow | MIDI | pending |
+| Hercules DJ Console RMX2 | MIDI | done |
+| Hercules DJ Control AIR | MIDI | done |
+| Hercules DJ Control Instinct | MIDI | done |
+| Hercules DJ Control MP3 | MIDI | done |
+| Hercules DJ Control MP3 e2 / MP3 LE / Glow | MIDI | done |
 | Hercules DJ Control MP3 HID | HID | pending |
-| Hercules DJ Control Steel | MIDI | pending |
-| Hercules DJControl Compact | MIDI | pending |
-| Hercules DJControl Inpulse 200 | MIDI | pending |
-| Hercules DJControl Inpulse 300 | MIDI | pending |
-| Hercules DJControl Inpulse 500 | MIDI | pending |
-| Hercules DJControl Jogvision | MIDI | pending |
-| Hercules DJControl MIX | MIDI | pending |
+| Hercules DJ Control Steel | MIDI | done |
+| Hercules DJControl Compact | MIDI | done |
+| Hercules DJControl Inpulse 200 | MIDI | done |
+| Hercules DJControl Inpulse 300 | MIDI | done |
+| Hercules DJControl Inpulse 500 | MIDI | done |
+| Hercules DJControl Jogvision | MIDI | done |
+| Hercules DJControl MIX | MIDI | done |
 | Hercules DJControl Starlight | MIDI | done |
-| Hercules P32 DJ | MIDI | pending |
-| Icon iControls | MIDI | pending |
-| Icon P1-Nano MIDI 1 | MIDI | pending |
-| Intech TEK2 | MIDI | pending |
-| Ion Discover DJ | MIDI | pending |
-| Ion Discover DJ Pro | MIDI | pending |
-| Keith McMillen Instruments QuNeo | MIDI | pending |
-| Kontrol DJ KDJ500 | MIDI | pending |
-| Korg KAOSS DJ | MIDI | pending |
-| Korg nanoKONTROL | MIDI | pending |
-| Korg nanoKONTROL2 | MIDI | pending |
-| Korg nanoPAD2 | MIDI | pending |
-| M-Audio X-Session Pro | MIDI | pending |
-| M-Vave SMC-Mixer | MIDI | pending |
-| M-Vave SMK-25 II | MIDI | pending |
-| MIDI for light | MIDI | pending |
-| MIDI Keyboard | MIDI | pending |
-| MidiTech MidiControl | MIDI | pending |
-| Mixman DM2 (Linux) | MIDI | pending |
-| Mixman DM2 (OS X) | MIDI | pending |
-| Mixman DM2 (Windows) | MIDI | pending |
-| MixVibes U-Mix Control 2 | MIDI | pending |
-| MixVibes U-Mix Control Pro 2 | MIDI | pending |
+| Hercules P32 DJ | MIDI | later (script-only) |
+| Icon iControls | MIDI | done |
+| Icon P1-Nano MIDI 1 | MIDI | later (script-only) |
+| Intech TEK2 | MIDI | later (script-only) |
+| Ion Discover DJ | MIDI | done |
+| Ion Discover DJ Pro | MIDI | done |
+| Keith McMillen Instruments QuNeo | MIDI | later (script-only) |
+| Kontrol DJ KDJ500 | MIDI | done |
+| Korg KAOSS DJ | MIDI | done |
+| Korg nanoKONTROL | MIDI | done |
+| Korg nanoKONTROL2 | MIDI | done |
+| Korg nanoPAD2 | MIDI | later (script-only) |
+| M-Audio X-Session Pro | MIDI | done |
+| M-Vave SMC-Mixer | MIDI | done |
+| M-Vave SMK-25 II | MIDI | later (script-only) |
+| MIDI for light | MIDI | not a device (use MIDI Learn) |
+| MIDI Keyboard | MIDI | not a device (use MIDI Learn) |
+| MidiTech MidiControl | MIDI | done |
+| Mixman DM2 (Linux) | MIDI | not needed (Windows only) |
+| Mixman DM2 (OS X) | MIDI | not needed (Windows only) |
+| Mixman DM2 (Windows) | MIDI | done |
+| MixVibes U-Mix Control 2 | MIDI | done |
+| MixVibes U-Mix Control Pro 2 | MIDI | done |
 | Native Instruments Traktor Kontrol F1 | HID | pending |
 | Native Instruments Traktor Kontrol S2 Mk1 | HID | pending |
 | Native Instruments Traktor Kontrol S2 MK2 | HID | pending |
-| Native Instruments Traktor Kontrol X1 | MIDI | pending |
+| Native Instruments Traktor Kontrol X1 | MIDI | later (script-only) |
 | Native Instruments Traktor Kontrol Z1 | HID | pending |
 | Nintendo Wii Remote | HID | pending |
-| Novation Dicer | MIDI | pending |
-| Novation Launchpad | MIDI | pending |
-| Novation Launchpad Mini | MIDI | pending |
-| Novation Launchpad Mini MK3 | MIDI | pending |
-| Novation Launchpad MK2 | MIDI | pending |
-| Numark DJ2Go | MIDI | pending |
-| Numark DJ2GO2 Touch | MIDI | pending |
-| Numark iDJ Live II | MIDI | pending |
-| Numark Mixstream Pro | MIDI | pending |
-| Numark MIXTRACK | MIDI | pending |
-| Numark Mixtrack (Pro) 3 | MIDI | pending |
-| Numark MixTrack (Pro) II | MIDI | pending |
-| Numark Mixtrack Platinum | MIDI | pending |
-| Numark Mixtrack Platinum FX | MIDI | pending |
-| Numark MixTrack Pro | MIDI | pending |
-| Numark Mixtrack Pro FX | MIDI | pending |
-| Numark N4 | MIDI | pending |
-| Numark NS4FX | MIDI | pending |
-| Numark NS6II | MIDI | pending |
-| Numark NS7 | MIDI | pending |
-| Numark Omni Control | MIDI | pending |
-| Numark Party Mix | MIDI | pending |
-| Numark Scratch | MIDI | pending |
-| Numark Total Control | MIDI | pending |
-| Numark V7 | MIDI | pending |
+| Novation Dicer | MIDI | done |
+| Novation Launchpad | MIDI | done |
+| Novation Launchpad Mini | MIDI | done |
+| Novation Launchpad Mini MK3 | MIDI | done |
+| Novation Launchpad MK2 | MIDI | done |
+| Numark DJ2Go | MIDI | done |
+| Numark DJ2GO2 Touch | MIDI | done |
+| Numark iDJ Live II | MIDI | done |
+| Numark Mixstream Pro | MIDI | done |
+| Numark MIXTRACK | MIDI | done |
+| Numark Mixtrack (Pro) 3 | MIDI | done |
+| Numark MixTrack (Pro) II | MIDI | done |
+| Numark Mixtrack Platinum | MIDI | done |
+| Numark Mixtrack Platinum FX | MIDI | done |
+| Numark MixTrack Pro | MIDI | done |
+| Numark Mixtrack Pro FX | MIDI | done |
+| Numark N4 | MIDI | later (script-only) |
+| Numark NS4FX | MIDI | done |
+| Numark NS6II | MIDI | done |
+| Numark NS7 | MIDI | done |
+| Numark Omni Control | MIDI | done |
+| Numark Party Mix | MIDI | done |
+| Numark Scratch | MIDI | done |
+| Numark Total Control | MIDI | done |
+| Numark V7 | MIDI | done |
 | Pioneer CDJ HID | HID | pending |
-| Pioneer CDJ-2000 | MIDI | pending |
-| Pioneer CDJ-350 CH1 | MIDI | pending |
-| Pioneer CDJ-350 CH2 | MIDI | pending |
-| Pioneer CDJ-850 | MIDI | pending |
+| Pioneer CDJ-2000 | MIDI | done |
+| Pioneer CDJ-350 CH1 | MIDI | done |
+| Pioneer CDJ-350 CH2 | MIDI | done |
+| Pioneer CDJ-850 | MIDI | done |
 | Pioneer DDJ-200 | MIDI | done |
 | Pioneer DDJ-400 | MIDI | done |
 | Pioneer DDJ-FLX4 | MIDI | done |
@@ -137,40 +138,40 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Pioneer DDJ-SB2 | MIDI | done |
 | Pioneer DDJ-SB3 | MIDI | done |
 | Pioneer DDJ-SX | MIDI | done |
-| Reloop Beatmix 2/4 MK2 | MIDI | pending |
-| Reloop Beatpad | MIDI | pending |
-| Reloop Digital Jockey 2 Controller | MIDI | pending |
-| Reloop Digital Jockey 2 Interface Edition | MIDI | pending |
-| Reloop Jockey 3 ME | MIDI | pending |
-| Reloop Mixage | MIDI | pending |
-| Reloop Terminal Mix 2/4 | MIDI | pending |
-| Roland DJ-505 | MIDI | pending |
+| Reloop Beatmix 2/4 MK2 | MIDI | done |
+| Reloop Beatpad | MIDI | done |
+| Reloop Digital Jockey 2 Controller | MIDI | done |
+| Reloop Digital Jockey 2 Interface Edition | MIDI | later (script-only) |
+| Reloop Jockey 3 ME | MIDI | done |
+| Reloop Mixage | MIDI | done |
+| Reloop Terminal Mix 2/4 | MIDI | done |
+| Roland DJ-505 | MIDI | done |
 | Sony SixxAxis | HID | pending |
-| Soundless joyMIDI | MIDI | pending |
-| Stanton DJC.4 | MIDI | pending |
-| Stanton SCS.1d (unfinished) | MIDI | pending |
-| Stanton SCS.1m | MIDI | pending |
-| Stanton SCS.3d | MIDI | pending |
-| Stanton SCS.3d (alternate) | MIDI | pending |
-| Stanton SCS.3m | MIDI | pending |
-| Tascam US-428 | MIDI | pending |
-| TrakProDJ iPad | MIDI | pending |
+| Soundless joyMIDI | MIDI | later (script-only) |
+| Stanton DJC.4 | MIDI | done |
+| Stanton SCS.1d (unfinished) | MIDI | later (script-only) |
+| Stanton SCS.1m | MIDI | done |
+| Stanton SCS.3d | MIDI | later (script-only) |
+| Stanton SCS.3d (alternate) | MIDI | later (script-only) |
+| Stanton SCS.3m | MIDI | later (script-only) |
+| Tascam US-428 | MIDI | done |
+| TrakProDJ iPad | MIDI | later (script-only) |
 | Traktor Kontrol S2 MK3 | HID | pending |
 | Traktor Kontrol S3 | HID | pending |
 | Traktor Kontrol S4 MK2 | HID | pending |
 | Traktor Kontrol S4 MK3 | HID | pending |
 | Traktor MX2 | HID | pending |
-| Vestax Spin | MIDI | pending |
-| Vestax Typhoon | MIDI | pending |
-| Vestax Typhoon Enhanced | MIDI | pending |
-| Vestax VCI-100 | MIDI | pending |
-| Vestax VCI-100 (MixVibes 3DEX Editon) | MIDI | pending |
-| Vestax VCI-100 Hile Mod | MIDI | pending |
-| Vestax VCI-100MKII | MIDI | pending |
-| Vestax VCI-300 | MIDI | pending |
-| Vestax VCI-400 | MIDI | pending |
-| Wireless DJ App | MIDI | pending |
-| Yaeltex MiniMixxx | MIDI | pending |
+| Vestax Spin | MIDI | done |
+| Vestax Typhoon | MIDI | done |
+| Vestax Typhoon Enhanced | MIDI | done |
+| Vestax VCI-100 | MIDI | done |
+| Vestax VCI-100 (MixVibes 3DEX Editon) | MIDI | done |
+| Vestax VCI-100 Hile Mod | MIDI | done |
+| Vestax VCI-100MKII | MIDI | done |
+| Vestax VCI-300 | MIDI | done |
+| Vestax VCI-400 | MIDI | done |
+| Wireless DJ App | MIDI | done |
+| Yaeltex MiniMixxx | MIDI | done |
 
 FluidoDJ also has presets Mixxx lacks: Pioneer DDJ-RB, AlphaTheta DDJ-FLX2, Hercules DJControl
 Inpulse 200 MK3, Numark Mixtrack Go, Numark Party Mix II.

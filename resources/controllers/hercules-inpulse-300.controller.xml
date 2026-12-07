@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJControl Inpulse 300. Message numbers only (facts about the hardware), read
+     from the community Mixxx mapping; the layout below is FluidoDJ's own. Shift is handled by
+     the controller (shifted controls send on channels 5 and 6). Pad modes are switched by the
+     controller and each sends its own notes. VINYL is kept by FluidoDJ. -->
+<CONTROLLER id="hercules-inpulse-300" name="Hercules DJControl Inpulse 300" match="inpulse300"
+            source="Message numbers from the Mixxx Inpulse 300 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP note="0x00" target="library.mode"/>
+    <!-- ASSISTANT: AlbumWall Take Over / Back -->
+    <MAP note="0x03" target="global.albumWallToggle"/>
+    <MAP cc="0x00" target="master.crossfader"/>
+    <MAP cc="0x01" mode="relative" target="library.scroll"/>
+  </GLOBAL>
+  <DECKS ch="2 3">
+    <MAP note="0x00" target="deck.fx"/>
+    <MAP note="0x02" target="global.quantize"/>
+    <MAP note="0x03" target="deck.vinyl"/>
+    <MAP note="0x05" target="deck.sync"/>
+    <MAP note="0x06" target="deck.cue"/>
+    <MAP note="0x07" target="deck.play"/>
+    <MAP note="0x08" target="deck.jogTouch"/>
+    <MAP note="0x09" target="deck.loopIn"/>
+    <MAP note="0x0A" target="deck.loopOut"/>
+    <MAP note="0x0C" target="deck.headphoneCue"/>
+    <MAP note="0x0D" target="library.load"/>
+    <MAP cc="0x00" target="mixer.volume"/>
+    <MAP cc="0x01" target="mixer.filter"/>
+    <MAP cc="0x02" target="mixer.low"/>
+    <MAP cc="0x03" target="mixer.mid"/>
+    <MAP cc="0x04" target="mixer.high"/>
+    <MAP cc="0x05" target="mixer.gain"/>
+    <MAP cc="0x06" target="fx.amount"/>
+    <MAP cc="0x07" target="fx.wet"/>
+    <MAP cc="0x08" lsb="0x28" target="deck.tempo"/>
+    <MAP cc="0x09" mode="relative" target="deck.jog"/>
+    <MAP cc="0x0A" mode="relative" target="deck.jog"/>
+  </DECKS>
+  <!-- With SHIFT -->
+  <DECKS ch="5 6">
+    <MAP note="0x00" target="deck.fxNext"/>
+    <MAP note="0x02" target="deck.beatHere"/>
+    <MAP note="0x05" target="deck.master"/>
+    <MAP note="0x08" target="deck.jogTouch"/>
+    <MAP note="0x09" target="deck.loopHalve"/>
+    <MAP note="0x0A" target="deck.loopDouble"/>
+    <MAP cc="0x09" mode="relative" target="deck.jog"/>
+    <MAP cc="0x0A" mode="relative" target="deck.jog"/>
+  </DECKS>
+  <!-- Pads: HOT CUE (SHIFT deletes), ROLL (loops), SAMPLER, FX, BEATJUMP -->
+  <DECKS ch="7 8">
+    <PADS note="0x00" count="8" target="deck.hotcue{n}" on="0x7E"/>
+    <PADS note="0x08" count="8" target="deck.deleteHotcue{n}"/>
+    <MAP note="0x13" target="deck.loop"/>
+    <MAP note="0x14" target="deck.loopHalve"/>
+    <MAP note="0x15" target="deck.loopDouble"/>
+    <MAP note="0x16" target="deck.loopIn"/>
+    <MAP note="0x17" target="deck.loopOut"/>
+    <PADS note="0x30" count="8" target="global.sampler{n}"/>
+    <MAP note="0x50" target="deck.fx"/>
+    <MAP note="0x54" target="deck.fxNext"/>
+    <MAP note="0x51" target="deck.fxAmountDown"/>
+    <MAP note="0x52" target="deck.fxAmountUp"/>
+    <MAP note="0x70" target="deck.jumpBack"/>
+    <MAP note="0x71" target="deck.jumpForward"/>
+    <MAP note="0x72" target="deck.jumpBack"/>
+    <MAP note="0x73" target="deck.jumpForward"/>
+    <MAP note="0x74" target="deck.jumpBack"/>
+    <MAP note="0x75" target="deck.jumpForward"/>
+    <MAP note="0x76" target="deck.jumpBack"/>
+    <MAP note="0x77" target="deck.jumpForward"/>
+  </DECKS>
+</CONTROLLER>

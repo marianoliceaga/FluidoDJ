@@ -4,7 +4,7 @@
      controller: its decks 3 and 4 drive decks A and B. The pads send the same notes in every
      pad mode, so FluidoDJ keeps the mode (CUE, ROLL = loops, SAMPLER). VINYL is kept by
      FluidoDJ. A jog turn is 894 steps. -->
-<CONTROLLER id="denon-mc7000" name="Denon MC7000" match="mc7000"
+<CONTROLLER id="denon-mc7000" lacks="albumwall" name="Denon MC7000" match="mc7000"
             source="Message numbers from the Mixxx MC7000 mapping (numbers only)" verified="no">
   <VAR name="padA" values="hotcue loop sampler"/>
   <VAR name="padB" values="hotcue loop sampler"/>
