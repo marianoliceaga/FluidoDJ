@@ -74,10 +74,14 @@ public:
     KeyNotation getKeyNotation() const;
     void setKeyNotation (KeyNotation);
 
-    /** Licence (direct channel): when the trial started (ms since 1970, 0 = never run),
-        the licence key and its Polar activation id. */
-    juce::int64 getTrialStart() const;
-    void setTrialStart (juce::int64);
+    /** Trial: the time played so far (ms) and the smallest "hours left" notice shown
+        (0 = none). */
+    juce::int64 getTrialPlayedMs() const;
+    void setTrialPlayedMs (juce::int64);
+    int getTrialNotice() const;
+    void setTrialNotice (int hours);
+
+    /** Licence (direct channel): the licence key and its Polar activation id. */
     juce::String getLicenceKey() const;
     juce::String getLicenceActivation() const;
     void setLicence (const juce::String& key, const juce::String& activationId);

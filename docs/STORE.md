@@ -21,7 +21,7 @@ están en inglés y en español, listos para pegar.
 | Campo | Valor |
 |---|---|
 | Precio | USD 79.99 (escalón de la Store; no hay 79.00) |
-| Prueba gratis | Sí, 7 días (cargado en Partner Center) |
+| Prueba gratis | Sí, "la prueba no vence" en Partner Center: la app cuenta 140 horas de reproducción |
 | Mercados | Todos |
 | Categoría | Music (subcategoría: none) |
 | Clasificación por edad (IARC) | Sin contenido propio, sin compras dentro de la app, sin intercambio entre usuarios. Accede a internet (streaming de Audius e Internet Archive), sin cuentas |

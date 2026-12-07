@@ -801,4 +801,21 @@ bool AudioEngine::startRecording (const juce::File& folder, Recorder::Format for
     return recorder.start (target, format, currentSampleRate.load());
 }
 
+bool AudioEngine::isAnythingPlaying()
+{
+    for (auto& deck : decks)
+        if (deck.isPlaying())
+            return true;
+
+    for (int voice = 0; voice < AlbumWallChannel::numVoices; ++voice)
+        if (albumWall.getDeck (voice).isPlaying())
+            return true;
+
+    for (int slot = 0; slot < Sampler::numSlots; ++slot)
+        if (sampler.isPlaying (slot))
+            return true;
+
+    return false;
+}
+
 } // namespace bati

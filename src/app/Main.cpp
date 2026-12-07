@@ -201,7 +201,8 @@ public:
         settings = std::make_unique<Settings>();
         localisation.setLanguage (settings->getLanguage());
 
-        // Trial and licence: when over, the app opens but nothing starts playing.
+        // Trial and licence: 140 hours of playback; when over, the app opens but nothing
+        // new starts playing.
         licence = std::make_unique<Licence> (*settings);
         PlaybackGate::setOnBlocked ([this] { if (licence != nullptr) LicenceWindow::show (*licence); });
         licenceWatcher.onChange = [this]
@@ -211,11 +212,16 @@ public:
                 expiredShown = true;
                 LicenceWindow::show (*licence);
             }
+            else if (licence->takeDueNotice() != 0)
+            {
+                LicenceWindow::show (*licence);
+            }
         };
         licence->addChangeListener (&licenceWatcher);
 
         audioEngine = std::make_unique<AudioEngine> (*settings);
         audioEngine->start();
+        licence->setPlaybackProbe ([e = audioEngine.get()] { return e->isAnythingPlaying(); });
 
         database = std::make_unique<Database> (Settings::getDataFolder().getChildFile ("library.db").getFullPathName());
         library  = std::make_unique<Library> (*database);
@@ -306,6 +312,8 @@ public:
 
     void shutdown() override
     {
+        if (licence != nullptr)
+            licence->setPlaybackProbe ({});
         mainWindow = nullptr;
         streaming = nullptr;
         analysis = nullptr;

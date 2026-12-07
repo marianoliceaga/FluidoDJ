@@ -15,19 +15,31 @@ namespace keys
     static constexpr const char* keyMap      = "keyMap";
     static constexpr const char* remaining   = "showRemainingTime";
     static constexpr const char* notation    = "keyNotation";
-    static constexpr const char* trialStart  = "trialStart";
+    static constexpr const char* trialPlayed = "trialPlayedMs";
+    static constexpr const char* trialNotice = "trialNotice";
     static constexpr const char* licenceKey  = "licenceKey";
     static constexpr const char* activation  = "licenceActivation";
 }
 
-juce::int64 Settings::getTrialStart() const
+juce::int64 Settings::getTrialPlayedMs() const
 {
-    return file().getValue (keys::trialStart).getLargeIntValue();
+    return file().getValue (keys::trialPlayed).getLargeIntValue();
 }
 
-void Settings::setTrialStart (juce::int64 ms)
+void Settings::setTrialPlayedMs (juce::int64 ms)
 {
-    file().setValue (keys::trialStart, juce::String (ms));
+    file().setValue (keys::trialPlayed, juce::String (ms));
+    file().saveIfNeeded();
+}
+
+int Settings::getTrialNotice() const
+{
+    return file().getIntValue (keys::trialNotice);
+}
+
+void Settings::setTrialNotice (int hours)
+{
+    file().setValue (keys::trialNotice, hours);
     file().saveIfNeeded();
 }
 

@@ -23,7 +23,7 @@ Este manual tiene dos partes:
 ## 1. Instalar y abrir
 
 Instalá FluidoDJ desde Microsoft Store o con el instalador de ideapixel.com.ar, y abrilo. La
-primera vez empieza una **prueba de 7 días** con todo habilitado (ver
+primera vez empieza una **prueba de 140 horas de música** con todo habilitado (ver
 [Prueba y licencia](#prueba-y-licencia)).
 
 ## 2. Elegir por dónde sale el sonido
@@ -626,9 +626,13 @@ master y 3-4 como auriculares. Si el sonido chisporrotea, subí el tamaño de bu
 
 ## Prueba y licencia
 
-- Los primeros **7 días** funciona todo. La barra superior muestra los días que quedan.
-- Cuando termina la prueba, FluidoDJ sigue abriendo con tu librería y tu configuración, pero no
-  reproduce hasta que lo compres.
+- Durante las primeras **140 horas de música** funciona todo. Solo cuenta el tiempo en que algo
+  suena (decks, escucha con CUE, AlbumWall, sampler), una sola vez aunque suenen dos decks a la
+  vez; el tiempo con todo en pausa no cuenta. La barra superior muestra las horas que quedan
+  (minutos en la última hora) y aparece un aviso cuando quedan 10 horas y 1 hora.
+- Cuando termina la prueba, el tema que está sonando llega al final pero no arranca nada nuevo.
+  FluidoDJ sigue abriendo con tu librería y tu configuración, pero no reproduce hasta que lo
+  compres.
 - **Microsoft Store**: compralo desde la ventana de licencia (**Comprar en Microsoft Store**);
   la licencia queda en tu cuenta de Microsoft.
 - **ideapixel.com.ar**: después de comprar te llega una clave de licencia por mail. Hacé clic en
