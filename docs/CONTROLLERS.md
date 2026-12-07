@@ -129,6 +129,8 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Reloop Digital Jockey 2 Interface Edition | `digitaljockey2interface` | Numbers from the Mixxx mapping; no hot cues | No |
 | Behringer DDM4000 | `ddm4000` | Numbers from the Mixxx mapping; faders, headphone buttons and crossfader only | No |
 | Stanton SCS.3m | `scs3m` | Numbers from the Mixxx mapping; flat mode set at start | No |
+| Akai LPD8 | `lpd8` | Numbers from the Mixxx mapping; factory program 1 numbers | No |
+| Korg nanoPAD2 | `nanopad2` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

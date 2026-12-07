@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Akai LPD8, factory program 1 (pads send notes 36-43, knobs CC 1-8, MIDI channel 1; facts
+     about the hardware). The Mixxx mapping expects the unit reprogrammed, so only these factory
+     numbers are used and the layout is FluidoDJ's own: lower pads = play A, cue A, cue B,
+     play B; upper pads = hot cues 1-2 of A and B; upper knobs = volume A, volume B,
+     crossfader, master; lower knobs = filter A, filter B, tempo A, tempo B. -->
+<CONTROLLER id="akai-lpd8" name="Akai LPD8" match="lpd8"
+            lacks="albumwall global.sampler deck.sync deck.jog"
+            source="Factory program numbers of the Akai LPD8" verified="no">
+  <GLOBAL ch="1">
+    <MAP note="0x24" target="deck.play@0"/>
+    <MAP note="0x25" target="deck.cue@0"/>
+    <MAP note="0x26" target="deck.cue@1"/>
+    <MAP note="0x27" target="deck.play@1"/>
+    <MAP note="0x28" target="deck.hotcue1@0"/>
+    <MAP note="0x29" target="deck.hotcue2@0"/>
+    <MAP note="0x2A" target="deck.hotcue1@1"/>
+    <MAP note="0x2B" target="deck.hotcue2@1"/>
+    <MAP cc="0x01" target="mixer.volume@0"/>
+    <MAP cc="0x02" target="mixer.volume@1"/>
+    <MAP cc="0x03" target="master.crossfader"/>
+    <MAP cc="0x04" target="master.volume"/>
+    <MAP cc="0x05" target="mixer.filter@0"/>
+    <MAP cc="0x06" target="mixer.filter@1"/>
+    <MAP cc="0x07" target="deck.tempo@0"/>
+    <MAP cc="0x08" target="deck.tempo@1"/>
+  </GLOBAL>
+</CONTROLLER>

@@ -11,7 +11,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 
 | Controller | Protocol | Status |
 |---|---|---|
-| Akai LPD8 | MIDI | later (script-only) |
+| Akai LPD8 | MIDI | done |
 | Akai MPD24 | MIDI | done |
 | Allen&Heath Xone K1/K2/K3 | MIDI | done |
 | American Audio Radius 2000 CH1 | MIDI | done |
@@ -83,7 +83,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Korg KAOSS DJ | MIDI | done |
 | Korg nanoKONTROL | MIDI | done |
 | Korg nanoKONTROL2 | MIDI | done |
-| Korg nanoPAD2 | MIDI | later (script-only) |
+| Korg nanoPAD2 | MIDI | done |
 | M-Audio X-Session Pro | MIDI | done |
 | M-Vave SMC-Mixer | MIDI | done |
 | M-Vave SMK-25 II | MIDI | later (script-only) |
