@@ -107,6 +107,11 @@ rows of each deck become tabs.
 A deck that is playing never takes a new track: pause it first. The library's status line says
 so when a load is refused.
 
+If a file is damaged or its encoding isn't supported, the status line says so and FluidoDJ
+repairs a copy in the background while you keep mixing: *Repaired: ... You can load it now.*
+The copy is saved in `%APPDATA%\FluidoDJ\Reparados` and your original file is never changed;
+loading the original plays the copy. A file with no audio left in it can't be repaired.
+
 The deck shows title, artist, BPM, key and time. Click the time to switch between elapsed and
 remaining.
 

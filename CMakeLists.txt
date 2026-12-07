@@ -227,6 +227,7 @@ target_sources(FluidoDJ PRIVATE
     src/analysis/TrackAnalyzer.cpp
     src/audio/AlbumWallChannel.cpp
     src/audio/AudioEngine.cpp
+    src/audio/TrackRepair.cpp
     src/audio/ChannelStrip.cpp
     src/audio/Deck.cpp
     src/audio/PlaybackGate.cpp
@@ -346,6 +347,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/MixAnalysisTests.cpp
     tests/MixPlayerTests.cpp
     tests/LoadGuardTests.cpp
+    tests/TrackRepairTests.cpp
     tests/bench/SyntheticMusic.cpp
     src/autodj/AlbumWallController.cpp
     src/autodj/AlbumWallForm.cpp
@@ -373,6 +375,7 @@ target_sources(FluidoDJTests PRIVATE
     src/app/Licence.cpp
     src/audio/AlbumWallChannel.cpp
     src/audio/AudioEngine.cpp
+    src/audio/TrackRepair.cpp
     src/i18n/Localisation.cpp
     src/analysis/TrackAnalyzer.cpp
     src/audio/ChannelStrip.cpp
@@ -393,7 +396,8 @@ target_sources(FluidoDJTests PRIVATE
     src/ui/KeyboardPanel.cpp)
 
 target_include_directories(FluidoDJTests PRIVATE src tests/bench)
-target_compile_definitions(FluidoDJTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=${FLUIDODJ_USE_CURL} JUCE_UNIT_TESTS=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_FLAC=1)
+target_compile_definitions(FluidoDJTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=${FLUIDODJ_USE_CURL} JUCE_UNIT_TESTS=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_FLAC=1
+    JUCE_USE_MP3AUDIOFORMAT=1)
 
 if(MSVC)
     target_compile_options(FluidoDJTests PRIVATE /utf-8)
@@ -438,6 +442,7 @@ target_sources(FluidoDJAnalysisBench PRIVATE
     tests/bench/AnalysisBench.cpp
     tests/bench/SyntheticMusic.cpp
     src/analysis/TrackAnalyzer.cpp
+    src/audio/TrackRepair.cpp
     src/genre/StyleCatalog.cpp
     src/genre/StyleCatalogData.cpp
     src/library/MusicalKey.cpp)
@@ -465,6 +470,7 @@ target_sources(FluidoDJGenreTool PRIVATE
     tools/genre/GenreTool.cpp
     tests/bench/SyntheticMusic.cpp
     src/analysis/TrackAnalyzer.cpp
+    src/audio/TrackRepair.cpp
     src/genre/GenreFeatures.cpp
     src/genre/GenreModel.cpp
     src/genre/GenreModelData.cpp

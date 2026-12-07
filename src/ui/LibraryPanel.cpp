@@ -577,11 +577,21 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
     {
         const auto why = ! file.existsAsFile() ? TRANS ("the file is missing")
                        : ! engine.canLoad (file) ? TRANS ("this file type is not supported")
+                       : engine.isRepairing (file) ? TRANS ("the file is damaged or its encoding is not supported. Repairing a copy in the background...")
+                       : engine.couldNotRepair (file) ? TRANS ("the file is damaged and could not be repaired")
                        : TRANS ("the file is damaged or its encoding is not supported");
         loadError = TRANS ("Could not load {file} on deck {deck}: {why}")
                         .replace ("{file}", file.getFileName())
                         .replace ("{deck}", deck == 0 ? "A" : "B")
                         .replace ("{why}", why);
+        updateStatus();
+    };
+
+    engine.onRepairFinished = [this] (const juce::File& file, bool repaired)
+    {
+        loadError = (repaired ? TRANS ("Repaired: {file}. You can load it now.")
+                              : TRANS ("Could not repair {file}: there is no audio to rescue in it."))
+                        .replace ("{file}", file.getFileName());
         updateStatus();
     };
 
@@ -596,6 +606,7 @@ LibraryPanel::~LibraryPanel()
     streaming.onDownloadFailed = nullptr;
     engine.onLoadRefused = nullptr;
     engine.onLoadFailed = nullptr;
+    engine.onRepairFinished = nullptr;
 
     for (auto* source : std::initializer_list<juce::ChangeBroadcaster*> { &library, &history, &focus, &settings, &localisation,
                                                                           &engine.getDeck (0), &engine.getDeck (1), &analysis })
