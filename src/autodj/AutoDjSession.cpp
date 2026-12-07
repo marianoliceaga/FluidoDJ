@@ -98,6 +98,20 @@ void AutoDjSession::refreshPool (int keep)
     plan = replanAfter (spec, pool, plan, keep, excludingRemoved());
 }
 
+void AutoDjSession::dropTracks (const juce::StringArray& ids, int keep)
+{
+    const auto isDropped = [&] (const TrackPtr& t) { return ids.contains (t->id); };
+    rawPool.erase (std::remove_if (rawPool.begin(), rawPool.end(), isDropped), rawPool.end());
+    pool.erase (std::remove_if (pool.begin(), pool.end(), isDropped), pool.end());
+
+    if (! started)
+        return;
+
+    auto changes = excludingRemoved();
+    changes.excludeIds.addArray (ids);
+    plan = replanAfter (spec, pool, plan, keep, changes);
+}
+
 void AutoDjSession::setOverride (const juce::String& trackId, const BpmOverride& value, int keep)
 {
     overrides[trackId] = value;

@@ -297,6 +297,100 @@ public:
     }
 };
 
+class LibraryRemoveTests : public juce::UnitTest
+{
+public:
+    LibraryRemoveTests() : juce::UnitTest ("Library: removing tracks", "FluidoDJ") {}
+
+    void runTest() override
+    {
+        const auto dir = juce::File::createTempFile ("fluidodj-remove");
+        dir.createDirectory();
+        const auto a = dir.getChildFile ("a.wav"), b = dir.getChildFile ("b.wav"), c = dir.getChildFile ("c.wav");
+        writeTaggedWav (a, "Artist A", "Title A", "125", "8A");
+        writeTaggedWav (b, "Artist B", "Title B", "130", "9A");
+        writeTaggedWav (c, "Artist C", "Title C", "128", "10A");
+
+        const auto dbFile = dir.getSiblingFile ("fluidodj-remove-test.db");
+        dbFile.deleteFile();
+
+        {
+            Database db (dbFile.getFullPathName());
+            Library library (db);
+            library.addFolder (dir);
+            waitForScan (library);
+            expectEquals ((int) library.getTracks().size(), 3);
+
+            std::array<double, 8> cues;
+            cues.fill (-1.0);
+            cues[0] = 12.5;
+            library.setHotcues (a, cues);
+
+            beginTest ("Removed tracks leave the collection, not the disk, and lose their hotcues");
+            expectEquals (library.removeTracks ({ a, b }), 2);
+            expectEquals ((int) library.getTracks().size(), 1);
+            expect (library.findTrack (a) == nullptr);
+            expect (library.isRemoved (a) && library.isRemoved (b) && ! library.isRemoved (c));
+            expectEquals (library.getRemovedCount(), 2);
+            expect (a.existsAsFile() && b.existsAsFile());
+            expectEquals (library.getHotcues (a)[0], -1.0);
+
+            beginTest ("A rescan does not bring them back");
+            library.rescan();
+            waitForScan (library);
+            expectEquals ((int) library.getTracks().size(), 1);
+
+            beginTest ("A changed file stays removed");
+            writeTaggedWav (b, "Artist B", "New title", "130", "9A");
+            b.setLastModificationTime (juce::Time::getCurrentTime() + juce::RelativeTime::minutes (1));
+            library.rescan();
+            waitForScan (library);
+            expect (library.findTrack (b) == nullptr);
+
+            beginTest ("An import does not bring them back");
+            CollectionImporter::Track imported;
+            imported.file = a;
+            imported.bpm = 125.0;
+            expectEquals (library.importTracksNow ({ imported }).added, 0);
+            expect (library.findTrack (a) == nullptr);
+        }
+
+        beginTest ("They stay removed after reopening");
+        {
+            Database db (dbFile.getFullPathName());
+            Library library (db);
+            expectEquals ((int) library.getTracks().size(), 1);
+            expectEquals (library.getRemovedCount(), 2);
+            library.rescan();
+            waitForScan (library);
+            expectEquals ((int) library.getTracks().size(), 1);
+
+            beginTest ("A removed file deleted from disk is forgotten");
+            a.deleteFile();
+            library.rescan();
+            waitForScan (library);
+            expectEquals (library.getRemovedCount(), 1);
+
+            beginTest ("Restore brings back every removed track");
+            library.restoreRemovedTracks();
+            waitForScan (library);
+            expectEquals (library.getRemovedCount(), 0);
+            expectEquals ((int) library.getTracks().size(), 2);
+            const auto* restored = library.findTrack (b);
+            expect (restored != nullptr);
+            if (restored != nullptr)
+                expectEquals (restored->title, juce::String ("New title"));
+        }
+
+        dbFile.deleteFile();
+        dbFile.getSiblingFile (dbFile.getFileName() + "-wal").deleteFile();
+        dbFile.getSiblingFile (dbFile.getFileName() + "-shm").deleteFile();
+        dir.deleteRecursively();
+    }
+};
+
+static LibraryRemoveTests libraryRemoveTests;
+
 class LibraryLinkTests : public juce::UnitTest
 {
 public:

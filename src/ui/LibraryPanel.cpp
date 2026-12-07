@@ -1128,7 +1128,7 @@ void LibraryPanel::showTrackMenu (int row)
         if (t.bpm <= 0.0 || ! t.key.isValid() || t.genre.isEmpty())
             missing.add (t.file);
 
-    enum { analyseSelected = 1, analyseMissing, analyseFolder, cancel, loadA, loadB };
+    enum { analyseSelected = 1, analyseMissing, analyseFolder, cancel, loadA, loadB, removeSelected };
 
     juce::PopupMenu menu;
     menu.addItem (analyseSelected, selected.size() == 1 ? TRANS ("Analyse BPM/Key/Genre")
@@ -1146,6 +1146,12 @@ void LibraryPanel::showTrackMenu (int row)
     menu.addItem (loadA, TRANS ("Load on deck A"), selected.size() == 1);
     menu.addItem (loadB, TRANS ("Load on deck B"), selected.size() == 1);
 
+    menu.addSeparator();
+    menu.addItem (removeSelected, selected.size() == 1 ? TRANS ("Remove from Collection")
+                                                        : TRANS ("Remove from Collection") + " (" + juce::String (selected.size())
+                                                            + " " + TRANS ("tracks") + ")",
+                  ! selected.isEmpty());
+
     juce::Component::SafePointer<LibraryPanel> safeThis (this);
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(),
                         [safeThis, selected, missing] (int result)
@@ -1161,6 +1167,7 @@ void LibraryPanel::showTrackMenu (int row)
             case cancel:          safeThis->analysis.cancelAll(); break;
             case loadA:           safeThis->loadSelected (0); break;
             case loadB:           safeThis->loadSelected (1); break;
+            case removeSelected:  safeThis->removeSelectedTracks(); return; // the dialog gives focus back
             default:              break;
         }
 
@@ -1482,6 +1489,44 @@ bool LibraryPanel::selectAllTracks()
         return false;
 
     collectionTable.selectRangeOfRows (0, (int) visible.size() - 1, true);
+    return true;
+}
+
+bool LibraryPanel::removeSelectedTracks()
+{
+    if (! showingCollection())
+        return false;
+
+    const auto files = getSelectedFiles();
+    if (files.isEmpty())
+        return false;
+
+    const auto question = files.size() == 1
+        ? TRANS ("Remove this track from the Collection?") + "\n" + files[0].getFileName()
+        : TRANS ("Remove these tracks from the Collection?") + " (" + juce::String (files.size()) + ")";
+
+    const auto options = juce::MessageBoxOptions::makeOptionsOkCancel (
+        juce::MessageBoxIconType::QuestionIcon, TRANS ("Remove from Collection"),
+        question + "\n\n" + TRANS ("The files are not deleted. Their hotcues are. Removed tracks don't come back when "
+                                    "the folders are scanned; Preferences > Library can restore them."),
+        TRANS ("Remove"), TRANS ("Cancel"), this);
+
+    juce::Component::SafePointer<LibraryPanel> safeThis (this);
+    juce::AlertWindow::showAsync (options, [safeThis, files] (int result)
+    {
+        if (safeThis == nullptr)
+            return;
+
+        if (result == 1)
+        {
+            safeThis->collectionTable.deselectAllRows();
+            safeThis->library.removeTracks (files);
+        }
+
+        if (safeThis->onReturnFocus != nullptr)
+            safeThis->onReturnFocus();
+    });
+
     return true;
 }
 

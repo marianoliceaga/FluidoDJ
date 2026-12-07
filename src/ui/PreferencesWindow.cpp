@@ -166,7 +166,11 @@ LibraryPrefsPanel::LibraryPrefsPanel (Library& lib)
     importButton.setTooltip (TRANS ("Exported collection: iTunes Library.xml, Traktor collection.nml or Rekordbox XML. Only fills in BPM, key and grid that are still unknown."));
     importButton.onClick = [this] { importCollection(); };
 
-    for (auto* c : std::initializer_list<juce::Component*> { &title, &list, &addButton, &removeButton, &rescanButton, &importButton, &status })
+    restoreButton.setTooltip (TRANS ("Brings back every track removed from the Collection."));
+    restoreButton.onClick = [this] { library.restoreRemovedTracks(); };
+
+    for (auto* c : std::initializer_list<juce::Component*> { &title, &list, &addButton, &removeButton, &rescanButton, &importButton,
+                                                             &restoreButton, &status })
         addAndMakeVisible (c);
 
     library.addChangeListener (this);
@@ -194,7 +198,9 @@ void LibraryPrefsPanel::resized()
     importButton.setBounds (buttons.removeFromRight (190));
 
     area.removeFromBottom (6);
-    status.setBounds (area.removeFromBottom (24));
+    auto statusRow = area.removeFromBottom (24);
+    restoreButton.setBounds (statusRow.removeFromRight (260));
+    status.setBounds (statusRow);
     area.removeFromBottom (6);
     list.setBounds (area);
 }
@@ -216,6 +222,10 @@ void LibraryPrefsPanel::refresh()
                         + (importMessage.isNotEmpty() ? "  |  " + importMessage : juce::String()),
                     juce::dontSendNotification);
     importButton.setEnabled (! library.isImporting());
+
+    const auto removed = library.getRemovedCount();
+    restoreButton.setButtonText (TRANS ("Restore removed tracks") + " (" + juce::String (removed) + ")");
+    restoreButton.setEnabled (removed > 0);
 }
 
 void LibraryPrefsPanel::importCollection()

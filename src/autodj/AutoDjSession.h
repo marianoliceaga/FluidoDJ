@@ -40,6 +40,10 @@ public:
     /** "Recuperar": the removed tracks may be planned again. */
     void restoreRemoved (int keep);
 
+    /** Tracks taken out of the collection: they leave the pool and what has not played
+        is planned again without them (the one playing goes on). */
+    void dropTracks (const juce::StringArray& ids, int keep);
+
     /** A BPM (and key) set by hand for a track, or taken away; the plan follows. */
     void setOverride (const juce::String& trackId, const BpmOverride& value, int keep);
     void clearOverride (const juce::String& trackId, int keep);

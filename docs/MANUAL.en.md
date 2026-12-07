@@ -250,8 +250,16 @@ and meter, plus:
 - `Ctrl + A` selects every track the list shows (while searching, only the results), for
   example to analyse them all at once. `Ctrl`-click and `Shift`-click select several.
 - Right-click a track for **Analyse BPM/Key/Genre**, **Analyse all tracks without
-  BPM/Key/Genre**, **Analyse a folder and its subfolders...**, **Cancel analysis** and
-  **Load on deck A / B**.
+  BPM/Key/Genre**, **Analyse a folder and its subfolders...**, **Cancel analysis**,
+  **Load on deck A / B** and **Remove from Collection**.
+
+### Removing tracks from the Collection
+
+Select one or more tracks and right-click > **Remove from Collection** (or press `Delete`).
+FluidoDJ asks first. The files stay on disk; only the Collection forgets them, along with
+their hotcues. Removed tracks don't come back when the folders are rescanned or a collection is
+imported, and AlbumWall stops planning them (a removed track that is playing finishes
+normally). **Preferences > Library > Restore removed tracks** brings them all back.
 
 ### Music folders
 
@@ -487,6 +495,7 @@ these. **Export...** and **Import...** save and load your shortcuts to a file.
 | `Enter` | Load selected track |
 | `Ctrl + F` | Search the library |
 | `Ctrl + A` | Select all the tracks in the list |
+| `Delete` | Remove the selected tracks from the Collection (asks first) |
 | `F5` | Library mode |
 | `Ctrl + R` | Record on/off |
 | `Ctrl + =` / `Ctrl + -` | Zoom waveforms in / out |
@@ -584,7 +593,7 @@ kills) light up on the controller. Assignments are saved automatically.
 |---|---|
 | **Audio** | Device type (ASIO, Windows Audio/WASAPI...), master output, headphones (cue) output, sample rate, buffer size, the device's control panel, test tone |
 | **Keyboard** | Shortcuts (see above) |
-| **Library** | Music folders, Rescan, Import collection |
+| **Library** | Music folders, Rescan, Import collection, Restore removed tracks |
 | **Controllers** | Connected MIDI controllers, built-in mappings on/off, back to the built-in mapping |
 | **Sampler** | The eight sampler sounds and the sampler level |
 | **General** | Language (Spanish, English or system default), key notation, recording format and folder, look up missing genres online (Discogs) |

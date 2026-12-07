@@ -9,6 +9,7 @@
 #include <array>
 #include <functional>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace bati
@@ -48,6 +49,17 @@ public:
     void rescan();
     bool isScanning() const { return scanner != nullptr; }
 
+    /** Takes tracks out of the collection without touching the files. They stay out when
+        the folders are scanned again or imported again, until restoreRemovedTracks().
+        Their hotcues are deleted. Returns how many were removed. */
+    int removeTracks (const juce::Array<juce::File>&);
+
+    /** Brings every removed track back (and rescans, to catch files changed meanwhile). */
+    void restoreRemovedTracks();
+
+    int getRemovedCount() const { return (int) removedPaths.size(); }
+    bool isRemoved (const juce::File& f) const { return removedPaths.count (f.getFullPathName()) > 0; }
+
     /** Hotcues of a file (seconds, -1 = empty); any file, in the collection or not. */
     std::array<double, 8> getHotcues (const juce::File&) const;
     void setHotcues (const juce::File&, const std::array<double, 8>&);
@@ -86,6 +98,7 @@ private:
     Database& db;
     std::vector<TrackInfo> tracks;
     std::unordered_map<juce::String, size_t> indexByPath;
+    std::unordered_set<juce::String> removedPaths; // taken out by the user (rows kept with removed = 1)
     std::unique_ptr<Scanner> scanner;
     int scannedCount = 0;
     bool rescanPending = false;

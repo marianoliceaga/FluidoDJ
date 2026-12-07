@@ -968,8 +968,40 @@ void AlbumWallController::changeListenerCallback (juce::ChangeBroadcaster*)
     libraryChanged();
 }
 
+void AlbumWallController::dropRemovedTracks()
+{
+    if (library.getRemovedCount() == 0)
+        return;
+
+    const auto removed = [this] (const autodj::TrackPtr& t)
+    {
+        return t->provider == "library" && library.isRemoved (juce::File (t->location));
+    };
+
+    if (search.has_value())
+        for (auto it = search->found.begin(); it != search->found.end();)
+            it = removed (it->second) ? search->found.erase (it) : std::next (it);
+
+    juce::StringArray gone;
+    for (const auto& t : session.getPool())
+        if (removed (t))
+            gone.add (t->id);
+
+    for (const auto& id : gone)
+        awaitingLibrary.erase (id);
+
+    if (! gone.isEmpty())
+    {
+        session.dropTracks (gone, keepIndex());
+        if (session.hasPlan())
+            planChanged();
+    }
+}
+
 void AlbumWallController::libraryChanged()
 {
+    dropRemovedTracks();
+
     if (awaitingLibrary.empty())
         return;
 
