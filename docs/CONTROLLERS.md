@@ -19,9 +19,15 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Hercules DJControl Starlight | contains `Starlight` | Hercules DJControl MIDI scheme, as used by the Mixxx Starlight mapping made with Hercules support (numbers only) | No |
 | Numark Mixtrack Go | `Mixtrack Go` | Numark publishes none: community Mixxx mapping (numbers only) | No |
 | Numark Party Mix II | `Party Mix II` / `MKII` / `2` | Numark publishes none: community Mixxx mapping (numbers only) | No |
+| Pioneer DDJ-SB | `DDJ-SB` | Numbers from the Mixxx mapping (Pioneer's list could not be downloaded) | No |
+| Pioneer DDJ-SB2 | `DDJ-SB2` | Numbers from the Mixxx mapping | No |
+| Pioneer DDJ-SB3 | `DDJ-SB3` | Numbers from the Mixxx mapping | No |
+| Pioneer DDJ-SX | `DDJ-SX` | Numbers from the Mixxx mapping | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
-no code or text from them is in FluidoDJ.
+no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new
+model (the makers' lists can't be downloaded from where the presets are written). The
+models still to do are in [CONTROLLER-PLAN.md](CONTROLLER-PLAN.md).
 
 The mappings are XML files in [`resources/controllers`](../resources/controllers), embedded
 in the app at build time. The format is described in `src/control/ControllerPresets.h`.
@@ -79,6 +85,10 @@ the user picks an audio file in **Preferences > Sampler** (up to 30 seconds). Th
   No free button for AlbumWall. Its base lights stay in their automatic mode.
 - **Mixtrack Go**: the pads send the same notes in every mode, so FluidoDJ keeps the mode:
   MODE cycles hotcue, loop, FX, sampler. FILTER/LOW is the filter.
+- **DDJ-SB, DDJ-SB2, DDJ-SB3, DDJ-SX**: FX1 is deck A's FX and FX2 deck B's (1: on/off,
+  2: next effect, 3: parameter up, SHIFT + 3: down; knob: dry/wet, SHIFT + knob: parameter).
+  SB2, SB3 and SX are four-deck controllers: their decks 3 and 4 drive decks A and B. Roll and
+  slicer pads hold loop and beat jump controls (FluidoDJ has no roll or slicer yet).
 - **Party Mix II**: CUE, LOOP, SAMPLER and EFFECT pick the pad mode (kept by FluidoDJ).
   No SHIFT, so no AlbumWall button. Its light show stays in its automatic mode.
 

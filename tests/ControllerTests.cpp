@@ -66,8 +66,8 @@ public:
                 expect (preset.mappings.size() >= 20, file);
             }
 
-            expectEquals (files, 9);
-            expectEquals ((int) ControllerPresets::getBuiltIn().size(), 9);
+            expect (files >= 10, "presets: " + juce::String (files));
+            expectEquals ((int) ControllerPresets::getBuiltIn().size(), files);
         }
 
         beginTest ("Every preset drives the essentials on both decks");
@@ -131,7 +131,8 @@ public:
             expectEquals (idFor ("Party Mix II"), juce::String ("numark-party-mix-2"));
             expectEquals (idFor ("PARTYMIX MKII MIDI"), juce::String ("numark-party-mix-2"));
             expectEquals (idFor ("Launchpad Mini"), juce::String ("-"));
-            expectEquals (idFor ("DDJ-SB3"), juce::String ("-"));
+            expectEquals (idFor ("DDJ-SB3"), juce::String ("pioneer-ddj-sb3"));
+            expectEquals (idFor ("Unknown Box 3000"), juce::String ("-"));
         }
 
         beginTest ("DDJ-RB messages");

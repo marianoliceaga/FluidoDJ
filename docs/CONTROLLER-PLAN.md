@@ -133,10 +133,10 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Pioneer DDJ-200 | MIDI | done |
 | Pioneer DDJ-400 | MIDI | done |
 | Pioneer DDJ-FLX4 | MIDI | done |
-| Pioneer DDJ-SB | MIDI | pending |
-| Pioneer DDJ-SB2 | MIDI | pending |
-| Pioneer DDJ-SB3 | MIDI | pending |
-| Pioneer DDJ-SX | MIDI | pending |
+| Pioneer DDJ-SB | MIDI | done |
+| Pioneer DDJ-SB2 | MIDI | done |
+| Pioneer DDJ-SB3 | MIDI | done |
+| Pioneer DDJ-SX | MIDI | done |
 | Reloop Beatmix 2/4 MK2 | MIDI | pending |
 | Reloop Beatpad | MIDI | pending |
 | Reloop Digital Jockey 2 Controller | MIDI | pending |

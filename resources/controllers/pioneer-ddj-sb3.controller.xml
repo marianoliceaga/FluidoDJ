@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pioneer DJ DDJ-SB3. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping because the maker's list could not be downloaded; the layout
+     below is FluidoDJ's own. Four-deck controller: its decks 3 and 4 drive decks A and B.
+     The pads send their own notes in each pad mode (the controller keeps the mode).
+     The VINYL button is kept by the controller: in vinyl mode a touched jog sends 0x36. -->
+<CONTROLLER id="pioneer-ddj-sb3" name="Pioneer DDJ-SB3" match="ddjsb3"
+            source="Message numbers from the Mixxx DDJ-SB3 mapping (numbers only)" verified="no">
+  <INIT bytes="F0 00 20 7F 03 01 F7"/>
+  <GLOBAL ch="7">
+    <MAP cc="0x40" mode="relative" target="library.scroll"/>
+    <MAP cc="0x64" mode="relative" target="library.scroll"/>
+    <MAP note="0x41" target="library.mode"/>
+    <MAP note="0x46" target="library.load@0"/>
+    <MAP note="0x47" target="library.load@1"/>
+    <MAP note="0x48" target="library.load@0"/>
+    <MAP note="0x49" target="library.load@1"/>
+    <!-- SHIFT + LOAD: AlbumWall Take Over / Back -->
+    <MAP note="0x58" target="global.albumWallToggle"/>
+    <MAP note="0x59" target="global.albumWallToggle"/>
+    <MAP note="0x60" target="global.albumWallToggle"/>
+    <MAP note="0x61" target="global.albumWallToggle"/>
+    <MAP cc="0x1F" lsb="0x3F" target="master.crossfader"/>
+    <MAP cc="0x08" lsb="0x28" target="master.volume"/>
+    <MAP cc="0x0D" lsb="0x2D" target="master.phones"/>
+    <MAP cc="0x17" lsb="0x37" target="mixer.filter@0"/>
+    <MAP cc="0x18" lsb="0x38" target="mixer.filter@1"/>
+    <MAP cc="0x19" lsb="0x39" target="mixer.filter@0"/>
+    <MAP cc="0x1A" lsb="0x3A" target="mixer.filter@1"/>
+  </GLOBAL>
+  <!-- FX1 (left) is deck A's FX, FX2 (right) deck B's -->
+  <GLOBAL ch="5">
+    <MAP note="0x47" target="deck.fx@0"/>
+    <MAP note="0x48" target="deck.fxNext@0"/>
+    <MAP note="0x49" target="deck.fxAmountUp@0"/>
+    <MAP note="0x65" target="deck.fxAmountDown@0"/>
+    <MAP cc="0x06" lsb="0x26" target="fx.wet@0"/>
+    <MAP cc="0x12" lsb="0x32" target="fx.amount@0"/>
+  </GLOBAL>
+  <GLOBAL ch="6">
+    <MAP note="0x47" target="deck.fx@1"/>
+    <MAP note="0x48" target="deck.fxNext@1"/>
+    <MAP note="0x49" target="deck.fxAmountUp@1"/>
+    <MAP note="0x65" target="deck.fxAmountDown@1"/>
+    <MAP cc="0x06" lsb="0x26" target="fx.wet@1"/>
+    <MAP cc="0x12" lsb="0x32" target="fx.amount@1"/>
+  </GLOBAL>
+  <DECKS ch="1 2 3 4">
+    <MAP note="0x0B" target="deck.play"/>
+    <MAP note="0x0C" target="deck.cue"/>
+    <MAP note="0x58" target="deck.sync"/>
+    <MAP note="0x5C" target="deck.master"/>
+    <MAP note="0x1A" target="deck.keyLock"/>
+    <MAP note="0x60" target="deck.tempoRange"/>
+    <MAP cc="0x00" lsb="0x20" target="deck.tempo" invert="yes"/>
+    <MAP cc="0x05" lsb="0x25" target="deck.tempo" invert="yes"/>
+    <MAP note="0x36" target="deck.jogTouch"/>
+    <MAP note="0x67" target="deck.jogTouch"/>
+    <MAP cc="0x21" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x22" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x23" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x1F" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x26" mode="relative64" target="deck.jog"/>
+    <MAP note="0x14" target="deck.loop"/>
+    <MAP note="0x50" target="deck.loop"/>
+    <MAP note="0x12" target="deck.loopHalve"/>
+    <MAP note="0x13" target="deck.loopDouble"/>
+    <MAP note="0x61" target="deck.loopIn"/>
+    <MAP note="0x62" target="deck.loopOut"/>
+    <MAP note="0x54" target="deck.headphoneCue"/>
+    <MAP cc="0x13" lsb="0x33" target="mixer.volume"/>
+    <MAP cc="0x04" lsb="0x24" target="mixer.gain"/>
+    <MAP cc="0x07" lsb="0x27" target="mixer.high"/>
+    <MAP cc="0x0B" lsb="0x2B" target="mixer.mid"/>
+    <MAP cc="0x0F" lsb="0x2F" target="mixer.low"/>
+    <LED cc="0x02" target="deck.vu" max="0x75"/>
+  </DECKS>
+  <!-- Performance pads (SHIFT + pad sends the pad's note + 8) -->
+  <DECKS ch="8 9 10 11">
+    <PADS note="0x00" count="8" target="deck.hotcue{n}"/>
+    <PADS note="0x08" count="8" target="deck.deleteHotcue{n}"/>
+    <PADS note="0x30" count="4" target="global.sampler{n}" first="1 5"/>
+    <MAP note="0x42" target="deck.jumpBack"/>
+    <MAP note="0x43" target="deck.jumpForward"/>
+    <PADS note="0x48" count="4" target="deck.jumpBack"/>
+    <PADS note="0x4C" count="4" target="deck.jumpForward"/>
+  </DECKS>
+</CONTROLLER>
