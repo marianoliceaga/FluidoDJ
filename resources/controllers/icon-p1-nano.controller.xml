@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Icon P1-Nano. Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. A Mackie-style surface: faders send pitch bend
+     on MIDI channels 1-4 and 9 = volume A, volume B, tempo A, tempo B, master. Knobs 1-4 = high
+     A, high B, filter A, filter B. Transport buttons drive deck A; REC 1-2 = play/cue B, REC 3-4 =
+     sync A/B, SOLO 1-2 = headphones A/B, MUTE 1-2 = FX A/B; the arrow keys scroll the library
+     (left/right load A/B). The touch pads: hot cues 1-4 of A and B (MIDI channel 3), sampler 1-8
+     (channel 4). Its jog wheel uses a scheme FluidoDJ does not read yet. -->
+<CONTROLLER id="icon-p1-nano" name="Icon P1-Nano" match="p1nano"
+            lacks="albumwall deck.jog master.crossfader"
+            source="Message numbers from the Mixxx Icon P1-Nano mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP pitch="yes" target="mixer.volume@0"/>
+  </GLOBAL>
+  <GLOBAL ch="2">
+    <MAP pitch="yes" target="mixer.volume@1"/>
+  </GLOBAL>
+  <GLOBAL ch="3">
+    <MAP pitch="yes" target="deck.tempo@0"/>
+  </GLOBAL>
+  <GLOBAL ch="4">
+    <MAP pitch="yes" target="deck.tempo@1"/>
+  </GLOBAL>
+  <GLOBAL ch="9">
+    <MAP pitch="yes" target="master.volume"/>
+  </GLOBAL>
+  <GLOBAL ch="1">
+    <MAP cc="0x10" target="mixer.high@0"/>
+    <MAP cc="0x11" target="mixer.high@1"/>
+    <MAP cc="0x12" target="mixer.filter@0"/>
+    <MAP cc="0x13" target="mixer.filter@1"/>
+    <MAP note="0x5E" target="deck.play@0"/>
+    <MAP note="0x5D" target="deck.cue@0"/>
+    <MAP note="0x5B" target="deck.jumpBack@0"/>
+    <MAP note="0x5C" target="deck.jumpForward@0"/>
+    <MAP note="0x56" target="deck.loop@0"/>
+    <MAP note="0x00" target="deck.play@1"/>
+    <MAP note="0x01" target="deck.cue@1"/>
+    <MAP note="0x02" target="deck.sync@0"/>
+    <MAP note="0x03" target="deck.sync@1"/>
+    <MAP note="0x08" target="deck.headphoneCue@0"/>
+    <MAP note="0x09" target="deck.headphoneCue@1"/>
+    <MAP note="0x10" target="deck.fx@0"/>
+    <MAP note="0x11" target="deck.fx@1"/>
+    <MAP note="0x60" target="library.up"/>
+    <MAP note="0x61" target="library.down"/>
+    <MAP note="0x62" target="library.load@0"/>
+    <MAP note="0x63" target="library.load@1"/>
+    <MAP note="0x64" target="library.mode"/>
+  </GLOBAL>
+  <GLOBAL ch="3">
+    <MAP note="0x00" target="deck.hotcue1@0"/>
+    <MAP note="0x01" target="deck.hotcue2@0"/>
+    <MAP note="0x02" target="deck.hotcue3@0"/>
+    <MAP note="0x03" target="deck.hotcue4@0"/>
+    <MAP note="0x04" target="deck.hotcue1@1"/>
+    <MAP note="0x05" target="deck.hotcue2@1"/>
+    <MAP note="0x06" target="deck.hotcue3@1"/>
+    <MAP note="0x07" target="deck.hotcue4@1"/>
+  </GLOBAL>
+  <GLOBAL ch="4">
+    <MAP note="0x00" target="global.sampler1"/>
+    <MAP note="0x01" target="global.sampler2"/>
+    <MAP note="0x02" target="global.sampler3"/>
+    <MAP note="0x03" target="global.sampler4"/>
+    <MAP note="0x04" target="global.sampler5"/>
+    <MAP note="0x05" target="global.sampler6"/>
+    <MAP note="0x06" target="global.sampler7"/>
+    <MAP note="0x07" target="global.sampler8"/>
+  </GLOBAL>
+</CONTROLLER>

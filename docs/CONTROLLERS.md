@@ -131,6 +131,10 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Stanton SCS.3m | `scs3m` | Numbers from the Mixxx mapping; flat mode set at start | No |
 | Akai LPD8 | `lpd8` | Numbers from the Mixxx mapping; factory program 1 numbers | No |
 | Korg nanoPAD2 | `nanopad2` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Soundless joyMIDI | `joymidi` | Numbers from the Mixxx mapping; joystick and motion sensor left to MIDI Learn | No |
+| Icon P1-Nano | `p1nano` | Numbers from the Mixxx mapping; jog wheel not mapped | No |
+| M-Vave SMK-25 II | `smk25` | Numbers from the Mixxx mapping; keyboard; knobs drive deck A | No |
+| Arturia KeyLab Mk 1 | `keylab49` and the other sizes | Numbers from the Mixxx mapping; keyboard; knobs drive deck A | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

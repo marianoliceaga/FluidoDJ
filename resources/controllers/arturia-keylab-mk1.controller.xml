@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Arturia KeyLab (Mk 1). Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Transport buttons and the
+     knobs drive deck A (play, stop = cue, forward/back jump, loop; gain, high, mid, low,
+     filter). The pads (MIDI channel 10): top row play B, cue B, sync A, sync B; second row hot
+     cues 1-2 of A and B; lower rows sampler 1-8. The category encoder scrolls the library,
+     its push loads deck A; the value encoder's push loads deck B. Buttons send controller
+     changes (127 pressed); the encoder sends 64 +/- steps. -->
+<CONTROLLER id="arturia-keylab-mk1" name="Arturia KeyLab Mk 1" match="keylab25|keylab49|keylab61|keylab88"
+            lacks="albumwall deck.jog deck.tempo mixer.volume mixer.filter master.crossfader"
+            source="Message numbers from the Mixxx Arturia KeyLab Mk 1 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x07" target="master.volume"/>
+    <MAP cc="0x00" target="master.phones"/>
+    <MAP cc="0x02" target="deck.play@0"/>
+    <MAP cc="0x01" target="deck.cue@0"/>
+    <MAP cc="0x04" target="deck.jumpForward@0"/>
+    <MAP cc="0x05" target="deck.jumpBack@0"/>
+    <MAP cc="0x37" target="deck.loop@0"/>
+    <MAP cc="0x4A" target="mixer.gain@0"/>
+    <MAP cc="0x47" target="mixer.high@0"/>
+    <MAP cc="0x4C" target="mixer.mid@0"/>
+    <MAP cc="0x4D" target="mixer.low@0"/>
+    <MAP cc="0x5D" target="mixer.filter@0"/>
+    <MAP cc="0x70" mode="relative64" target="library.scroll"/>
+    <MAP cc="0x71" target="library.load@0"/>
+    <MAP cc="0x73" target="library.load@1"/>
+  </GLOBAL>
+  <GLOBAL ch="10">
+    <MAP note="0x30" target="deck.play@1"/>
+    <MAP note="0x31" target="deck.cue@1"/>
+    <MAP note="0x32" target="deck.sync@0"/>
+    <MAP note="0x33" target="deck.sync@1"/>
+    <MAP note="0x2C" target="deck.hotcue1@0"/>
+    <MAP note="0x2D" target="deck.hotcue2@0"/>
+    <MAP note="0x2E" target="deck.hotcue1@1"/>
+    <MAP note="0x2F" target="deck.hotcue2@1"/>
+    <MAP note="0x24" target="global.sampler1"/>
+    <MAP note="0x25" target="global.sampler2"/>
+    <MAP note="0x26" target="global.sampler3"/>
+    <MAP note="0x27" target="global.sampler4"/>
+    <MAP note="0x28" target="global.sampler5"/>
+    <MAP note="0x29" target="global.sampler6"/>
+    <MAP note="0x2A" target="global.sampler7"/>
+    <MAP note="0x2B" target="global.sampler8"/>
+  </GLOBAL>
+</CONTROLLER>

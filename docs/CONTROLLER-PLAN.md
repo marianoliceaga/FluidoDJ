@@ -18,7 +18,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | American Audio Radius 2000 CH2 | MIDI | done |
 | American Audio VMS2 | MIDI | done |
 | American Audio VMS4/4.1 | MIDI | done |
-| Arturia KeyLab Mk 1 | MIDI | later (script-only) |
+| Arturia KeyLab Mk 1 | MIDI | done |
 | Behringer BCD2000 | MIDI | done |
 | Behringer BCD3000 | MIDI | done |
 | Behringer BCD3000 Advanced | MIDI | done |
@@ -74,7 +74,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Hercules DJControl Starlight | MIDI | done |
 | Hercules P32 DJ | MIDI | done |
 | Icon iControls | MIDI | done |
-| Icon P1-Nano MIDI 1 | MIDI | later (script-only) |
+| Icon P1-Nano MIDI 1 | MIDI | done |
 | Intech TEK2 | MIDI | later (script-only) |
 | Ion Discover DJ | MIDI | done |
 | Ion Discover DJ Pro | MIDI | done |
@@ -86,7 +86,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Korg nanoPAD2 | MIDI | done |
 | M-Audio X-Session Pro | MIDI | done |
 | M-Vave SMC-Mixer | MIDI | done |
-| M-Vave SMK-25 II | MIDI | later (script-only) |
+| M-Vave SMK-25 II | MIDI | done |
 | MIDI for light | MIDI | not a device (use MIDI Learn) |
 | MIDI Keyboard | MIDI | not a device (use MIDI Learn) |
 | MidiTech MidiControl | MIDI | done |
@@ -147,7 +147,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Reloop Terminal Mix 2/4 | MIDI | done |
 | Roland DJ-505 | MIDI | done |
 | Sony SixxAxis | HID | pending |
-| Soundless joyMIDI | MIDI | later (script-only) |
+| Soundless joyMIDI | MIDI | done |
 | Stanton DJC.4 | MIDI | done |
 | Stanton SCS.1d (unfinished) | MIDI | later (script-only) |
 | Stanton SCS.1m | MIDI | done |
