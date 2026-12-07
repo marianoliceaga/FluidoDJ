@@ -145,7 +145,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Reloop Jockey 3 ME | MIDI | done |
 | Reloop Mixage | MIDI | done |
 | Reloop Terminal Mix 2/4 | MIDI | done |
-| Roland DJ-505 | MIDI | pending |
+| Roland DJ-505 | MIDI | done |
 | Sony SixxAxis | HID | pending |
 | Soundless joyMIDI | MIDI | pending |
 | Stanton DJC.4 | MIDI | done |

@@ -112,6 +112,7 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | M-Audio X-Session Pro | `xsessionpro` | Numbers from the Mixxx mapping; no jog wheels or hot cues | No |
 | Korg KAOSS DJ | `kaossdj` | Numbers from the Mixxx mapping; touch pad left to the hardware | No |
 | Kontrol DJ KDJ500 | `kdj500` | Numbers from the Mixxx mapping | No |
+| Roland DJ-505 | `dj505` | Numbers from the Mixxx mapping; four decks; TR-S drum machine left to the hardware | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new
