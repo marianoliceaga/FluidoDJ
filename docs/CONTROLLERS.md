@@ -147,6 +147,13 @@ The file format is described in `src/control/HidReport.h`.
 | Hercules DJ Console Mk2 (HID) | USB 06f8:b100 | Numbers from the Mixxx mapping; HID; byte positions; MIDI driver preset wins if both appear | No |
 | Hercules DJ Console RMX (HID) | USB 06f8:b101 | Numbers from the Mixxx mapping; HID; byte positions; keypads = hot cues 1-6 | No |
 | Hercules DJ Control MP3 (HID) | USB 06f8:d001 | Numbers from the Mixxx mapping; HID; byte positions; MIDI driver preset wins if both appear | No |
+| Native Instruments Traktor Kontrol F1 | USB 17cc:1120 | Numbers from the Mixxx mapping; HID; byte positions; pads = hot cues A/B + sampler, CAPTURE = AlbumWall | No |
+| Native Instruments Traktor Kontrol S2 Mk1 | USB 17cc:1101 | Numbers from the Mixxx mapping; HID; byte positions | No |
+| Native Instruments Traktor Kontrol S2 MK2 | USB 17cc:1320 | Numbers from the Mixxx mapping; HID; byte positions; USB id from a VirtualDJ forum answer | No |
+| Native Instruments Traktor Kontrol Z1 | USB 17cc:1210 | Numbers from the Mixxx mapping; HID; byte positions; mixer only | No |
+| Native Instruments Traktor Kontrol S2 MK3 | USB 17cc:1710 | Numbers from the Mixxx mapping; HID; byte positions; pads 5-8 = sampler | No |
+| Native Instruments Traktor Kontrol S3 | USB 17cc:1900 | Numbers from the Mixxx mapping; HID; byte positions; decks C/D and mixer channels 3/4 unused | No |
+| Native Instruments Traktor Kontrol S4 MK2 | USB 17cc:1310 | Numbers from the Mixxx mapping; HID; byte positions; REMIX buttons = sampler; decks C/D unused | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

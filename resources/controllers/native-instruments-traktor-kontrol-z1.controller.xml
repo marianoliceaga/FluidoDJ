@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Native Instruments Traktor Kontrol Z1 (USB HID 17cc:1210), a two-channel mixer. Byte and
+     bit positions only (facts about the hardware), read from the community Mixxx HID script;
+     the layout is FluidoDJ's own. Everything in input report 1 (knobs and faders 12 bits);
+     LEDs (one byte each) in output report 0x80. FILTER knobs are the deck filters and their
+     buttons switch the deck's effect; the MODE button does nothing. -->
+<CONTROLLER id="native-instruments-traktor-kontrol-z1" name="Native Instruments Traktor Kontrol Z1" hid="17cc:1210" hidout="0x80 21"
+            lacks="albumwall global.sampler deck.play deck.cue deck.sync deck.tempo deck.jog deck.hotcue1"
+            source="Byte and bit positions from the Mixxx Traktor Kontrol Z1 HID script (facts only)" verified="no">
+  <HID byte="28" report="1" mask="0x10" note="0x10"/>
+  <HID byte="28" report="1" mask="0x04" note="0x11"/>
+  <HID byte="2" report="1" size="16" max="4095" lsb="0x41" cc="0x01"/>
+  <HID byte="4" report="1" size="16" max="4095" lsb="0x42" cc="0x02"/>
+  <HID byte="6" report="1" size="16" max="4095" lsb="0x43" cc="0x03"/>
+  <HID byte="8" report="1" size="16" max="4095" lsb="0x44" cc="0x04"/>
+  <HID byte="0" report="1" size="16" max="4095" lsb="0x45" cc="0x05"/>
+  <HID byte="22" report="1" size="16" max="4095" lsb="0x46" cc="0x06"/>
+  <HID byte="28" report="1" mask="0x01" ch="2" note="0x10"/>
+  <HID byte="28" report="1" mask="0x08" ch="2" note="0x11"/>
+  <HID byte="12" report="1" ch="2" size="16" max="4095" lsb="0x41" cc="0x01"/>
+  <HID byte="14" report="1" ch="2" size="16" max="4095" lsb="0x42" cc="0x02"/>
+  <HID byte="16" report="1" ch="2" size="16" max="4095" lsb="0x43" cc="0x03"/>
+  <HID byte="18" report="1" ch="2" size="16" max="4095" lsb="0x44" cc="0x04"/>
+  <HID byte="10" report="1" ch="2" size="16" max="4095" lsb="0x45" cc="0x05"/>
+  <HID byte="24" report="1" ch="2" size="16" max="4095" lsb="0x46" cc="0x06"/>
+  <HID byte="20" report="1" ch="3" size="16" max="4095" lsb="0x47" cc="0x07"/>
+  <HID byte="26" report="1" ch="3" size="16" max="4095" lsb="0x48" cc="0x08"/>
+  <HIDOUT byte="14" note="0x10"/>
+  <HIDOUT byte="17" note="0x11"/>
+  <HIDOUT byte="15" ch="2" note="0x10"/>
+  <HIDOUT byte="20" ch="2" note="0x11"/>
+  <GLOBAL ch="3">
+    <MAP cc="0x07" lsb="0x47" target="master.cueMix"/>
+    <MAP cc="0x08" lsb="0x48" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x10" target="deck.headphoneCue"/>
+    <MAP note="0x11" target="deck.fx"/>
+    <MAP cc="0x01" lsb="0x41" target="mixer.high"/>
+    <MAP cc="0x02" lsb="0x42" target="mixer.mid"/>
+    <MAP cc="0x03" lsb="0x43" target="mixer.low"/>
+    <MAP cc="0x04" lsb="0x44" target="mixer.filter"/>
+    <MAP cc="0x05" lsb="0x45" target="mixer.gain"/>
+    <MAP cc="0x06" lsb="0x46" target="mixer.volume"/>
+  </DECKS>
+</CONTROLLER>

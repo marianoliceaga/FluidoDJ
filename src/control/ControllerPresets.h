@@ -106,7 +106,8 @@ public:
     static const ControllerPreset* findFor (const juce::String& deviceName);
 
     /** The built-in preset for a HID device, or nullptr. */
-    static const ControllerPreset* findForHid (int vendor, int product);
+    static const ControllerPreset* findForHid (int vendor, int product, int usagePage = 0, int usage = 0,
+                                               int interfaceNumber = -1);
 
     /** The device name a HID controller goes by: "HID: " + the preset's name. */
     static juce::String hidDeviceName (const ControllerPreset&);

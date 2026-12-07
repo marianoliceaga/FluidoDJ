@@ -15,7 +15,7 @@ namespace bati
 
     In a .controller.xml file (numbers in decimal or 0x hex):
 
-        <CONTROLLER ... hid="06f8:b105">               (USB vendor:product)
+        <CONTROLLER ... hid="06f8:b105">               (USB vendor:product; several separated by spaces)
           <HID byte="1" mask="0x01" note="0x10"/>      (a button bit: note on/off)
           <HID byte="5" cc="0x20"/>                    (an 8-bit knob: CC 0-127)
           <HID byte="5" size="16" max="4095" cc="0x20" lsb="0x40"/>
@@ -29,8 +29,11 @@ namespace bati
 
     Optional attributes: report="1" (report ID, when the device numbers its reports),
     ch="1" (the virtual MIDI channel, default 1), endian="big" (16-bit values),
-    invert="yes" (a button that reads 0 when pressed). HIDOUT takes report="..." and the
-    controller takes hidout="report-id size" ("0x80 25") for the LED report.
+    invert="yes" (a button that reads 0 when pressed). The controller takes
+    hidout="report-id size" ("0x80 25") for its LED report, or several pairs
+    ("0x80 37 0x81 32"); a HIDOUT then says report="0x81" (default: the first). A device with
+    several HID interfaces takes hidusage="usage-page usage" ("0xff01 0x1") and/or hidif="3"
+    so that the right one opens.
 
     Relative CCs use two's complement (1 = one step forward, 127 = one step back), so map
     them with mode="relative". */
@@ -55,6 +58,7 @@ struct HidField
 
 struct HidOutField
 {
+    int reportId = 0;       // which output report (see HidLayout::outReports)
     int byte = 0;
     int mask = 0;           // 0: the whole byte takes the value (0-127)
     int channel = 1;
@@ -65,12 +69,17 @@ struct HidOutField
 struct HidLayout
 {
     int vendor = 0, product = 0;
+    std::vector<std::pair<int, int>> moreIds; // hid="057e:0306 057e:0330": other vendor:product pairs
+    int usagePage = 0, usage = 0;   // hidusage="0xff01 0x1": the HID collection to open (0: any)
+    int interfaceNumber = -1;       // hidif="3": the USB interface to open (-1: any)
     std::vector<HidField> inputs;
     std::vector<HidOutField> outputs;
-    int outReportId = 0;
-    int outReportSize = 0;  // bytes after the report ID
+    std::vector<std::pair<int, int>> outReports; // LED reports: report ID, bytes after the report ID
 
     bool isHid() const { return vendor != 0 || product != 0; }
+
+    /** True for a device hid_enumerate lists with these numbers (usagePage 0 / interface -1: unknown). */
+    bool answers (int vendorId, int productId, int devUsagePage = 0, int devUsage = 0, int devInterface = -1) const;
 
     /** The MIDI messages for what changed between two input reports (the report ID byte, if
         any, removed). An empty `previous` report counts every button as released and every
@@ -78,9 +87,9 @@ struct HidLayout
     std::vector<juce::MidiMessage> decode (const juce::MemoryBlock& previous, const juce::MemoryBlock& current,
                                            int reportId = 0) const;
 
-    /** Writes an LED's value into an output report (sized and zeroed by the caller); returns
-        false when no HIDOUT answers that note or CC. */
-    bool setLed (juce::MemoryBlock& report, int channel, bool isNote, int number, int value) const;
+    /** Writes an LED's value into the output report with that ID (sized and zeroed by the
+        caller); returns false when no HIDOUT of that report answers that note or CC. */
+    bool setLed (juce::MemoryBlock& report, int reportId, int channel, bool isNote, int number, int value) const;
 
     /** Problems are added to `errors`. */
     static HidLayout fromXml (const juce::XmlElement& controller, juce::StringArray& errors);

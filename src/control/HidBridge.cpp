@@ -15,8 +15,8 @@ struct HidBridge::Device
     hid_device* handle = nullptr;
    #endif
     std::map<int, juce::MemoryBlock> lastReports; // by report ID
-    juce::MemoryBlock leds;                       // output report, report ID not included
-    bool ledsDirty = false;
+    struct LedReport { int id = 0; juce::MemoryBlock bytes; bool dirty = false; }; // report ID not included
+    std::vector<LedReport> leds;
 };
 
 HidBridge::HidBridge() : juce::Thread ("FluidoDJ HID")
@@ -61,10 +61,12 @@ void HidBridge::sendLed (const juce::String& device, int channel, bool isNote, i
     if (it == devices.end())
         return;
 
-    auto& d = *it->second;
-    const auto before = d.leds;
-    if (d.preset->hid.setLed (d.leds, channel, isNote, number, value) && d.leds != before)
-        d.ledsDirty = true;
+    for (auto& r : it->second->leds)
+    {
+        const auto before = r.bytes;
+        if (it->second->preset->hid.setLed (r.bytes, r.id, channel, isNote, number, value) && r.bytes != before)
+            r.dirty = true;
+    }
 }
 
 void HidBridge::run()
@@ -90,7 +92,8 @@ void HidBridge::scan()
 
     for (auto* info = list; info != nullptr; info = info->next)
     {
-        const auto* preset = ControllerPresets::findForHid (info->vendor_id, info->product_id);
+        const auto* preset = ControllerPresets::findForHid (info->vendor_id, info->product_id, info->usage_page,
+                                                            info->usage, info->interface_number);
         if (preset == nullptr)
             continue;
 
@@ -110,7 +113,13 @@ void HidBridge::scan()
         auto d = std::make_unique<Device>();
         d->preset = preset;
         d->handle = handle;
-        d->leds.setSize ((size_t) preset->hid.outReportSize, true);
+        for (const auto& [id, size] : preset->hid.outReports)
+        {
+            Device::LedReport r;
+            r.id = id;
+            r.bytes.setSize ((size_t) size, true);
+            d->leds.push_back (std::move (r));
+        }
 
         {
             const juce::ScopedLock sl (lock);
@@ -182,15 +191,18 @@ void HidBridge::writeLeds()
 
     for (auto& [name, d] : devices)
     {
-        if (! d->ledsDirty || d->leds.isEmpty())
-            continue;
+        for (auto& r : d->leds)
+        {
+            if (! r.dirty || r.bytes.isEmpty())
+                continue;
 
-        juce::MemoryBlock report;
-        const auto id = (juce::uint8) d->preset->hid.outReportId;
-        report.append (&id, 1);
-        report.append (d->leds.getData(), d->leds.getSize());
-        hid_write (d->handle, static_cast<const unsigned char*> (report.getData()), report.getSize());
-        d->ledsDirty = false;
+            juce::MemoryBlock report;
+            const auto id = (juce::uint8) r.id;
+            report.append (&id, 1);
+            report.append (r.bytes.getData(), r.bytes.getSize());
+            hid_write (d->handle, static_cast<const unsigned char*> (report.getData()), report.getSize());
+            r.dirty = false;
+        }
     }
    #endif
 }

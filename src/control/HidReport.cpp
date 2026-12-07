@@ -163,14 +163,14 @@ std::vector<juce::MidiMessage> HidLayout::decode (const juce::MemoryBlock& previ
     return out;
 }
 
-bool HidLayout::setLed (juce::MemoryBlock& report, int channel, bool isNote, int num, int value) const
+bool HidLayout::setLed (juce::MemoryBlock& report, int reportId, int channel, bool isNote, int num, int value) const
 {
     bool found = false;
     auto* bytes = static_cast<juce::uint8*> (report.getData());
 
     for (const auto& o : outputs)
     {
-        if (o.channel != channel || o.isNote != isNote || o.number != num || o.byte >= (int) report.getSize())
+        if (o.reportId != reportId || o.channel != channel || o.isNote != isNote || o.number != num || o.byte >= (int) report.getSize())
             continue;
 
         found = true;
@@ -185,27 +185,69 @@ bool HidLayout::setLed (juce::MemoryBlock& report, int channel, bool isNote, int
     return found;
 }
 
+bool HidLayout::answers (int vendorId, int productId, int devUsagePage, int devUsage, int devInterface) const
+{
+    if (! isHid())
+        return false;
+
+    bool idMatches = vendorId == vendor && productId == product;
+    for (const auto& [v, p] : moreIds)
+        idMatches = idMatches || (vendorId == v && productId == p);
+
+    if (! idMatches)
+        return false;
+
+    // Unknown numbers (0 / -1) never rule a device out: not every system reports them.
+    if (usagePage != 0 && devUsagePage != 0 && (devUsagePage != usagePage || devUsage != usage))
+        return false;
+
+    return interfaceNumber < 0 || devInterface < 0 || devInterface == interfaceNumber;
+}
+
 HidLayout HidLayout::fromXml (const juce::XmlElement& controller, juce::StringArray& errors)
 {
     HidLayout layout;
     const auto id = controller.getStringAttribute ("id");
-    const auto ids = juce::StringArray::fromTokens (controller.getStringAttribute ("hid"), ":", "");
-
-    if (ids.size() != 2)
-    {
-        if (controller.hasAttribute ("hid"))
-            errors.add (id + ": hid must be vendor:product");
+    const auto pairs = juce::StringArray::fromTokens (controller.getStringAttribute ("hid"), " ", "");
+    if (pairs.isEmpty())
         return layout;
-    }
 
-    layout.vendor = ids[0].trim().removeCharacters ("x").getHexValue32();
-    layout.product = ids[1].trim().removeCharacters ("x").getHexValue32();
-
-    if (const auto out = juce::StringArray::fromTokens (controller.getStringAttribute ("hidout"), " ", ""); out.size() == 2)
+    for (const auto& pair : pairs)
     {
-        layout.outReportId = number (out[0], 0);
-        layout.outReportSize = number (out[1], 0);
+        const auto ids = juce::StringArray::fromTokens (pair, ":", "");
+        if (ids.size() != 2)
+        {
+            errors.add (id + ": hid must be vendor:product");
+            return {};
+        }
+
+        const auto hex = [] (const juce::String& s) { return s.startsWithIgnoreCase ("0x") ? s.substring (2) : s; };
+        const auto vendorId = hex (ids[0].trim()).getHexValue32();
+        const auto productId = hex (ids[1].trim()).getHexValue32();
+
+        if (layout.vendor == 0 && layout.product == 0)
+        {
+            layout.vendor = vendorId;
+            layout.product = productId;
+        }
+        else
+        {
+            layout.moreIds.emplace_back (vendorId, productId);
+        }
     }
+
+    if (const auto u = juce::StringArray::fromTokens (controller.getStringAttribute ("hidusage"), " ", ""); u.size() == 2)
+    {
+        layout.usagePage = number (u[0], 0);
+        layout.usage = number (u[1], 0);
+    }
+    layout.interfaceNumber = number (controller.getStringAttribute ("hidif"), -1);
+
+    const auto out = juce::StringArray::fromTokens (controller.getStringAttribute ("hidout"), " ", "");
+    if (out.size() % 2 != 0)
+        errors.add (id + ": hidout must be report-id size pairs");
+    for (int i = 0; i + 1 < out.size(); i += 2)
+        layout.outReports.emplace_back (number (out[i], 0), number (out[i + 1], 0));
 
     for (auto* e : controller.getChildWithTagNameIterator ("HID"))
     {
@@ -238,13 +280,18 @@ HidLayout HidLayout::fromXml (const juce::XmlElement& controller, juce::StringAr
     for (auto* e : controller.getChildWithTagNameIterator ("HIDOUT"))
     {
         HidOutField o;
+        o.reportId = number (e->getStringAttribute ("report"), layout.outReports.empty() ? 0 : layout.outReports.front().first);
         o.byte = number (e->getStringAttribute ("byte"));
+        int size = -1;
+        for (const auto& [rid, bytes] : layout.outReports)
+            if (rid == o.reportId)
+                size = bytes;
         o.mask = number (e->getStringAttribute ("mask"), 0);
         readTarget (*e, o.channel, o.isNote, o.number);
 
-        if (o.byte < 0 || o.number < 0 || o.number > 127 || o.byte >= layout.outReportSize)
-            errors.add (id + ": bad HIDOUT element (byte " + juce::String (o.byte) + ", report size "
-                        + juce::String (layout.outReportSize) + ")");
+        if (o.byte < 0 || o.number < 0 || o.number > 127 || o.byte >= size)
+            errors.add (id + ": bad HIDOUT element (byte " + juce::String (o.byte) + ", report "
+                        + juce::String (o.reportId) + " size " + juce::String (size) + ")");
         else
             layout.outputs.push_back (o);
     }

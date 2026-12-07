@@ -95,11 +95,11 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Mixman DM2 (Windows) | MIDI | done |
 | MixVibes U-Mix Control 2 | MIDI | done |
 | MixVibes U-Mix Control Pro 2 | MIDI | done |
-| Native Instruments Traktor Kontrol F1 | HID | pending |
-| Native Instruments Traktor Kontrol S2 Mk1 | HID | pending |
-| Native Instruments Traktor Kontrol S2 MK2 | HID | pending |
+| Native Instruments Traktor Kontrol F1 | HID | done |
+| Native Instruments Traktor Kontrol S2 Mk1 | HID | done |
+| Native Instruments Traktor Kontrol S2 MK2 | HID | done |
 | Native Instruments Traktor Kontrol X1 | MIDI | done |
-| Native Instruments Traktor Kontrol Z1 | HID | pending |
+| Native Instruments Traktor Kontrol Z1 | HID | done |
 | Nintendo Wii Remote | HID | pending |
 | Novation Dicer | MIDI | done |
 | Novation Launchpad | MIDI | done |
@@ -156,9 +156,9 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Stanton SCS.3m | MIDI | done |
 | Tascam US-428 | MIDI | done |
 | TrakProDJ iPad | MIDI | not mapped (see below) |
-| Traktor Kontrol S2 MK3 | HID | pending |
-| Traktor Kontrol S3 | HID | pending |
-| Traktor Kontrol S4 MK2 | HID | pending |
+| Traktor Kontrol S2 MK3 | HID | done |
+| Traktor Kontrol S3 | HID | done |
+| Traktor Kontrol S4 MK2 | HID | done |
 | Traktor Kontrol S4 MK3 | HID | pending |
 | Traktor MX2 | HID | pending |
 | Vestax Spin | MIDI | done |

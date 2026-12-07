@@ -370,6 +370,19 @@ public:
             expect (preset.hid.isHid() && preset.hid.vendor == 0x06f8 && preset.hid.product == 0xb105);
             expectEquals ((int) preset.hid.inputs.size(), 6);
 
+            {
+                juce::StringArray e2;
+                const auto multi = ControllerPreset::fromXml (*juce::parseXML (R"(
+                    <CONTROLLER id="m" name="M" hid="057e:0306 0x57e:0x330" hidusage="0xff01 0x1" hidif="3">
+                      <HID byte="0" mask="0x01" note="0x10"/>
+                    </CONTROLLER>)"), e2);
+                expect (e2.isEmpty(), e2.joinIntoString ("; "));
+                expect (multi.hid.answers (0x57e, 0x306) && multi.hid.answers (0x57e, 0x330, 0xff01, 1, 3));
+                expect (! multi.hid.answers (0x57e, 0x331));
+                expect (! multi.hid.answers (0x57e, 0x306, 0x0001, 6, 3), "another collection");
+                expect (! multi.hid.answers (0x57e, 0x306, 0xff01, 1, 0), "another interface");
+            }
+
             const auto report = [] (std::initializer_list<int> bytes)
             {
                 juce::MemoryBlock b;
@@ -402,13 +415,29 @@ public:
 
             // LEDs: a bit and a whole byte.
             juce::MemoryBlock leds (4, true);
-            expect (preset.hid.setLed (leds, 1, true, 0x10, 127));
-            expect (preset.hid.setLed (leds, 1, false, 0x20, 99));
-            expect (! preset.hid.setLed (leds, 1, true, 0x55, 127));
+            expect (preset.hid.setLed (leds, 0, 1, true, 0x10, 127));
+            expect (preset.hid.setLed (leds, 0, 1, false, 0x20, 99));
+            expect (! preset.hid.setLed (leds, 0, 1, true, 0x55, 127));
             expectEquals ((int) static_cast<const juce::uint8*> (leds.getData())[1], 0x04);
             expectEquals ((int) static_cast<const juce::uint8*> (leds.getData())[3], 99);
-            preset.hid.setLed (leds, 1, true, 0x10, 0);
+            preset.hid.setLed (leds, 0, 1, true, 0x10, 0);
             expectEquals ((int) static_cast<const juce::uint8*> (leds.getData())[1], 0);
+
+            // Two LED reports: each HIDOUT writes only into its own.
+            {
+                juce::StringArray e3;
+                const auto two = ControllerPreset::fromXml (*juce::parseXML (R"(
+                    <CONTROLLER id="two" name="Two" hid="17cc:1320" hidout="0x80 4 0x81 2">
+                      <HID byte="0" mask="0x01" note="0x10"/>
+                      <HIDOUT byte="3" note="0x10"/>
+                      <HIDOUT report="0x81" byte="1" note="0x11"/>
+                    </CONTROLLER>)"), e3);
+                expect (e3.isEmpty(), e3.joinIntoString ("; "));
+                juce::MemoryBlock top (4, true), bottom (2, true);
+                expect (two.hid.setLed (top, 0x80, 1, true, 0x10, 100) && ! two.hid.setLed (top, 0x80, 1, true, 0x11, 100));
+                expect (two.hid.setLed (bottom, 0x81, 1, true, 0x11, 50) && ! two.hid.setLed (bottom, 0x81, 1, true, 0x10, 50));
+                expectEquals ((int) static_cast<const juce::uint8*> (bottom.getData())[1], 50);
+            }
 
             // HID presets answer only their own device name, never a MIDI input's name.
             expect (ControllerPresets::findFor ("HID: Nothing Like This") == nullptr);

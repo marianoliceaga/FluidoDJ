@@ -20,12 +20,12 @@
   <HID byte="1" report="1" mask="0x40" note="0x19"/>
   <HID byte="1" report="1" mask="0x20" note="0x1A"/>
   <HID byte="1" report="1" mask="0x10" note="0x1B"/>
-  <HID byte="7" report="1" cc="0x10"/>
-  <HID byte="8" report="1" cc="0x11"/>
-  <HID byte="9" report="1" cc="0x12"/>
-  <HID byte="11" report="1" cc="0x13"/>
-  <HID byte="13" report="1" kind="counter" cc="0x14"/>
-  <HID byte="15" report="1" kind="counter" cc="0x15"/>
+  <HID byte="7" report="1" cc="0x01"/>
+  <HID byte="8" report="1" cc="0x02"/>
+  <HID byte="9" report="1" cc="0x03"/>
+  <HID byte="11" report="1" cc="0x04"/>
+  <HID byte="13" report="1" kind="counter" cc="0x05"/>
+  <HID byte="15" report="1" kind="counter" cc="0x06"/>
   <HID byte="0" report="1" mask="0x02" ch="2" note="0x10"/>
   <HID byte="0" report="1" mask="0x04" ch="2" note="0x11"/>
   <HID byte="0" report="1" mask="0x08" ch="2" note="0x12"/>
@@ -38,13 +38,13 @@
   <HID byte="1" report="1" mask="0x80" ch="2" note="0x19"/>
   <HID byte="2" report="1" mask="0x01" ch="2" note="0x1A"/>
   <HID byte="2" report="1" mask="0x02" ch="2" note="0x1B"/>
-  <HID byte="4" report="1" ch="2" cc="0x10"/>
-  <HID byte="5" report="1" ch="2" cc="0x11"/>
-  <HID byte="6" report="1" ch="2" cc="0x12"/>
-  <HID byte="12" report="1" ch="2" cc="0x13"/>
-  <HID byte="14" report="1" ch="2" kind="counter" cc="0x14"/>
-  <HID byte="16" report="1" ch="2" kind="counter" cc="0x15"/>
-  <HID byte="10" report="1" ch="3" cc="0x16"/>
+  <HID byte="4" report="1" ch="2" cc="0x01"/>
+  <HID byte="5" report="1" ch="2" cc="0x02"/>
+  <HID byte="6" report="1" ch="2" cc="0x03"/>
+  <HID byte="12" report="1" ch="2" cc="0x04"/>
+  <HID byte="14" report="1" ch="2" kind="counter" cc="0x05"/>
+  <HID byte="16" report="1" ch="2" kind="counter" cc="0x06"/>
+  <HID byte="10" report="1" ch="3" cc="0x07"/>
   <HIDOUT byte="2" mask="0x02" note="0x10"/>
   <HIDOUT byte="1" mask="0x08" note="0x11"/>
   <HIDOUT byte="0" mask="0x01" note="0x18"/>
@@ -52,7 +52,7 @@
   <HIDOUT byte="0" mask="0x20" ch="2" note="0x11"/>
   <HIDOUT byte="0" mask="0x02" ch="2" note="0x18"/>
   <GLOBAL ch="3">
-    <MAP cc="0x16" target="master.crossfader"/>
+    <MAP cc="0x07" target="master.crossfader"/>
   </GLOBAL>
   <DECKS ch="1 2">
     <MAP note="0x10" target="deck.play"/>
@@ -67,11 +67,11 @@
     <MAP note="0x19" target="deck.hotcue1"/>
     <MAP note="0x1A" target="deck.hotcue2"/>
     <MAP note="0x1B" target="deck.hotcue3"/>
-    <MAP cc="0x10" target="mixer.low"/>
-    <MAP cc="0x11" target="mixer.mid"/>
-    <MAP cc="0x12" target="mixer.high"/>
-    <MAP cc="0x13" target="mixer.volume"/>
-    <MAP cc="0x14" mode="relative" target="deck.tempo"/>
-    <MAP cc="0x15" mode="relative" target="deck.jog"/>
+    <MAP cc="0x01" target="mixer.low"/>
+    <MAP cc="0x02" target="mixer.mid"/>
+    <MAP cc="0x03" target="mixer.high"/>
+    <MAP cc="0x04" target="mixer.volume"/>
+    <MAP cc="0x05" mode="relative" target="deck.tempo"/>
+    <MAP cc="0x06" mode="relative" target="deck.jog"/>
   </DECKS>
 </CONTROLLER>

@@ -325,10 +325,10 @@ juce::String ControllerPresets::hidDeviceName (const ControllerPreset& p)
     return "HID: " + p.name;
 }
 
-const ControllerPreset* ControllerPresets::findForHid (int vendor, int product)
+const ControllerPreset* ControllerPresets::findForHid (int vendor, int product, int usagePage, int usage, int interfaceNumber)
 {
     for (const auto& p : getBuiltIn())
-        if (p.hid.isHid() && p.hid.vendor == vendor && p.hid.product == product)
+        if (p.hid.answers (vendor, product, usagePage, usage, interfaceNumber))
             return &p;
     return nullptr;
 }
