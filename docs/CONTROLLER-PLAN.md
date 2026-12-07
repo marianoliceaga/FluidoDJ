@@ -72,7 +72,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Hercules DJControl Jogvision | MIDI | done |
 | Hercules DJControl MIX | MIDI | done |
 | Hercules DJControl Starlight | MIDI | done |
-| Hercules P32 DJ | MIDI | later (script-only) |
+| Hercules P32 DJ | MIDI | done |
 | Icon iControls | MIDI | done |
 | Icon P1-Nano MIDI 1 | MIDI | later (script-only) |
 | Intech TEK2 | MIDI | later (script-only) |
@@ -117,7 +117,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Numark Mixtrack Platinum FX | MIDI | done |
 | Numark MixTrack Pro | MIDI | done |
 | Numark Mixtrack Pro FX | MIDI | done |
-| Numark N4 | MIDI | later (script-only) |
+| Numark N4 | MIDI | done |
 | Numark NS4FX | MIDI | done |
 | Numark NS6II | MIDI | done |
 | Numark NS7 | MIDI | done |

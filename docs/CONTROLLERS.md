@@ -71,11 +71,7 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Reloop Jockey 3 ME | contains `Jockey 3` | Numbers from the Mixxx mapping; no sampler | No |
 | Reloop Digital Jockey 2 Controller Edition | contains `Digital Jockey 2` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | Reloop Beatpad | contains `Beatpad` | Numbers from the Mixxx mapping | No |
-| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
-| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
-| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
-| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
-| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Vestax Typhoon / Spin | contains `Typhoon` or `Vestax Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
 | Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | Vestax VCI-100MKII | contains `VCI-100MKII` or `VCI-102` | Numbers from the Mixxx mapping; no sampler | No |
 | Vestax VCI-300 | contains `VCI-300` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet | No |
@@ -83,24 +79,17 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Behringer CMD Micro | contains `CMD Micro` | Numbers from the Mixxx mapping; no EQ, filter, hot cues or sampler | No |
 | Behringer CMD STUDIO 4a | contains `CMD STUDIO 4a` | Numbers from the Mixxx mapping; no sampler | No |
 | Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
-| Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
-| Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | American Audio VMS2 | contains `VMS2` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
 | American Audio VMS4 / VMS4.1 | contains `VMS4` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
 | Gemini FirstMix | contains `FirstMix` | Numbers from the Mixxx mapping; no pitch faders, filters, hot cues or sampler | No |
 | Stanton DJC.4 | contains `DJC.4` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
 | Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
 | Ion Discover DJ Pro | contains `Discover DJ Pro` | Numbers from the Mixxx mapping | No |
-| Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
 | DJ-Tech i-Mix Reload | contains `i-Mix Reload` | Numbers from the Mixxx mapping; jog wheels send notes: not read yet | No |
 | Pioneer CDJ-850 / CDJ-2000 (MIDI mode) | `cdj850`, `cdj2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
-| Pioneer CDJ-850 / CDJ-2000 (MIDI mode) | `cdj850`, `cdj2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
-| Pioneer CDJ-350 (MIDI mode) | `cdj350` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
 | Pioneer CDJ-350 (MIDI mode) | `cdj350` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
 | DJ-Tech CDJ-101 | `cdj101` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
 | American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
-| American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
-| Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
 | Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
 | DJ-Tech DJM-101 | `djm101` | Numbers from the Mixxx mapping; mixer only, no transport | No |
 | DJ-Tech Mix-101 | `mix101` | Numbers from the Mixxx mapping; push-to-load not mapped | No |
@@ -132,6 +121,8 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Yaeltex MiniMixxx | `minimixxx` | Numbers from the Mixxx mapping; encoders left to MIDI Learn | No |
 | Icon iControls | `icontrols` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 | M-Vave SMC-Mixer | `smcmixer` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Hercules P32 DJ | `p32dj` | Numbers from the Mixxx mapping; pad modes switched in the hardware; encoders left to MIDI Learn | No |
+| Numark N4 | `numarkn4` | Numbers from the Mixxx mapping; four decks | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

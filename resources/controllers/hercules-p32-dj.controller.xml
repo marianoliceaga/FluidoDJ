@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules P32 DJ. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. A pad controller with no jog wheels or
+     tempo faders. Deck A sends on MIDI channel 2, deck B on 3; with SHIFT held they send on 5
+     and 6. Each pad grid's mode buttons change the notes the pads send (in the hardware):
+     HOT CUE mode = hot cues 1-8 on the top two rows, SHIFT + pad deletes; SAMPLER mode = the
+     top row plays sampler slots 1-4 (left) and 5-8 (right). The loop and tempo encoders are
+     left to MIDI Learn. -->
+<CONTROLLER id="hercules-p32-dj" name="Hercules P32 DJ" match="p32dj"
+            lacks="albumwall deck.jog deck.tempo mixer.filter"
+            source="Message numbers from the Mixxx Hercules P32 DJ mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x01" target="master.crossfader"/>
+    <MAP cc="0x02" mode="relative" target="library.scroll"/>
+  </GLOBAL>
+  <GLOBAL ch="2">
+    <MAP note="0x30" target="global.sampler1"/>
+    <MAP note="0x31" target="global.sampler2"/>
+    <MAP note="0x32" target="global.sampler3"/>
+    <MAP note="0x33" target="global.sampler4"/>
+  </GLOBAL>
+  <GLOBAL ch="3">
+    <MAP note="0x30" target="global.sampler5"/>
+    <MAP note="0x31" target="global.sampler6"/>
+    <MAP note="0x32" target="global.sampler7"/>
+    <MAP note="0x33" target="global.sampler8"/>
+  </GLOBAL>
+  <DECKS ch="2 3">
+    <MAP note="0x0A" target="deck.play"/>
+    <MAP note="0x09" target="deck.cue"/>
+    <MAP note="0x08" target="deck.sync"/>
+    <MAP note="0x10" target="deck.headphoneCue"/>
+    <MAP note="0x0F" target="library.load"/>
+    <MAP note="0x50" target="deck.loopIn"/>
+    <MAP note="0x51" target="deck.loopOut"/>
+    <MAP note="0x52" target="deck.loop"/>
+    <MAP note="0x44" target="deck.nudgeDown"/>
+    <MAP note="0x45" target="deck.nudgeUp"/>
+    <MAP note="0x03" target="deck.fx"/>
+    <MAP note="0x06" target="deck.fxNext"/>
+    <MAP note="0x60" target="deck.hotcue1"/>
+    <MAP note="0x61" target="deck.hotcue2"/>
+    <MAP note="0x62" target="deck.hotcue3"/>
+    <MAP note="0x63" target="deck.hotcue4"/>
+    <MAP note="0x5C" target="deck.hotcue5"/>
+    <MAP note="0x5D" target="deck.hotcue6"/>
+    <MAP note="0x5E" target="deck.hotcue7"/>
+    <MAP note="0x5F" target="deck.hotcue8"/>
+    <MAP cc="0x01" target="mixer.volume"/>
+    <MAP cc="0x02" target="mixer.low"/>
+    <MAP cc="0x03" target="mixer.mid"/>
+    <MAP cc="0x04" target="mixer.high"/>
+    <MAP cc="0x06" target="fx.amount"/>
+    <MAP cc="0x09" target="fx.wet"/>
+  </DECKS>
+  <DECKS ch="5 6">
+    <MAP note="0x60" target="deck.deleteHotcue1"/>
+    <MAP note="0x61" target="deck.deleteHotcue2"/>
+    <MAP note="0x62" target="deck.deleteHotcue3"/>
+    <MAP note="0x63" target="deck.deleteHotcue4"/>
+    <MAP note="0x5C" target="deck.deleteHotcue5"/>
+    <MAP note="0x5D" target="deck.deleteHotcue6"/>
+    <MAP note="0x5E" target="deck.deleteHotcue7"/>
+    <MAP note="0x5F" target="deck.deleteHotcue8"/>
+  </DECKS>
+</CONTROLLER>
