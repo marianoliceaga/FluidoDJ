@@ -8,6 +8,12 @@ user's `mappings.batimidi`). Right-clicking a control in LEARN also silences the
 controls for it. **Preferences > Controllers** lists the connected controllers, turns a
 built-in mapping off, and goes back to the built-in mapping (forgets what was learned).
 
+**HID controllers** (Windows): some controllers are not MIDI devices but USB HID devices.
+FluidoDJ opens those that have a built-in preset (found by their USB vendor and product
+numbers) and turns what they send into MIDI messages from a device called
+"HID: *model*", so MIDI LEARN, LEDs and Preferences > Controllers work the same for them.
+The file format is described in `src/control/HidReport.h`.
+
 | Controller | MIDI input name (matched) | Source of the MIDI messages | Tried on the hardware |
 |---|---|---|---|
 | Pioneer DDJ-RB | `DDJ-RB` | Pioneer DJ, *DDJ-RB List of MIDI messages* | Not yet (TekTek tests first) |

@@ -339,6 +339,81 @@ public:
             expect (back.has_value() && ! back->matches ({}, cc (3, 0, 1)));
         }
 
+        beginTest ("HID reports become MIDI messages");
+        {
+            juce::StringArray errors;
+            const auto preset = ControllerPreset::fromXml (*juce::XmlDocument::parse (R"(
+                <CONTROLLER id="hid-test" name="HID Test" hid="06f8:b105" hidout="0 4">
+                  <HID byte="0" mask="0x01" note="0x10"/>
+                  <HID byte="0" mask="0x02" note="0x11" invert="yes"/>
+                  <HID byte="1" cc="0x20"/>
+                  <HID byte="2" size="16" max="4095" cc="0x21" lsb="0x41"/>
+                  <HID byte="4" kind="delta" cc="0x30"/>
+                  <HID byte="5" kind="counter" cc="0x31"/>
+                  <HIDOUT byte="1" mask="0x04" note="0x10"/>
+                  <HIDOUT byte="3" cc="0x20"/>
+                  <GLOBAL ch="1"><MAP note="0x10" target="deck.play@0"/></GLOBAL>
+                </CONTROLLER>)"), errors);
+            expect (errors.isEmpty(), errors.joinIntoString ("; "));
+            expect (preset.hid.isHid() && preset.hid.vendor == 0x06f8 && preset.hid.product == 0xb105);
+            expectEquals ((int) preset.hid.inputs.size(), 6);
+
+            const auto report = [] (std::initializer_list<int> bytes)
+            {
+                juce::MemoryBlock b;
+                for (auto v : bytes) { const auto c = (juce::uint8) v; b.append (&c, 1); }
+                return b;
+            };
+
+            // First report: a pressed button and the knobs' positions; the inverted button
+            // reads 1 = released.
+            const auto first = report ({ 0x03, 64, 0xFF, 0x0F, 0, 250 });
+            auto messages = preset.hid.decode ({}, first);
+            expectEquals ((int) messages.size(), 4); // note 0x10 on, CC 0x20, CC 0x21 + LSB
+            expect (messages[0].isNoteOn() && messages[0].getNoteNumber() == 0x10);
+            expect (messages[1].isController() && messages[1].getControllerNumber() == 0x20 && messages[1].getControllerValue() == 32); // 64 of 255
+            expect (messages[2].getControllerValue() == 127 && messages[3].getControllerNumber() == 0x41);
+
+            // Button released, inverted button pressed, two steps back, the counter wraps
+            // from 250 to 2 = 8 steps forward.
+            const auto second = report ({ 0x00, 64, 0xFF, 0x0F, 0xFE, 2 });
+            messages = preset.hid.decode (first, second);
+            expectEquals ((int) messages.size(), 4);
+            expect (messages[0].isNoteOff() && messages[0].getNoteNumber() == 0x10);
+            expect (messages[1].isNoteOn() && messages[1].getNoteNumber() == 0x11);
+            expect (messages[2].getControllerNumber() == 0x30 && messages[2].getControllerValue() == 126);
+            expect (messages[3].getControllerNumber() == 0x31 && messages[3].getControllerValue() == 8);
+
+            // Nothing changed: nothing sent (a delta field repeats only while it is not 0).
+            const auto third = report ({ 0x00, 64, 0xFF, 0x0F, 0x00, 2 });
+            expect (preset.hid.decode (third, third).empty());
+
+            // LEDs: a bit and a whole byte.
+            juce::MemoryBlock leds (4, true);
+            expect (preset.hid.setLed (leds, 1, true, 0x10, 127));
+            expect (preset.hid.setLed (leds, 1, false, 0x20, 99));
+            expect (! preset.hid.setLed (leds, 1, true, 0x55, 127));
+            expectEquals ((int) static_cast<const juce::uint8*> (leds.getData())[1], 0x04);
+            expectEquals ((int) static_cast<const juce::uint8*> (leds.getData())[3], 99);
+            preset.hid.setLed (leds, 1, true, 0x10, 0);
+            expectEquals ((int) static_cast<const juce::uint8*> (leds.getData())[1], 0);
+
+            // HID presets answer only their own device name, never a MIDI input's name.
+            expect (ControllerPresets::findFor ("HID: Nothing Like This") == nullptr);
+            for (const auto& p : ControllerPresets::getBuiltIn())
+                if (p.hid.isHid())
+                {
+                    expect (ControllerPresets::findFor (ControllerPresets::hidDeviceName (p)) == &p);
+                    expect (ControllerPresets::findForHid (p.hid.vendor, p.hid.product) == &p);
+                }
+
+            // A bad element is reported.
+            juce::StringArray bad;
+            ControllerPreset::fromXml (*juce::XmlDocument::parse (R"(
+                <CONTROLLER id="bad" name="Bad" hid="1:2"><HID byte="0" size="12" cc="1"/></CONTROLLER>)"), bad);
+            expect (! bad.isEmpty());
+        }
+
         beginTest ("Sampler");
         {
             for (int s = 0; s < Sampler::numSlots; ++s)

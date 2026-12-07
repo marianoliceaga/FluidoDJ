@@ -1,5 +1,6 @@
 #pragma once
 
+#include "control/HidReport.h"
 #include "control/MidiMapping.h"
 
 #include <map>
@@ -66,6 +67,7 @@ struct ControllerPreset
     std::vector<Variable> variables;
     std::vector<MidiMapping> mappings; // device left empty
     std::vector<juce::MidiMessage> init; // sent to the controller when it is found (LED mode, SysEx)
+    HidLayout hid;                  // hid="vendor:product": a HID controller (see HidReport.h)
 
     bool matches (const juce::String& deviceName) const;
 
@@ -96,8 +98,15 @@ public:
     /** The presets embedded in the app, read once. */
     static const std::vector<ControllerPreset>& getBuiltIn();
 
-    /** The built-in preset for a MIDI input, or nullptr. */
+    /** The built-in preset for a MIDI input, or nullptr. A HID controller's device name is
+        hidDeviceName (preset), which finds that preset. */
     static const ControllerPreset* findFor (const juce::String& deviceName);
+
+    /** The built-in preset for a HID device, or nullptr. */
+    static const ControllerPreset* findForHid (int vendor, int product);
+
+    /** The device name a HID controller goes by: "HID: " + the preset's name. */
+    static juce::String hidDeviceName (const ControllerPreset&);
 
     /** The mappings that act on a message from a device: the user's own mappings of
         that control if there are any (they replace the built-in ones), otherwise the

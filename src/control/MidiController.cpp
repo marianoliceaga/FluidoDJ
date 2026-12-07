@@ -36,11 +36,31 @@ MidiController::MidiController (AudioEngine& e, KeyboardController& k)
     : engine (e), keyboard (k)
 {
     openNewDevices();
+
+    // HID controllers come in as MIDI messages from a device named "HID: <model>".
+    hid.onConnected = [this] (const juce::String& name)
+    {
+        juce::MessageManager::callAsync ([this, name, alive = juce::WeakReference<MidiController> (this)]
+        {
+            if (alive != nullptr)
+                addDevice (name);
+        });
+    };
+    hid.onMessage = [this] (const juce::String& name, const juce::MidiMessage& message)
+    {
+        {
+            const juce::ScopedLock sl (queueLock);
+            queue.emplace_back (name, message);
+        }
+        triggerAsyncUpdate();
+    };
+
     startTimerHz (timerHz);
 }
 
 MidiController::~MidiController()
 {
+    hid.stop();
     stopTimer();
     for (auto& input : inputs)
         input->stop();
@@ -805,6 +825,12 @@ void MidiController::sendLedValue (const juce::String& device, const MidiMapping
 
     ledsSent[key] = value;
 
+    if (device.startsWith ("HID: "))
+    {
+        hid.sendLed (device, channel, m.isNote, number, value);
+        return;
+    }
+
     if (auto* out = getOutput (device))
     {
         const auto velocity = (juce::uint8) juce::jlimit (0, 127, value);
@@ -844,7 +870,7 @@ void MidiController::sendMeters()
 void MidiController::sendInit (const juce::String& device)
 {
     const auto* preset = ControllerPresets::findFor (device);
-    if (preset == nullptr || preset->init.empty() || presetsOff.contains (device))
+    if (preset == nullptr || preset->init.empty() || presetsOff.contains (device) || device.startsWith ("HID: "))
         return;
 
     if (auto* out = getOutput (device))

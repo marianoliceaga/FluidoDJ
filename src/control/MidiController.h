@@ -5,6 +5,7 @@
 #include "audio/AudioEngine.h"
 #include "control/KeyboardController.h"
 #include "control/ControllerPresets.h"
+#include "control/HidBridge.h"
 #include "control/MidiMapping.h"
 
 #include <array>
@@ -161,6 +162,9 @@ private:
 
     int ticks = 0;
 
+    HidBridge hid; // last: its thread stops before the rest goes
+
+    JUCE_DECLARE_WEAK_REFERENCEABLE (MidiController)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MidiController)
 };
 
