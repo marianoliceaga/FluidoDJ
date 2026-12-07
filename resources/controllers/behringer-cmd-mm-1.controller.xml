@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Behringer CMD MM-1. Message numbers only (facts about the hardware), read from the community
+     Mixxx mapping; the layout below is FluidoDJ's own. A four-channel mixer surface on MIDI
+     channel 5. The two middle strips are decks A and B: gain, high, mid, low, volume fader,
+     CUE = headphones, buttons 1 and 2 = play and cue. The outer strips belong to the deck next
+     to them: filter, FX amount, FX wet, the fader is the tempo, CUE loads the selected track,
+     buttons 1 and 2 = sync and FX. The top knobs are master, headphones and cue mix; the
+     encoder scrolls the library (64 +/- steps). -->
+<CONTROLLER id="behringer-cmd-mm-1" name="Behringer CMD MM-1" match="cmdmm1"
+            lacks="albumwall global.sampler deck.jog deck.hotcue1"
+            source="Message numbers from the Mixxx Behringer CMD MM-1 mapping (numbers only)" verified="no">
+  <GLOBAL ch="5">
+    <MAP cc="0x40" target="master.crossfader"/>
+    <MAP cc="0x01" target="master.volume"/>
+    <MAP cc="0x04" target="master.phones"/>
+    <MAP cc="0x05" target="master.cueMix"/>
+    <MAP cc="0x03" mode="relative64" target="library.scroll"/>
+    <MAP note="0x03" target="library.mode"/>
+    <MAP cc="0x06" target="mixer.filter@0"/>
+    <MAP cc="0x0A" target="fx.amount@0"/>
+    <MAP cc="0x0E" target="fx.wet@0"/>
+    <MAP cc="0x30" target="deck.tempo@0"/>
+    <MAP note="0x30" target="library.load@0"/>
+    <MAP note="0x13" target="deck.sync@0"/>
+    <MAP note="0x14" target="deck.fx@0"/>
+    <MAP cc="0x07" target="mixer.gain@0"/>
+    <MAP cc="0x0B" target="mixer.high@0"/>
+    <MAP cc="0x0F" target="mixer.mid@0"/>
+    <MAP cc="0x13" target="mixer.low@0"/>
+    <MAP cc="0x31" target="mixer.volume@0"/>
+    <MAP note="0x31" target="deck.headphoneCue@0"/>
+    <MAP note="0x17" target="deck.play@0"/>
+    <MAP note="0x18" target="deck.cue@0"/>
+    <MAP cc="0x08" target="mixer.gain@1"/>
+    <MAP cc="0x0C" target="mixer.high@1"/>
+    <MAP cc="0x10" target="mixer.mid@1"/>
+    <MAP cc="0x14" target="mixer.low@1"/>
+    <MAP cc="0x32" target="mixer.volume@1"/>
+    <MAP note="0x32" target="deck.headphoneCue@1"/>
+    <MAP note="0x1B" target="deck.play@1"/>
+    <MAP note="0x1C" target="deck.cue@1"/>
+    <MAP cc="0x09" target="mixer.filter@1"/>
+    <MAP cc="0x0D" target="fx.amount@1"/>
+    <MAP cc="0x11" target="fx.wet@1"/>
+    <MAP cc="0x33" target="deck.tempo@1"/>
+    <MAP note="0x33" target="library.load@1"/>
+    <MAP note="0x1F" target="deck.sync@1"/>
+    <MAP note="0x20" target="deck.fx@1"/>
+  </GLOBAL>
+</CONTROLLER>
