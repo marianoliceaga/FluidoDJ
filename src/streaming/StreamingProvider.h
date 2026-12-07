@@ -8,8 +8,8 @@ namespace bati
 /** A streaming service the browser can search and load tracks from.
 
     Requests block while they talk to the network, so they are only called from a
-    background thread (StreamingService does that). Services that need an account or
-    a subscription add their login state here when one is integrated. */
+    background thread (StreamingService does that). Services that need an account
+    (a subscription) say so with needsAccount() and sign in through the browser. */
 class StreamingProvider
 {
 public:
@@ -56,6 +56,32 @@ public:
 
     /** True if each track has its own licence, shown in a column of the results. */
     virtual bool hasTrackLicences() const { return false; }
+
+    //== Accounts (services with a subscription) =================================
+    struct Account
+    {
+        bool signedIn = false;
+        juce::String user, plan;  // as the service names them
+        bool canStream = false;   // the plan allows full tracks in DJ software
+        int offlineLimit = 0;     // tracks the plan allows offline, 0 = none
+    };
+
+    virtual bool needsAccount() const { return false; }
+    virtual Account getAccount() const { return {}; }
+
+    /** Opens the service's sign-in page in the browser and waits for the answer. Blocks:
+        background thread only. */
+    virtual bool signIn (juce::String& error) { error = "No account needed"; return false; }
+
+    /** Asks the service again for the account and its plan (the subscription check the
+        offline library needs). Blocks. False if the service could not be reached. */
+    virtual bool refreshAccount (juce::String&) { return true; }
+
+    /** Forgets the sign-in (the saved tokens too). */
+    virtual void signOut() {}
+
+    /** Makes a sign-in that is waiting for the browser give up (the app is closing). */
+    virtual void cancelSignIn() {}
 };
 
 } // namespace bati

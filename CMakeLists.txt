@@ -267,6 +267,10 @@ target_sources(FluidoDJ PRIVATE
     src/streaming/ArchiveProvider.cpp
     src/streaming/AudiusProvider.cpp
     src/streaming/StreamingService.cpp
+    src/streaming/BeatportProvider.cpp
+    src/streaming/OAuth.cpp
+    src/streaming/OfflineLocker.cpp
+    src/streaming/SecretStore.cpp
     src/ui/AboutWindow.cpp
     src/ui/LicenceWindow.cpp
     src/ui/AudioSetupPanel.cpp
@@ -320,8 +324,20 @@ target_compile_definitions(FluidoDJ PRIVATE
 if(MSVC)
     target_compile_options(FluidoDJ PRIVATE /utf-8)
     # Windows.Services.Store (C++/WinRT) for the Store licence.
-    target_link_libraries(FluidoDJ PRIVATE windowsapp)
+    target_link_libraries(FluidoDJ PRIVATE windowsapp crypt32)
 endif()
+
+# --- Beatport Streaming (needs the partner agreement) ----------------------------
+# Off until Beatport gives FluidoDJ partner credentials: the published app has no Beatport
+# entry. See docs/BEATPORT.md.
+option(FLUIDODJ_BEATPORT "Beatport Streaming source (needs Beatport partner credentials)" OFF)
+set(FLUIDODJ_BEATPORT_CLIENT_ID "" CACHE STRING "Beatport API client id (from the partner agreement)")
+if(FLUIDODJ_BEATPORT AND NOT FLUIDODJ_BEATPORT_CLIENT_ID)
+    message(FATAL_ERROR "FLUIDODJ_BEATPORT needs -DFLUIDODJ_BEATPORT_CLIENT_ID=<id>")
+endif()
+target_compile_definitions(FluidoDJ PRIVATE
+    FLUIDODJ_BEATPORT=$<BOOL:${FLUIDODJ_BEATPORT}>
+    FLUIDODJ_BEATPORT_CLIENT_ID="${FLUIDODJ_BEATPORT_CLIENT_ID}")
 
 # --- Tests -----------------------------------------------------------------------
 juce_add_console_app(FluidoDJTests PRODUCT_NAME "FluidoDJTests" NEEDS_CURL TRUE)
@@ -339,6 +355,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/ImportMidiTests.cpp
     tests/ControllerTests.cpp
     tests/StreamingTests.cpp
+    tests/BeatportTests.cpp
     tests/GenreTests.cpp
     tests/AlbumWallChannelTests.cpp
     tests/AlbumWallFormTests.cpp
@@ -369,6 +386,10 @@ target_sources(FluidoDJTests PRIVATE
     src/streaming/ArchiveProvider.cpp
     src/streaming/AudiusProvider.cpp
     src/streaming/StreamingService.cpp
+    src/streaming/BeatportProvider.cpp
+    src/streaming/OAuth.cpp
+    src/streaming/OfflineLocker.cpp
+    src/streaming/SecretStore.cpp
     src/control/ControllerPresets.cpp
     src/control/MidiMapping.cpp
     src/app/Settings.cpp
@@ -401,7 +422,7 @@ target_compile_definitions(FluidoDJTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CUR
 
 if(MSVC)
     target_compile_options(FluidoDJTests PRIVATE /utf-8)
-    target_link_libraries(FluidoDJTests PRIVATE windowsapp)
+    target_link_libraries(FluidoDJTests PRIVATE windowsapp crypt32)
 endif()
 
 target_link_libraries(FluidoDJTests
@@ -413,6 +434,7 @@ target_link_libraries(FluidoDJTests
         juce::juce_audio_formats
         juce::juce_events
         juce::juce_gui_basics
+        juce::juce_cryptography
         tag
         sqlite3
         signalsmith-stretch
@@ -423,6 +445,7 @@ target_link_libraries(FluidoDJTests
 
 target_link_libraries(FluidoDJ
     PRIVATE
+        juce::juce_cryptography
         FluidoDJData
         tag
         sqlite3

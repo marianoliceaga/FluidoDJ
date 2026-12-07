@@ -3,6 +3,7 @@
 #include <juce_events/juce_events.h>
 
 #include "audio/AudioEngine.h"
+#include "streaming/OfflineLocker.h"
 #include "streaming/StreamingProvider.h"
 
 #include <array>
@@ -55,6 +56,36 @@ public:
     /** Called on the message thread when a download fails (deck, message). */
     std::function<void (int, juce::String)> onDownloadFailed;
 
+    //== Accounts and the offline library ==========================================
+    /** Answers on the message thread: ok, or the error. */
+    using DoneCallback = std::function<void (bool, juce::String)>;
+
+    /** Signs in through the browser, then confirms the plan. */
+    void signIn (StreamingProvider&, DoneCallback);
+
+    /** Asks the service for the plan again. A plan without offline (or a revoked sign-in)
+        deletes that service's offline tracks; a confirmed one keeps them usable for
+        OfflineLocker::recheckDays. Without a connection nothing changes. */
+    void checkAccount (StreamingProvider&, DoneCallback);
+
+    /** Forgets the sign-in and deletes the service's offline tracks. */
+    void signOut (StreamingProvider&);
+
+    /** Called on the message thread when a sign-in, a plan or the offline library changed. */
+    std::function<void()> onAccountsChanged;
+
+    /** The offline tracks of a service while its subscription check is recent; empty otherwise. */
+    std::vector<StreamingTrack> getOfflineTracks (const StreamingProvider&) const;
+    bool isOffline (const StreamingTrack&) const;
+    bool canSaveOffline (const StreamingProvider&) const;
+
+    /** Downloads the track into the offline library (up to the plan's limit). */
+    void saveOffline (const StreamingTrack&, DoneCallback);
+    void removeOffline (const StreamingTrack&);
+
+    /** %APPDATA%\FluidoDJ\Offline */
+    static juce::File getOfflineFolder();
+
     /** The folder for downloads (temporary, emptied at start and exit). */
     static juce::File getCacheFolder();
 
@@ -70,11 +101,15 @@ private:
     void deleteUnusedFiles();
     void deliver (StreamingResults&&, const ResultsCallback&);
     void run (std::function<StreamingResults()> request, ResultsCallback);
+    void runAccount (std::function<bool (juce::String&)> request, StreamingProvider&, DoneCallback);
+    void accountChecked (StreamingProvider&, bool ok, const juce::String& error);
+    bool offlineUsable (const StreamingTrack&) const;
 
     std::map<juce::String, StreamingTrack> known; // every track received, by uid
 
     AudioEngine& engine;
     std::vector<std::unique_ptr<StreamingProvider>> providers;
+    OfflineLocker locker { getOfflineFolder() };
     juce::ThreadPool requests { juce::ThreadPoolOptions{}.withThreadName ("Streaming requests").withNumberOfThreads (2) };
     juce::ThreadPool downloads { juce::ThreadPoolOptions{}.withThreadName ("Streaming downloads").withNumberOfThreads (2) };
 
