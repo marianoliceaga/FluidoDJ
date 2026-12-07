@@ -143,6 +143,10 @@ The file format is described in `src/control/HidReport.h`.
 | Arturia KeyLab Mk 1 | `keylab49` and the other sizes | Numbers from the Mixxx mapping; keyboard; knobs drive deck A | No |
 | Electrix Tweaker | `tweaker` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 | Intech TEK2 | `tek2` | Numbers from the Mixxx mapping; wheels, play and cue only | No |
+| Hercules DJ Console (Mk1, HID) | USB 06f8:b000 | Numbers from the Mixxx mapping; HID; byte positions; hot cues 1-3 | No |
+| Hercules DJ Console Mk2 (HID) | USB 06f8:b100 | Numbers from the Mixxx mapping; HID; byte positions; MIDI driver preset wins if both appear | No |
+| Hercules DJ Console RMX (HID) | USB 06f8:b101 | Numbers from the Mixxx mapping; HID; byte positions; keypads = hot cues 1-6 | No |
+| Hercules DJ Control MP3 (HID) | USB 06f8:d001 | Numbers from the Mixxx mapping; HID; byte positions; MIDI driver preset wins if both appear | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

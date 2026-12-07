@@ -241,8 +241,25 @@ void MidiController::handleAsyncUpdate()
         handleMessage (device, message);
 }
 
+bool MidiController::hasMidiTwin (const juce::String& hidDevice) const
+{
+    const auto* preset = ControllerPresets::findFor (hidDevice);
+    if (preset == nullptr || preset->twin.isEmpty())
+        return false;
+
+    for (const auto& input : inputs)
+        if (const auto* other = ControllerPresets::findFor (input->getName()); other != nullptr && other->id == preset->twin)
+            return true;
+
+    return false;
+}
+
 void MidiController::handleMessage (const juce::String& device, const juce::MidiMessage& message)
 {
+    // The same controller through its MIDI driver wins: it would act twice otherwise.
+    if (device.startsWith ("HID: ") && hasMidiTwin (device))
+        return;
+
     if (learning && learnTarget.isValid())
     {
         learnFrom (device, message);

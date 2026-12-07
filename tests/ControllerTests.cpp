@@ -115,6 +115,18 @@ public:
             }
         }
 
+        beginTest ("A HID preset's MIDI twin exists");
+        {
+            for (const auto& p : ControllerPresets::getBuiltIn())
+                if (p.twin.isNotEmpty())
+                {
+                    bool found = false;
+                    for (const auto& other : ControllerPresets::getBuiltIn())
+                        found = found || (other.id == p.twin && ! other.hid.isHid());
+                    expect (p.hid.isHid() && found, p.name + " twin " + p.twin);
+                }
+        }
+
         beginTest ("AlbumWall's Take Over / Back where a free button fits");
         {
             for (const auto& p : ControllerPresets::getBuiltIn())

@@ -68,6 +68,9 @@ struct ControllerPreset
     std::vector<MidiMapping> mappings; // device left empty
     std::vector<juce::MidiMessage> init; // sent to the controller when it is found (LED mode, SysEx)
     HidLayout hid;                  // hid="vendor:product": a HID controller (see HidReport.h)
+    juce::String twin;              // twin="preset-id": the same hardware's MIDI preset. Some
+                                    // drivers show a HID controller as a MIDI input as well;
+                                    // while that input is open the HID messages are ignored.
 
     bool matches (const juce::String& deviceName) const;
 

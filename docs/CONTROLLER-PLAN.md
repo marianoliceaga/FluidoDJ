@@ -51,19 +51,19 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Gemini FirstMix | MIDI | done |
 | Hercules DJ Console 4-Mx | MIDI | done |
 | Hercules DJ Console Mac Edition | MIDI | done |
-| Hercules DJ Console MK1 | HID | pending |
+| Hercules DJ Console MK1 | HID | done |
 | Hercules DJ Console Mk2 | MIDI | done |
-| Hercules DJ Console MK2 HID | HID | pending |
+| Hercules DJ Console MK2 HID | HID | done |
 | Hercules DJ Console MK4 | MIDI | done |
 | Hercules DJ Console RMX | MIDI | done |
 | Hercules DJ Console RMX Advanced | MIDI | done |
-| Hercules DJ Console RMX HID | HID | pending |
+| Hercules DJ Console RMX HID | HID | done |
 | Hercules DJ Console RMX2 | MIDI | done |
 | Hercules DJ Control AIR | MIDI | done |
 | Hercules DJ Control Instinct | MIDI | done |
 | Hercules DJ Control MP3 | MIDI | done |
 | Hercules DJ Control MP3 e2 / MP3 LE / Glow | MIDI | done |
-| Hercules DJ Control MP3 HID | HID | pending |
+| Hercules DJ Control MP3 HID | HID | done |
 | Hercules DJ Control Steel | MIDI | done |
 | Hercules DJControl Compact | MIDI | done |
 | Hercules DJControl Inpulse 200 | MIDI | done |

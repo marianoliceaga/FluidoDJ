@@ -172,6 +172,7 @@ ControllerPreset ControllerPreset::fromXml (const juce::XmlElement& root, juce::
     p.source = root.getStringAttribute ("source");
     p.verified = parseBool (root.getStringAttribute ("verified"));
     p.player = root.getStringAttribute ("kind") == "player";
+    p.twin = root.getStringAttribute ("twin");
     p.lacks = juce::StringArray::fromTokens (root.getStringAttribute ("lacks"), " ", "");
     p.lacks.removeEmptyStrings();
 
