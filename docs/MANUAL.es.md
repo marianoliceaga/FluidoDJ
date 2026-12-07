@@ -549,7 +549,7 @@ La misma distribución en todos, hasta donde sus controles lo permiten:
 |---|---|
 | PLAY, CUE, SYNC | Play/pausa, cue, sync. SHIFT + SYNC: hacer Master (donde está libre) |
 | Fader de tempo | Tempo, con toma suave (se mueve cuando el fader pasa por el valor actual) |
-| Jog wheel | Nudge: acelera o frena la bandeja mientras lo girás (sin scratch) |
+| Jog wheel | Sonando: nudge (acelera o frena la bandeja mientras lo girás). En pausa: busca. Tocando la parte de arriba en modo vinilo: scratch. VINYL (si el controlador lo tiene) prende y apaga el modo vinilo |
 | Fader del canal, TRIM, EQ, FILTER | El canal del mixer de la bandeja |
 | Crossfader, MASTER, nivel y mezcla de HEADPHONES, CUE | La sección Master |
 | Perilla del navegador, apretarla | Moverse por la lista de temas, agrandar la librería |

@@ -32,10 +32,17 @@ namespace
         parts.removeEmptyStrings();
         if (parts.isEmpty())
             return {};
-        return deck >= 0 && deck < parts.size() ? parts[deck] : parts[0];
+        if (deck >= 0 && deck < parts.size())
+            return parts[deck];
+        return deck >= 0 && deck % 2 < parts.size() ? parts[deck % 2] : parts[0]; // decks 3/4 = decks 1/2
     }
 
-    juce::String deckLetter (int deck) { return deck == 1 ? "B" : "A"; }
+    juce::String perDeckOrAll (const juce::XmlElement& e, const char* name, int deck)
+    {
+        return deck >= 0 ? perDeck (e, name, deck) : e.getStringAttribute (name);
+    }
+
+    juce::String deckLetter (int deck) { return deck >= 0 && deck % 2 == 1 ? "B" : "A"; }
 
     bool isGlobalTarget (const juce::String& id)
     {
@@ -58,7 +65,16 @@ namespace
         MidiMapping m;
         m.channel = channel;
         m.isNote = e.hasAttribute ("note");
-        m.number = number;
+        m.isPitchBend = parseBool (e.getStringAttribute ("pitch"));
+        m.number = m.isPitchBend ? 0 : number;
+        m.outputOnly = e.hasTagName ("LED");
+        m.lsb = e.hasAttribute ("lsb") ? parseNumber (perDeckOrAll (e, "lsb", deck)) : -1;
+        m.ticksPerTurn = e.getIntAttribute ("ticks", 0);
+        m.ledNumber = e.hasAttribute ("led") ? parseNumber (perDeckOrAll (e, "led", deck)) : -1;
+        m.ledChannel = e.hasAttribute ("ledch") ? parseNumber (perDeckOrAll (e, "ledch", deck)) : -1;
+        m.ledOn = e.hasAttribute ("on") ? parseNumber (e.getStringAttribute ("on")) : 127;
+        m.ledOff = e.hasAttribute ("off") ? parseNumber (e.getStringAttribute ("off")) : 0;
+        m.ledMax = e.hasAttribute ("max") ? parseNumber (e.getStringAttribute ("max")) : 127;
         m.invert = parseBool (e.getStringAttribute ("invert"));
         m.when = when;
 
@@ -66,7 +82,7 @@ namespace
 
         auto target = MidiTarget::fromString (targetText);
         if (! targetText.containsChar ('@') && ! isGlobalTarget (target.id))
-            target.deck = deck;
+            target.deck = deck < 0 ? deck : deck % 2;
         if (e.getStringAttribute ("deck") == "fx")
             target.deck = MidiTarget::fxDecks;
         m.target = target;
@@ -81,11 +97,20 @@ namespace
 
         const auto where = preset.id + ": " + e.toString (juce::XmlElement::TextFormat().singleLine().withoutHeader());
 
-        if (channel < 1 || channel > 16 || number < 0 || number > 127)
+        const auto inRange = [] (int v) { return v >= 0 && v <= 127; };
+
+        if (channel < 1 || channel > 16 || ! inRange (m.number))
             errors.add (where + " - bad channel or number");
+        else if (! inRange (m.ledOn) || ! inRange (m.ledOff) || ! inRange (m.ledMax)
+                 || (e.hasAttribute ("led") && ! inRange (m.ledNumber))
+                 || (e.hasAttribute ("lsb") && ! inRange (m.lsb))
+                 || (e.hasAttribute ("ledch") && (m.ledChannel < 1 || m.ledChannel > 16)))
+            errors.add (where + " - bad LED, lsb or channel value");
+        else if ((target.id == MidiSpecial::vu || target.id == MidiSpecial::masterVu) && ! m.outputOnly)
+            errors.add (where + " - level meters are LED elements");
         else if (! isKnownTarget (target.id))
             errors.add (where + " - unknown target " + target.id);
-        else if ((target.id == MidiSpecial::jog || target.id == MidiSpecial::scroll) && ! m.isRelative())
+        else if ((target.id == MidiSpecial::jog || target.id == MidiSpecial::scroll) && ! m.isRelative() && ! m.outputOnly)
             errors.add (where + " - needs a relative mode");
         else
             preset.mappings.push_back (m);
@@ -93,12 +118,12 @@ namespace
 
     void addElement (ControllerPreset& preset, const juce::XmlElement& e, int channel, int deck, juce::StringArray& errors)
     {
-        const auto numberText = e.getStringAttribute (e.hasAttribute ("note") ? "note" : "cc");
-        const auto base = parseNumber (numberText);
+        const auto numberText = perDeckOrAll (e, e.hasAttribute ("note") ? "note" : "cc", deck);
+        const auto base = parseBool (e.getStringAttribute ("pitch")) ? 0 : parseNumber (numberText);
         const auto when = (deck >= 0 ? perDeck (e, "when", deck) : e.getStringAttribute ("when")).replace ("{deck}", deckLetter (deck));
         const auto target = e.getStringAttribute ("target");
 
-        if (e.hasTagName ("MAP"))
+        if (e.hasTagName ("MAP") || e.hasTagName ("LED"))
         {
             addMapping (preset, e, channel, deck, target, when, base, errors);
         }
@@ -156,6 +181,22 @@ ControllerPreset ControllerPreset::fromXml (const juce::XmlElement& root, juce::
         return {};
     }
 
+    for (auto* init : root.getChildWithTagNameIterator ("INIT"))
+    {
+        juce::MemoryBlock bytes;
+        for (const auto& b : juce::StringArray::fromTokens (init->getStringAttribute ("bytes"), " ", ""))
+            if (b.isNotEmpty())
+            {
+                const auto byte = (juce::uint8) b.getHexValue32();
+                bytes.append (&byte, 1);
+            }
+
+        if (bytes.isEmpty())
+            errors.add (p.id + ": empty INIT");
+        else
+            p.init.push_back (juce::MidiMessage (bytes.getData(), (int) bytes.getSize()));
+    }
+
     for (auto* v : root.getChildWithTagNameIterator ("VAR"))
     {
         Variable variable;
@@ -176,11 +217,13 @@ ControllerPreset ControllerPreset::fromXml (const juce::XmlElement& root, juce::
         }
         else if (group->hasTagName ("DECKS"))
         {
-            for (int deck = 0; deck < 2; ++deck)
+            // Four-deck controllers list four channels: their decks 3 and 4 drive decks A and B.
+            const auto layers = juce::jlimit (2, 4, juce::StringArray::fromTokens (group->getStringAttribute ("ch"), " ", "").size());
+            for (int layer = 0; layer < layers; ++layer)
             {
-                const auto channel = perDeck (*group, "ch", deck).getIntValue();
+                const auto channel = perDeck (*group, "ch", layer).getIntValue();
                 for (auto* e : group->getChildIterator())
-                    addElement (p, *e, channel, deck, errors);
+                    addElement (p, *e, channel, layer, errors);
             }
         }
     }

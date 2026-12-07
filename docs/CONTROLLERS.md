@@ -35,7 +35,8 @@ The same layout on every controller, as far as its controls allow:
 |---|---|
 | PLAY, CUE, SYNC | Play/pause, cue, sync. SHIFT + SYNC: make master (where SHIFT + SYNC is free) |
 | Tempo fader | Tempo, with soft takeover (moves only after passing the current value) |
-| Jog wheel (top and ring) | Nudge: speeds the deck up or slows it down while turning. No scratch or search |
+| Jog wheel (top and ring) | Playing: nudge (speeds the deck up or slows it down while turning). Paused: search. Touching the top in **vinyl mode**: scratch (the audio follows the wheel) |
+| VINYL (where there is one) | Vinyl mode on/off for that deck. On by default; on controllers with a touch-sensitive jog and no VINYL button it stays on |
 | Channel fader, TRIM, EQ, FILTER / CFX | Same controls of the deck's mixer strip |
 | Crossfader, MASTER, HEADPHONES level and mix, CUE | Same controls of the master section |
 | Browser knob, push | Move in the track list, enlarge the library |
@@ -83,6 +84,17 @@ the user picks an audio file in **Preferences > Sampler** (up to 30 seconds). Th
 
 ## LEDs
 
-Buttons with an on/off state (play, sync, loop, FX, headphone cue, hotcues, sampler pads) get LED
-feedback on the controller's MIDI output with the same message (velocity 127 = on, 0 = off),
-which is how all these controllers take it.
+Buttons with an on/off state (play, sync, loop, FX, headphone cue, hotcues, sampler pads, vinyl)
+get LED feedback on the controller's MIDI output. By default it uses the same message as the
+button (velocity 127 = on, 0 = off); a preset can send it to another note or channel and use
+other values (colours on RGB pads, a dim "off"). Level meters on the controller follow the deck
+and master levels (a dB scale from -48 dB to 0 dB). A preset can also send messages when the
+controller is found (for example the SysEx that puts its LEDs in "computer" mode).
+
+## Other controller messages
+
+- **Pitch bend**: tempo faders that send the MIDI pitch bend (14 bits).
+- **14-bit faders**: a fader that sends its value on two CCs (high and low 7 bits) moves in
+  16384 steps.
+- **Four-deck controllers**: until FluidoDJ has four decks, decks 3 and 4 of the controller
+  drive decks A and B.

@@ -535,7 +535,7 @@ The same layout on every controller, as far as its controls allow:
 |---|---|
 | PLAY, CUE, SYNC | Play/pause, cue, sync. SHIFT + SYNC: make master (where it is free) |
 | Tempo fader | Tempo, with soft takeover (it moves once the fader passes the current value) |
-| Jog wheel | Nudge: speeds the deck up or slows it down while you turn it (no scratch) |
+| Jog wheel | Playing: nudge (speeds the deck up or slows it down while you turn it). Paused: search. Touching the top in vinyl mode: scratch. VINYL (where the controller has one) turns vinyl mode on and off |
 | Channel fader, TRIM, EQ, FILTER | The deck's mixer channel |
 | Crossfader, MASTER, HEADPHONES level and mix, CUE | The master section |
 | Browser knob, push | Move through the track list, enlarge the library |

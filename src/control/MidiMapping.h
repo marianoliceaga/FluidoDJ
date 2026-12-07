@@ -50,7 +50,11 @@ namespace MidiParams
 /** Targets that only built-in controller mappings use (besides actions and parameters). */
 namespace MidiSpecial
 {
-    inline constexpr const char* jog       = "deck.jog";       // relative: nudges the deck
+    inline constexpr const char* jog       = "deck.jog";       // relative: nudges, scratches while touched (vinyl), searches when paused
+    inline constexpr const char* jogTouch  = "deck.jogTouch";  // button: the top of the jog wheel is touched
+    inline constexpr const char* vinyl     = "deck.vinyl";     // button: vinyl mode on/off (touching the jog scratches)
+    inline constexpr const char* vu        = "deck.vu";        // output only: the deck's level meter
+    inline constexpr const char* masterVu  = "master.vu";      // output only: the master level meter
     inline constexpr const char* scroll    = "library.scroll"; // relative: moves in the track list
     inline constexpr const char* fxRoute   = "fx.route";       // held = FX on that deck, released = off
     inline constexpr const char* fxRouteOnly = "fx.routeOnly"; // pressed = FX on that deck only (-1: both)
@@ -70,11 +74,22 @@ struct MidiMapping
     juce::String device;   // input device name ("" = any)
     int channel = 1;       // 1..16
     bool isNote = true;    // note or CC
+    bool isPitchBend = false; // the channel's pitch bend (14 bits; number unused): pitch faders of some controllers
     int number = 0;        // 0..127
     Mode mode = Mode::button;
     bool invert = false;   // absolute: 127 = minimum
     juce::String when;     // built-in mappings: "padA=loop" (a controller variable's value)
     MidiTarget target;
+
+    // Built-in mappings only.
+    int lsb = -1;          // CC carrying the low 7 bits of a 14-bit fader (MSB = number)
+    int ticksPerTurn = 0;  // jog: steps per wheel revolution (scratch speed); 0 = default
+    bool outputOnly = false; // LED element: drives a light, never read
+    int ledNumber = -1;    // LED on another note/CC than the control (-1 = same)
+    int ledChannel = -1;   // LED on another channel (-1 = same)
+    int ledOn = 127;       // value sent for "on" (a colour on RGB pads)
+    int ledOff = 0;        // value sent for "off" (dim colour)
+    int ledMax = 127;      // meters: value of a full meter (ledOff = empty)
 
     bool matches (const juce::String& deviceName, const juce::MidiMessage&) const;
 
@@ -95,7 +110,8 @@ struct MidiMapping
     /** Same physical control (device, channel, note or CC number). */
     bool sameControl (const MidiMapping& o) const
     {
-        return device == o.device && channel == o.channel && isNote == o.isNote && number == o.number;
+        return device == o.device && channel == o.channel && isNote == o.isNote && isPitchBend == o.isPitchBend
+            && (isPitchBend || number == o.number);
     }
 
     /** Learning a CC: a knob or fader sends each value once while it moves; an endless

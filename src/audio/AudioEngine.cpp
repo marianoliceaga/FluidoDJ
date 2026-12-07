@@ -789,9 +789,12 @@ void AudioEngine::updatePeak (Meter meter, const float* left, const float* right
     const auto peak = juce::jmax (std::abs (rangeL.getStart()), std::abs (rangeL.getEnd()),
                                   std::abs (rangeR.getStart()), std::abs (rangeR.getEnd()));
 
-    auto& stored = peaks[(size_t) meter];
-    auto previous = stored.load();
-    while (peak > previous && ! stored.compare_exchange_weak (previous, peak)) {}
+    for (auto* store : { &peaks, &controllerPeaks })
+    {
+        auto& stored = (*store)[(size_t) meter];
+        auto previous = stored.load();
+        while (peak > previous && ! stored.compare_exchange_weak (previous, peak)) {}
+    }
 }
 
 bool AudioEngine::startRecording (const juce::File& folder, Recorder::Format format)
