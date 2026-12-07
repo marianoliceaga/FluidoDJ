@@ -46,6 +46,25 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Hercules DJ Console RMX 2 | contains `DJ Console RMX2` | Numbers from the Mixxx mapping; sampler pads 1-4 only | No |
 | Hercules DJ Control Steel | contains `DJ Control Steel` | Numbers from the Mixxx mapping; no sampler | No |
 | Hercules DJ Console 4-Mx | contains `DJ Console 4-Mx` | Numbers from the Mixxx mapping; decks C and D play on FluidoDJ's two decks | No |
+| Numark Mixtrack Platinum FX | contains `Mixtrack Platinum FX` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
+| Numark Mixtrack Platinum | contains `Mixtrack Platinum` | Numbers from the Mixxx mapping; tempo fine part on CC 0x77 | No |
+| Numark Mixtrack Pro FX | contains `Mixtrack Pro FX` | Numbers from the Mixxx mapping | No |
+| Numark Mixtrack (Pro) 3 | contains `Mixtrack 3` or `Mixtrack Pro 3` | Numbers from the Mixxx mapping; no gain knobs | No |
+| Numark Mixtrack (Pro) II | contains `Mixtrack II`, `Mixtrack 2` or `Mixtrack Pro II` | Numbers from the Mixxx mapping; no filter or gain | No |
+| Numark Mixtrack Pro | contains `Mixtrack Pro` | Numbers from the Mixxx mapping; hot cues 1-3, no filter or sampler | No |
+| Numark Mixtrack | contains `Mixtrack` | Numbers from the Mixxx mapping; no hot cues, filter, gain or sampler | No |
+| Numark Party Mix | contains `Party Mix` | Numbers from the Mixxx mapping; no filter | No |
+| Numark DJ2Go | contains `DJ2Go` | Numbers from the Mixxx mapping; no EQ, filter, hot cues or sampler | No |
+| Numark DJ2GO2 Touch | contains `DJ2GO2` | Numbers from the Mixxx mapping; no channel faders | No |
+| Numark NS4FX | contains `NS4FX` | Numbers from the Mixxx mapping; no sampler pads in the mapping | No |
+| Numark NS6II | contains `NS6II` | Numbers from the Mixxx mapping | No |
+| Numark NS7 | contains `NS7` | Numbers from the Mixxx mapping; platters send their position: not read yet | No |
+| Numark V7 | contains `Numark V7` | Numbers from the Mixxx mapping; player; platter sends its position: not read yet | No |
+| Numark Mixstream Pro | contains `Mixstream Pro` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet | No |
+| Numark Scratch | contains `Numark Scratch` | Numbers from the Mixxx mapping; mixer with pads, no decks | No |
+| Numark iDJ Live II | contains `iDJ Live II` | Numbers from the Mixxx mapping; no pitch, filter, hot cues or sampler | No |
+| Numark Total Control | contains `Total Control` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Numark Omni Control | contains `Omni Control` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

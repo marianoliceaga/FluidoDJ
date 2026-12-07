@@ -105,26 +105,26 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Novation Launchpad Mini | MIDI | pending |
 | Novation Launchpad Mini MK3 | MIDI | pending |
 | Novation Launchpad MK2 | MIDI | pending |
-| Numark DJ2Go | MIDI | pending |
-| Numark DJ2GO2 Touch | MIDI | pending |
-| Numark iDJ Live II | MIDI | pending |
-| Numark Mixstream Pro | MIDI | pending |
-| Numark MIXTRACK | MIDI | pending |
-| Numark Mixtrack (Pro) 3 | MIDI | pending |
-| Numark MixTrack (Pro) II | MIDI | pending |
-| Numark Mixtrack Platinum | MIDI | pending |
-| Numark Mixtrack Platinum FX | MIDI | pending |
-| Numark MixTrack Pro | MIDI | pending |
-| Numark Mixtrack Pro FX | MIDI | pending |
+| Numark DJ2Go | MIDI | done |
+| Numark DJ2GO2 Touch | MIDI | done |
+| Numark iDJ Live II | MIDI | done |
+| Numark Mixstream Pro | MIDI | done |
+| Numark MIXTRACK | MIDI | done |
+| Numark Mixtrack (Pro) 3 | MIDI | done |
+| Numark MixTrack (Pro) II | MIDI | done |
+| Numark Mixtrack Platinum | MIDI | done |
+| Numark Mixtrack Platinum FX | MIDI | done |
+| Numark MixTrack Pro | MIDI | done |
+| Numark Mixtrack Pro FX | MIDI | done |
 | Numark N4 | MIDI | pending |
-| Numark NS4FX | MIDI | pending |
-| Numark NS6II | MIDI | pending |
-| Numark NS7 | MIDI | pending |
-| Numark Omni Control | MIDI | pending |
-| Numark Party Mix | MIDI | pending |
-| Numark Scratch | MIDI | pending |
-| Numark Total Control | MIDI | pending |
-| Numark V7 | MIDI | pending |
+| Numark NS4FX | MIDI | done |
+| Numark NS6II | MIDI | done |
+| Numark NS7 | MIDI | done |
+| Numark Omni Control | MIDI | done |
+| Numark Party Mix | MIDI | done |
+| Numark Scratch | MIDI | done |
+| Numark Total Control | MIDI | done |
+| Numark V7 | MIDI | done |
 | Pioneer CDJ HID | HID | pending |
 | Pioneer CDJ-2000 | MIDI | pending |
 | Pioneer CDJ-350 CH1 | MIDI | pending |
