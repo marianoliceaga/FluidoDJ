@@ -16,7 +16,7 @@
 #include <juce_core/juce_core.h>
 
 #include <atomic>
-#include <chrono>
+#include <cmath>
 #include <thread>
 
 #ifndef FLUIDODJ_POLAR_ORG
@@ -34,7 +34,6 @@ namespace bati
 
 namespace
 {
-    constexpr juce::int64 dayMs = 24LL * 60 * 60 * 1000;
     constexpr const char* polarApi = "https://api.polar.sh/v1/customer-portal/license-keys/";
     constexpr const char* registryKey = "HKEY_CURRENT_USER\\Software\\FluidoDJ\\Licence\\";
 
@@ -46,7 +45,6 @@ namespace
         bool answered = false;   // false: not a Store install (or the query failed)
         bool active = false;
         bool trial = false;
-        int daysLeft = 0;
     };
 
    #if defined (_WIN32)
@@ -74,13 +72,6 @@ namespace
             result.answered = true;
             result.active   = licence.IsActive();
             result.trial    = licence.IsTrial();
-
-            if (result.trial)
-            {
-                const auto expires = winrt::clock::to_sys (licence.ExpirationDate());
-                const auto left = std::chrono::duration_cast<std::chrono::milliseconds> (expires - std::chrono::system_clock::now()).count();
-                result.daysLeft = left <= 0 ? 0 : (int) ((left + dayMs - 1) / dayMs);
-            }
         }
         catch (...)
         {
@@ -94,19 +85,21 @@ namespace
     StoreLicence queryStore() { return {}; }
    #endif
 
-    juce::int64 registryTrialStart()
+    // The 7-day trial of earlier versions kept its start under "Since"; the hours trial
+    // starts afresh under its own value.
+    juce::int64 registryPlayed()
     {
        #if defined (_WIN32)
-        return juce::WindowsRegistry::getValue (juce::String (registryKey) + "Since").getLargeIntValue();
+        return juce::WindowsRegistry::getValue (juce::String (registryKey) + "Played").getLargeIntValue();
        #else
         return 0;
        #endif
     }
 
-    void setRegistryTrialStart ([[maybe_unused]] juce::int64 ms)
+    void setRegistryPlayed ([[maybe_unused]] juce::int64 ms)
     {
        #if defined (_WIN32)
-        juce::WindowsRegistry::setValue (juce::String (registryKey) + "Since", juce::String (ms));
+        juce::WindowsRegistry::setValue (juce::String (registryKey) + "Played", juce::String (ms));
        #endif
     }
 
@@ -148,6 +141,13 @@ Licence::~Licence()
 {
     pending->alive = false;
     cancelPendingUpdate();
+    stopTimer();
+    savePlayed();
+}
+
+void Licence::setPlaybackProbe (std::function<bool()> p)
+{
+    probe = std::move (p);
 }
 
 void Licence::refresh()
@@ -159,7 +159,7 @@ void Licence::refresh()
     }
 
     // Until the Store answers, playing is allowed (state "checking").
-    setState (State::checking, daysLeft);
+    setState (State::checking);
 
     std::thread ([p = pending, self = this]
     {
@@ -191,34 +191,100 @@ void Licence::handleAsyncUpdate()
     }
 
     if (! store.active)
-        setState (State::expired, 0);
+        setState (State::expired);
     else if (store.trial)
-        setState (State::trial, store.daysLeft);
+        startTrial();
     else
-        setState (State::licensed, 0);
+        setState (State::licensed);
 }
 
 void Licence::refreshDirect()
 {
-    const auto now = juce::Time::currentTimeMillis();
-
     if (settings.getLicenceKey().isNotEmpty() && settings.getLicenceActivation().isNotEmpty())
     {
-        setState (State::licensed, 0);
+        setState (State::licensed);
         validateKeyInBackground();
         return;
     }
 
-    auto start = Rules::trialStart (settings.getTrialStart(), registryTrialStart(), now);
-    if (start == 0)
-        start = now;
+    startTrial();
+}
 
-    // Both places keep the earliest start, so deleting one does not restart the trial.
-    if (settings.getTrialStart() != start) settings.setTrialStart (start);
-    if (registryTrialStart() != start)     setRegistryTrialStart (start);
+void Licence::startTrial()
+{
+    playedMs = Rules::played (settings.getTrialPlayedMs(), registryPlayed());
+    savedMs = -1;
+    savePlayed(); // both places hold the larger value
 
-    const auto days = Rules::daysLeft (start, now);
-    setState (days > 0 ? State::trial : State::expired, days);
+    lastTick = juce::Time::getMillisecondCounterHiRes();
+    setState (Rules::msLeft (playedMs) > 0 ? State::trial : State::expired);
+
+    if (state == State::trial)
+        startTimer (1000);
+}
+
+void Licence::timerCallback()
+{
+    const auto now = juce::Time::getMillisecondCounterHiRes();
+    const auto step = Rules::tickMs (lastTick, now);
+    lastTick = now;
+
+    if (state != State::trial)
+    {
+        stopTimer();
+        savePlayed();
+        return;
+    }
+
+    if (probe == nullptr || ! probe())
+        return;
+
+    playedMs = std::min (playedMs + step, trialMs);
+
+    // Saved once a minute: a crash loses at most a minute of counting.
+    if (playedMs - savedMs >= 60'000 || playedMs >= trialMs)
+        savePlayed();
+
+    if (Rules::msLeft (playedMs) <= 0)
+        setState (State::expired); // the gate closes; what plays goes on to its end
+    else if (getTrialLeftText() != shownLeft)
+    {
+        shownLeft = getTrialLeftText();
+        sendChangeMessage();
+    }
+}
+
+void Licence::savePlayed()
+{
+    if (playedMs == savedMs)
+        return;
+
+    if (settings.getTrialPlayedMs() < playedMs) settings.setTrialPlayedMs (playedMs);
+    if (registryPlayed() < playedMs)            setRegistryPlayed (playedMs);
+    savedMs = playedMs;
+}
+
+juce::String Licence::getTrialLeftText() const
+{
+    const auto left = getTrialMsLeft();
+    constexpr juce::int64 minuteMs = 60'000;
+
+    if (left >= hourMs)
+        return TRANS ("HOURS h").replace ("HOURS", juce::String ((left + hourMs - 1) / hourMs));
+
+    return TRANS ("MINUTES min").replace ("MINUTES", juce::String (juce::jmax ((juce::int64) 1, (left + minuteMs - 1) / minuteMs)));
+}
+
+int Licence::takeDueNotice()
+{
+    if (state != State::trial)
+        return 0;
+
+    const auto due = Rules::noticeDue (getTrialMsLeft(), settings.getTrialNotice());
+    if (due != 0)
+        settings.setTrialNotice (due);
+
+    return due;
 }
 
 void Licence::validateKeyInBackground()
@@ -255,13 +321,13 @@ void Licence::validateKeyInBackground()
     }).detach();
 }
 
-void Licence::setState (State newState, int days)
+void Licence::setState (State newState)
 {
-    if (newState == state && days == daysLeft)
+    if (newState == state)
         return;
 
     state = newState;
-    daysLeft = days;
+    shownLeft = getTrialLeftText();
     PlaybackGate::setOpen (canPlay());
     sendChangeMessage();
 }
@@ -323,7 +389,9 @@ void Licence::activate (const juce::String& rawKey, std::function<void (bool, ju
             if (error.isEmpty())
             {
                 self->settings.setLicence (key, activationId);
-                self->setState (State::licensed, 0);
+                self->stopTimer();
+            self->savePlayed();
+            self->setState (State::licensed);
             }
 
             done (error.isEmpty(), error);
@@ -332,25 +400,32 @@ void Licence::activate (const juce::String& rawKey, std::function<void (bool, ju
 }
 
 //==============================================================================
-int Licence::Rules::daysLeft (juce::int64 startMs, juce::int64 nowMs, int days)
+juce::int64 Licence::Rules::msLeft (juce::int64 played)
 {
-    const auto end = startMs + (juce::int64) days * dayMs;
-    if (nowMs >= end)
-        return 0;
-
-    // A clock set back before the start does not add days.
-    const auto left = std::min (end - nowMs, (juce::int64) days * dayMs);
-    return (int) ((left + dayMs - 1) / dayMs);
+    return juce::jlimit ((juce::int64) 0, trialMs, trialMs - played);
 }
 
-juce::int64 Licence::Rules::trialStart (juce::int64 fromSettings, juce::int64 fromRegistry, juce::int64 nowMs)
+juce::int64 Licence::Rules::played (juce::int64 fromSettings, juce::int64 fromRegistry)
 {
-    juce::int64 best = 0;
-    for (auto v : { fromSettings, fromRegistry })
-        if (v > 0 && v <= nowMs && (best == 0 || v < best))
-            best = v;
+    // A negative value (edited by hand) counts as nothing; anything over the trial as all of it.
+    const auto clean = [] (juce::int64 v) { return juce::jlimit ((juce::int64) 0, trialMs, v); };
+    return std::max (clean (fromSettings), clean (fromRegistry));
+}
 
-    return best;
+juce::int64 Licence::Rules::tickMs (double lastMs, double nowMs)
+{
+    const auto step = (juce::int64) std::llround (nowMs - lastMs);
+    return juce::jlimit ((juce::int64) 0, maxTickMs, step);
+}
+
+int Licence::Rules::noticeDue (juce::int64 left, int shown)
+{
+    int due = 0;
+    for (auto hours : noticeHours)
+        if (left <= hours * hourMs && (shown == 0 || hours < shown))
+            due = hours;
+
+    return due;
 }
 
 Licence::Rules::Validation Licence::Rules::readValidation (int httpStatus, const juce::var& body, juce::int64 nowMs)

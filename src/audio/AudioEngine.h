@@ -81,6 +81,10 @@ public:
     void setDeckHandoverGain (int deckIndex, float gain) { deckHandover[(size_t) deckIndex] = gain; }
     float getDeckHandoverGain (int deckIndex) const      { return deckHandover[(size_t) deckIndex].load(); }
 
+    /** Whether anything plays right now: a deck (cue preview too), AlbumWall or a
+        sampler pad. Counts the trial's playback time. */
+    bool isAnythingPlaying();
+
     //== Recording (message thread) =================================================
     Recorder& getRecorder() { return recorder; }
 

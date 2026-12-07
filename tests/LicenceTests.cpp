@@ -14,27 +14,39 @@ public:
     void runTest() override
     {
         using Rules = Licence::Rules;
-        constexpr juce::int64 day = 24LL * 60 * 60 * 1000;
         const juce::int64 start = 1'800'000'000'000LL;
 
-        beginTest ("Trial days left round up and end after 7 days");
-        expectEquals (Rules::daysLeft (start, start), 7);
-        expectEquals (Rules::daysLeft (start, start + 1), 7);
-        expectEquals (Rules::daysLeft (start, start + day), 6);
-        expectEquals (Rules::daysLeft (start, start + 6 * day + 1), 1);
-        expectEquals (Rules::daysLeft (start, start + 7 * day), 0);
-        expectEquals (Rules::daysLeft (start, start + 30 * day), 0);
+        constexpr juce::int64 hour = Licence::hourMs;
 
-        beginTest ("A clock set back does not add days");
-        expectEquals (Rules::daysLeft (start, start - 10 * day), 7);
+        beginTest ("The trial is 140 hours of playback");
+        expectEquals (Rules::msLeft (0), 140 * hour);
+        expectEquals (Rules::msLeft (100 * hour), 40 * hour);
+        expectEquals (Rules::msLeft (140 * hour), (juce::int64) 0);
+        expectEquals (Rules::msLeft (500 * hour), (juce::int64) 0);
+        expectEquals (Rules::msLeft (-hour), 140 * hour, "a negative count does not add time");
 
-        beginTest ("Trial start: earliest valid record, never in the future");
-        expectEquals (Rules::trialStart (0, 0, start), (juce::int64) 0);
-        expectEquals (Rules::trialStart (start - day, 0, start), start - day);
-        expectEquals (Rules::trialStart (0, start - 2 * day, start), start - 2 * day);
-        expectEquals (Rules::trialStart (start - day, start - 3 * day, start), start - 3 * day);
-        expectEquals (Rules::trialStart (start + day, start - day, start), start - day, "a future date is ignored");
-        expectEquals (Rules::trialStart (-5, start + day, start), (juce::int64) 0);
+        beginTest ("Time played: the larger record wins, bad values ignored");
+        expectEquals (Rules::played (0, 0), (juce::int64) 0);
+        expectEquals (Rules::played (5 * hour, 0), 5 * hour, "registry deleted");
+        expectEquals (Rules::played (0, 7 * hour), 7 * hour, "settings deleted");
+        expectEquals (Rules::played (5 * hour, 7 * hour), 7 * hour);
+        expectEquals (Rules::played (-9 * hour, 2 * hour), 2 * hour);
+        expectEquals (Rules::played (999 * hour, 0), 140 * hour);
+
+        beginTest ("Each tick adds the time since the last one, capped");
+        expectEquals (Rules::tickMs (1000.0, 2000.0), (juce::int64) 1000);
+        expectEquals (Rules::tickMs (1000.0, 1000.0), (juce::int64) 0);
+        expectEquals (Rules::tickMs (5000.0, 1000.0), (juce::int64) 0, "a counter going back adds nothing");
+        expectEquals (Rules::tickMs (0.0, 3'600'000.0), Rules::maxTickMs, "a sleeping PC does not eat the trial");
+
+        beginTest ("Notices at 10 h and 1 h left, once each");
+        expectEquals (Rules::noticeDue (40 * hour, 0), 0);
+        expectEquals (Rules::noticeDue (10 * hour + 1, 0), 0);
+        expectEquals (Rules::noticeDue (10 * hour, 0), 10);
+        expectEquals (Rules::noticeDue (5 * hour, 10), 0, "already shown");
+        expectEquals (Rules::noticeDue (hour, 10), 1);
+        expectEquals (Rules::noticeDue (hour / 2, 1), 0);
+        expectEquals (Rules::noticeDue (hour / 2, 0), 1, "only the latest when both were skipped");
 
         beginTest ("Polar validation replies");
         const auto reply = [] (const char* json) { return juce::JSON::parse (json); };

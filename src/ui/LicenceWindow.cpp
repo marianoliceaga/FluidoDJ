@@ -86,8 +86,6 @@ namespace
 
         void update()
         {
-            const auto days = licence.getDaysLeft();
-
             switch (licence.getState())
             {
                 case Licence::State::checking:
@@ -96,10 +94,10 @@ namespace
                     break;
 
                 case Licence::State::trial:
-                    heading.setText (days == 1 ? TRANS ("Trial: 1 day left")
-                                               : TRANS ("Trial: DAYS days left").replace ("DAYS", juce::String (days)),
+                    heading.setText (TRANS ("Trial: TIME left").replace ("TIME", licence.getTrialLeftText()),
                                      juce::dontSendNotification);
-                    body.setText (TRANS ("Everything works during the 7-day trial. When it ends FluidoDJ still opens, "
+                    body.setText (TRANS ("Everything works during the trial: 140 hours of music. Only the time something "
+                                         "plays counts. When it ends, the song playing finishes and FluidoDJ still opens "
                                          "with your library and settings, but it no longer plays until you buy it."),
                                   juce::dontSendNotification);
                     break;
@@ -189,8 +187,7 @@ juce::String LicenceWindow::badgeText (const Licence& licence)
     switch (licence.getState())
     {
         case Licence::State::trial:
-            return licence.getDaysLeft() == 1 ? TRANS ("Trial: 1 day")
-                                              : TRANS ("Trial: DAYS days").replace ("DAYS", juce::String (licence.getDaysLeft()));
+            return TRANS ("Trial: TIME").replace ("TIME", licence.getTrialLeftText());
         case Licence::State::expired:  return TRANS ("Buy FluidoDJ");
         case Licence::State::checking:
         case Licence::State::licensed: break;

@@ -23,7 +23,7 @@ This manual has two parts:
 ## 1. Install and open
 
 Install FluidoDJ from the Microsoft Store or with the installer from ideapixel.com.ar, then open
-it. The first time it starts a **7-day trial** with everything enabled (see
+it. The first time it starts a **trial of 140 hours of music** with everything enabled (see
 [Trial and licence](#trial-and-licence)).
 
 ## 2. Choose where the sound goes
@@ -609,9 +609,12 @@ master and 3-4 as headphones. If the sound crackles, raise the buffer size.
 
 ## Trial and licence
 
-- The first **7 days** everything works. The top bar shows the days left.
-- When the trial ends FluidoDJ still opens, with your library and settings, but it does not
-  play until you buy it.
+- For the first **140 hours of music** everything works. Only the time something plays counts
+  (decks, cue preview, AlbumWall, sampler), once even when two decks play together; time with
+  everything paused does not. The top bar shows the hours left (minutes in the last hour), and
+  a notice appears when 10 hours and 1 hour are left.
+- When the trial ends the song playing finishes, but nothing new starts. FluidoDJ still opens,
+  with your library and settings, but it does not play until you buy it.
 - **Microsoft Store**: buy it from the licence window (**Buy in the Microsoft Store**); the
   licence follows your Microsoft account.
 - **ideapixel.com.ar**: after buying you get a licence key by email. Click the trial status in
