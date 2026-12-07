@@ -160,15 +160,15 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Traktor Kontrol S4 MK2 | HID | pending |
 | Traktor Kontrol S4 MK3 | HID | pending |
 | Traktor MX2 | HID | pending |
-| Vestax Spin | MIDI | pending |
-| Vestax Typhoon | MIDI | pending |
-| Vestax Typhoon Enhanced | MIDI | pending |
-| Vestax VCI-100 | MIDI | pending |
-| Vestax VCI-100 (MixVibes 3DEX Editon) | MIDI | pending |
-| Vestax VCI-100 Hile Mod | MIDI | pending |
-| Vestax VCI-100MKII | MIDI | pending |
-| Vestax VCI-300 | MIDI | pending |
-| Vestax VCI-400 | MIDI | pending |
+| Vestax Spin | MIDI | done |
+| Vestax Typhoon | MIDI | done |
+| Vestax Typhoon Enhanced | MIDI | done |
+| Vestax VCI-100 | MIDI | done |
+| Vestax VCI-100 (MixVibes 3DEX Editon) | MIDI | done |
+| Vestax VCI-100 Hile Mod | MIDI | done |
+| Vestax VCI-100MKII | MIDI | done |
+| Vestax VCI-300 | MIDI | done |
+| Vestax VCI-400 | MIDI | done |
 | Wireless DJ App | MIDI | pending |
 | Yaeltex MiniMixxx | MIDI | pending |
 

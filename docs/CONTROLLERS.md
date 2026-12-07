@@ -71,6 +71,15 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Reloop Jockey 3 ME | contains `Jockey 3` | Numbers from the Mixxx mapping; no sampler | No |
 | Reloop Digital Jockey 2 Controller Edition | contains `Digital Jockey 2` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | Reloop Beatpad | contains `Beatpad` | Numbers from the Mixxx mapping | No |
+| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
+| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
+| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
+| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Vestax VCI-100MKII | contains `VCI-100MKII` or `VCI-102` | Numbers from the Mixxx mapping; no sampler | No |
+| Vestax VCI-300 | contains `VCI-300` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet | No |
+| Vestax VCI-400 | contains `VCI-400` | Numbers from the Mixxx mapping | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new
