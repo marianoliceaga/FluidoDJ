@@ -18,13 +18,13 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | American Audio VMS2 | MIDI | pending |
 | American Audio VMS4/4.1 | MIDI | pending |
 | Arturia KeyLab Mk 1 | MIDI | pending |
-| Behringer BCD2000 | MIDI | pending |
-| Behringer BCD3000 | MIDI | pending |
-| Behringer BCD3000 Advanced | MIDI | pending |
+| Behringer BCD2000 | MIDI | done |
+| Behringer BCD3000 | MIDI | done |
+| Behringer BCD3000 Advanced | MIDI | done |
 | Behringer BCR2000 | MIDI | pending |
-| Behringer CMD Micro | MIDI | pending |
+| Behringer CMD Micro | MIDI | done |
 | Behringer CMD MM-1 | MIDI | pending |
-| Behringer CMD STUDIO 4a | MIDI | pending |
+| Behringer CMD STUDIO 4a | MIDI | done |
 | Behringer DDM4000 | MIDI | pending |
 | Denon DN SC2000 | MIDI | done |
 | Denon HS5500 | MIDI | done |

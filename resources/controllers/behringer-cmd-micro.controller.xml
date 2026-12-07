@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Behringer CMD Micro. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Everything is on MIDI
+     channel 1; deck B's numbers are deck A's + 0x10. Jog wheels and the browse knob send
+     64 +/- steps. The two loop buttons are loop and double loop. No EQ, filter, hot cues
+     or sampler on this controller. -->
+<CONTROLLER id="behringer-cmd-micro" name="Behringer CMD Micro" match="cmdmicro"
+            lacks="albumwall mixer.filter deck.hotcue1 global.sampler"
+            source="Message numbers from the Mixxx CMD Micro mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x40" target="master.crossfader"/>
+    <MAP cc="0x30" target="master.volume"/>
+    <MAP cc="0x31" target="master.phones"/>
+    <MAP cc="0x32" mode="relative64" target="library.scroll"/>
+    <MAP note="0x30" target="library.mode"/>
+    <MAP note="0x31" target="library.mode"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x17 0x27" target="deck.play"/>
+    <MAP note="0x18 0x28" target="deck.cue"/>
+    <MAP note="0x16 0x26" target="deck.sync"/>
+    <MAP note="0x19 0x29" target="deck.headphoneCue"/>
+    <MAP note="0x14 0x25" target="library.load"/>
+    <MAP note="0x12 0x22" target="deck.loop"/>
+    <MAP note="0x13 0x24" target="deck.loopDouble"/>
+    <MAP note="0x10 0x20" target="deck.nudgeDown"/>
+    <MAP note="0x11 0x21" target="deck.nudgeUp"/>
+    <MAP note="0x01 0x02" target="deck.jogTouch"/>
+    <MAP cc="0x10 0x20" target="deck.tempo"/>
+    <MAP cc="0x12 0x22" target="mixer.volume"/>
+    <MAP cc="0x11 0x21" mode="relative64" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>
