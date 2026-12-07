@@ -102,6 +102,10 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
 | Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
 | Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| DJ-Tech DJM-101 | `djm101` | Numbers from the Mixxx mapping; mixer only, no transport | No |
+| DJ-Tech Mix-101 | `mix101` | Numbers from the Mixxx mapping; push-to-load not mapped | No |
+| DJ-Tech Mixer One | `mixerone` | Numbers from the Mixxx mapping; four-channel mixer only; channels 3-4 drive decks A-B | No |
+| Stanton SCS.1m | `scs1m` | Numbers from the Mixxx mapping | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

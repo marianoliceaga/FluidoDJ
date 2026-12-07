@@ -6,7 +6,8 @@ MIDI/HID table. Where the maker publishes none, only the message numbers (facts 
 hardware) are taken from the Mixxx mapping, and everything else is FluidoDJ's own.
 
 This list is the models in Mixxx's `res/controllers` (names only). Status: **done** (a FluidoDJ
-preset exists), **pending**. None is tried on hardware. HID models need the HID layer.
+preset exists), **pending**, **later (script-only)** (the Mixxx mapping does almost everything in
+JavaScript, so its message numbers alone say little; these need more reading). None is tried on hardware. HID models need the HID layer.
 
 | Controller | Protocol | Status |
 |---|---|---|
@@ -21,11 +22,11 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Behringer BCD2000 | MIDI | done |
 | Behringer BCD3000 | MIDI | done |
 | Behringer BCD3000 Advanced | MIDI | done |
-| Behringer BCR2000 | MIDI | pending |
+| Behringer BCR2000 | MIDI | later (script-only) |
 | Behringer CMD Micro | MIDI | done |
-| Behringer CMD MM-1 | MIDI | pending |
+| Behringer CMD MM-1 | MIDI | later (script-only) |
 | Behringer CMD STUDIO 4a | MIDI | done |
-| Behringer DDM4000 | MIDI | pending |
+| Behringer DDM4000 | MIDI | later (script-only) |
 | Denon DN SC2000 | MIDI | done |
 | Denon HS5500 | MIDI | done |
 | Denon MC3000 v0.995 | MIDI | done |
@@ -36,11 +37,11 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | DJ TechTools MIDI Fighter Spectra | MIDI | pending |
 | DJ TechTools MIDI Fighter Twister | MIDI | pending |
 | DJ-Tech CDJ-101 | MIDI | done |
-| DJ-Tech DJM-101 | MIDI | pending |
+| DJ-Tech DJM-101 | MIDI | done |
 | DJ-Tech i-Mix Reload | MIDI | done |
-| DJ-Tech Kontrol One | MIDI | pending |
-| DJ-Tech MIX-101 | MIDI | pending |
-| DJ-Tech Mixer One | MIDI | pending |
+| DJ-Tech Kontrol One | MIDI | later (script-only) |
+| DJ-Tech MIX-101 | MIDI | done |
+| DJ-Tech Mixer One | MIDI | done |
 | EKS Otus HID | HID | pending |
 | Electrix Tweaker | MIDI | pending |
 | Evolution X-Session | MIDI | pending |
@@ -71,7 +72,7 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Hercules DJControl Jogvision | MIDI | done |
 | Hercules DJControl MIX | MIDI | done |
 | Hercules DJControl Starlight | MIDI | done |
-| Hercules P32 DJ | MIDI | pending |
+| Hercules P32 DJ | MIDI | later (script-only) |
 | Icon iControls | MIDI | pending |
 | Icon P1-Nano MIDI 1 | MIDI | pending |
 | Intech TEK2 | MIDI | pending |
@@ -116,7 +117,7 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Numark Mixtrack Platinum FX | MIDI | done |
 | Numark MixTrack Pro | MIDI | done |
 | Numark Mixtrack Pro FX | MIDI | done |
-| Numark N4 | MIDI | pending |
+| Numark N4 | MIDI | later (script-only) |
 | Numark NS4FX | MIDI | done |
 | Numark NS6II | MIDI | done |
 | Numark NS7 | MIDI | done |
@@ -140,7 +141,7 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Reloop Beatmix 2/4 MK2 | MIDI | done |
 | Reloop Beatpad | MIDI | done |
 | Reloop Digital Jockey 2 Controller | MIDI | done |
-| Reloop Digital Jockey 2 Interface Edition | MIDI | pending |
+| Reloop Digital Jockey 2 Interface Edition | MIDI | later (script-only) |
 | Reloop Jockey 3 ME | MIDI | done |
 | Reloop Mixage | MIDI | done |
 | Reloop Terminal Mix 2/4 | MIDI | done |
@@ -148,11 +149,11 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Sony SixxAxis | HID | pending |
 | Soundless joyMIDI | MIDI | pending |
 | Stanton DJC.4 | MIDI | done |
-| Stanton SCS.1d (unfinished) | MIDI | pending |
-| Stanton SCS.1m | MIDI | pending |
-| Stanton SCS.3d | MIDI | pending |
-| Stanton SCS.3d (alternate) | MIDI | pending |
-| Stanton SCS.3m | MIDI | pending |
+| Stanton SCS.1d (unfinished) | MIDI | later (script-only) |
+| Stanton SCS.1m | MIDI | done |
+| Stanton SCS.3d | MIDI | later (script-only) |
+| Stanton SCS.3d (alternate) | MIDI | later (script-only) |
+| Stanton SCS.3m | MIDI | later (script-only) |
 | Tascam US-428 | MIDI | pending |
 | TrakProDJ iPad | MIDI | pending |
 | Traktor Kontrol S2 MK3 | HID | pending |
