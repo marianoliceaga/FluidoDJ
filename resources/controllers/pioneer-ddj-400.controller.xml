@@ -37,6 +37,7 @@
     <MAP note="0x58" target="deck.sync"/>
     <MAP note="0x60" target="deck.master"/>
     <MAP cc="0x00" target="deck.tempo" invert="yes"/>
+    <MAP note="0x36" target="deck.jogTouch"/>      <!-- touching the top: scratch (vinyl mode) -->
     <MAP cc="0x22" mode="relative64" target="deck.jog"/>
     <MAP cc="0x23" mode="relative64" target="deck.jog"/>
     <MAP cc="0x21" mode="relative64" target="deck.jog"/>

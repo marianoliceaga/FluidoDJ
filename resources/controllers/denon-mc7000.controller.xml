@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Denon DJ MC7000. Message numbers and LED colour values only (facts about the hardware),
+     read from the community Mixxx mapping; the layout below is FluidoDJ's own. Four-deck
+     controller: its decks 3 and 4 drive decks A and B. The pads send the same notes in every
+     pad mode, so FluidoDJ keeps the mode (CUE, ROLL = loops, SAMPLER). VINYL is kept by
+     FluidoDJ. A jog turn is 894 steps. -->
+<CONTROLLER id="denon-mc7000" name="Denon MC7000" match="mc7000"
+            source="Message numbers from the Mixxx MC7000 mapping (numbers only)" verified="no">
+  <VAR name="padA" values="hotcue loop sampler"/>
+  <VAR name="padB" values="hotcue loop sampler"/>
+  <GLOBAL ch="16">
+    <MAP cc="0x00" mode="relative" target="library.scroll"/>
+    <MAP cc="0x01" mode="relative" target="library.scroll"/>
+    <MAP note="0x1F" target="library.mode"/>
+    <MAP note="0x02" target="library.load@0"/>
+    <MAP note="0x03" target="library.load@1"/>
+    <MAP note="0x04" target="library.load@0"/>
+    <MAP note="0x05" target="library.load@1"/>
+    <MAP cc="0x08" target="master.crossfader"/>
+  </GLOBAL>
+  <!-- FX1 is deck A's FX, FX2 deck B's -->
+  <DECKS ch="9 10">
+    <MAP note="0x00" target="deck.fx"/>
+    <MAP note="0x0B" target="deck.fxNext"/>
+    <MAP note="0x01" target="deck.fxAmountDown"/>
+    <MAP note="0x02" target="deck.fxAmountUp"/>
+    <MAP cc="0x00" target="fx.amount"/>
+    <MAP cc="0x03" mode="relative" target="fx.wet"/>
+  </DECKS>
+  <DECKS ch="1 2 3 4">
+    <MAP note="0x00" target="deck.play"/>
+    <MAP note="0x01" target="deck.cue"/>
+    <MAP note="0x02" target="deck.sync"/>
+    <MAP note="0x0D" target="deck.keyLock"/>
+    <MAP note="0x29" target="deck.keySync"/>
+    <MAP note="0x2B" target="deck.tempoRange"/>
+    <MAP note="0x1B" target="deck.headphoneCue"/>
+    <MAP note="0x0C" target="deck.nudgeDown"/>
+    <MAP note="0x0B" target="deck.nudgeUp"/>
+    <MAP note="0x06" target="deck.jogTouch"/>
+    <MAP note="0x07" target="deck.vinyl"/>
+    <MAP cc="0x06" mode="relative" ticks="894" target="deck.jog"/>
+    <MAP cc="0x09" lsb="0x77" target="deck.tempo"/>
+    <MAP cc="0x16" target="mixer.gain"/>
+    <MAP cc="0x17" target="mixer.high"/>
+    <MAP cc="0x18" target="mixer.mid"/>
+    <MAP cc="0x19" target="mixer.low"/>
+    <MAP cc="0x1A" target="mixer.filter"/>
+    <MAP cc="0x1C" target="mixer.volume"/>
+    <LED cc="0x1F" target="deck.vu" max="0x75"/>
+  </DECKS>
+  <DECKS ch="5 6 7 8">
+    <!-- Pad mode buttons -->
+    <MAP note="0x00" target="set.pad{deck}.hotcue"/>
+    <MAP note="0x07" target="set.pad{deck}.loop"/>
+    <MAP note="0x03" target="set.pad{deck}.loop"/>
+    <MAP note="0x0B" target="set.pad{deck}.sampler"/>
+    <!-- HOT CUE: 8 hotcues, SHIFT + pad deletes -->
+    <PADS note="0x14" count="8" target="deck.hotcue{n}" when="pad{deck}=hotcue" on="0x04" off="0x02"/>
+    <PADS note="0x1C" count="8" target="deck.deleteHotcue{n}" when="pad{deck}=hotcue"/>
+    <!-- Loops -->
+    <MAP note="0x14" target="deck.loop" when="pad{deck}=loop"/>
+    <MAP note="0x15" target="deck.loopHalve" when="pad{deck}=loop"/>
+    <MAP note="0x16" target="deck.loopDouble" when="pad{deck}=loop"/>
+    <MAP note="0x17" target="deck.loopIn" when="pad{deck}=loop"/>
+    <MAP note="0x18" target="deck.loopOut" when="pad{deck}=loop"/>
+    <MAP note="0x1A" target="deck.jumpBack" when="pad{deck}=loop"/>
+    <MAP note="0x1B" target="deck.jumpForward" when="pad{deck}=loop"/>
+    <!-- SAMPLER: 8 sounds -->
+    <PADS note="0x14" count="8" target="global.sampler{n}" when="pad{deck}=sampler" on="0x09" off="0x12"/>
+    <!-- Loop section -->
+    <MAP note="0x32" target="deck.loop"/>
+    <MAP note="0x33" target="deck.loop"/>
+    <MAP note="0x34" target="deck.loopHalve"/>
+    <MAP note="0x35" target="deck.loopDouble"/>
+    <MAP note="0x38" target="deck.loopIn"/>
+    <MAP note="0x39" target="deck.loopOut"/>
+    <MAP note="0x28" target="deck.jumpBack"/>
+    <MAP note="0x29" target="deck.jumpForward"/>
+    <MAP note="0x46" target="deck.beatHere"/>
+    <MAP note="0x47" target="global.quantize"/>
+  </DECKS>
+</CONTROLLER>

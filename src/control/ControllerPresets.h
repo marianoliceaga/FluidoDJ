@@ -30,6 +30,20 @@ namespace bati
           </DECKS>
         </CONTROLLER>
 
+    More elements and attributes:
+
+        <INIT bytes="F0 00 20 7F 03 01 F7"/>       (sent when the controller is found: SysEx, LED modes)
+        <MAP note="0x36" target="deck.jogTouch"/>   (top of the jog touched: scratch in vinyl mode)
+        <MAP cc="0x21" mode="relative64" ticks="2048" target="deck.jog"/>  (ticks: steps per turn)
+        <MAP pitch="yes" target="deck.tempo"/>      (the channel's 14-bit pitch bend)
+        <MAP cc="0x13" lsb="0x33" target="mixer.volume"/>  (14-bit fader: low 7 bits on CC 0x33)
+        <MAP note="0x0B" target="deck.play" led="0x4B" ledch="3" on="0x15" off="0x01"/>
+                                                    (LED at another address, colour values)
+        <LED cc="0x02" target="deck.vu" off="0" max="0x7F"/>   (output only: lights and meters)
+
+    DECKS may list four channels ("1 2 3 4"): a four-deck controller's decks 3 and 4 drive
+    decks A and B. Per-deck attribute values then repeat for decks 3 and 4.
+
     In DECKS, "{deck}" is A or B, "{n}" is the pad's number (first, first+1...) and an
     attribute may hold one value per deck separated by a space ("first" = "1 5").
     "match" lists name fragments separated by "|", compared without case, spaces or
@@ -46,9 +60,11 @@ struct ControllerPreset
 
     juce::String id, name, source;
     bool verified = false;          // checked on the hardware
+    bool player = false;            // kind="player": a deck unit (media player), no mixer
     juce::StringArray match;
     std::vector<Variable> variables;
     std::vector<MidiMapping> mappings; // device left empty
+    std::vector<juce::MidiMessage> init; // sent to the controller when it is found (LED mode, SysEx)
 
     bool matches (const juce::String& deviceName) const;
 

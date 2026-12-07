@@ -13,6 +13,8 @@ namespace
     constexpr double jogNudgePerStep = 0.012;  // speed change per jog step in a message
     constexpr double jogMaxNudge = 0.3;
     constexpr double jogReleaseMs = 60.0;      // no jog message for this long = wheel stopped
+    constexpr int defaultTicksPerTurn = 720;   // jog steps per revolution when the preset gives none
+    constexpr double secondsPerTurn = 1.8;     // a 33 1/3 rpm record: one turn of the wheel = 1.8 s of audio
     constexpr int timerHz = 60;
 
     juce::String controlKey (const juce::String& device, int channel, bool isNote, int number)
@@ -20,7 +22,10 @@ namespace
         return device + "|" + juce::String (channel) + (isNote ? "n" : "c") + juce::String (number);
     }
 
-    juce::String controlKey (const MidiMapping& m) { return controlKey (m.device, m.channel, m.isNote, m.number); }
+    juce::String controlKey (const MidiMapping& m)
+    {
+        return m.isPitchBend ? m.device + "|" + juce::String (m.channel) + "p" : controlKey (m.device, m.channel, m.isNote, m.number);
+    }
 
     /** 0..1 <-> a range whose middle is a fixed value (0 dB, filter off). */
     float fromCentred (float v, float min, float mid, float max) { return v < 0.5f ? min + (mid - min) * v * 2.0f : mid + (max - mid) * (v - 0.5f) * 2.0f; }
@@ -92,6 +97,7 @@ void MidiController::addDevice (const juce::String& name)
         return;
 
     controllers.emplace (name, ControllerState (ControllerPresets::findFor (name)));
+    sendInit (name);
 
     if (onControllersChanged != nullptr)
         onControllersChanged();
@@ -192,7 +198,7 @@ juce::MidiOutput* MidiController::getOutput (const juce::String& name)
 
 void MidiController::handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& message)
 {
-    if (! (message.isNoteOnOrOff() || message.isController()))
+    if (! (message.isNoteOnOrOff() || message.isController() || message.isPitchWheel()))
         return;
 
     {
@@ -304,14 +310,16 @@ juce::String MidiController::describeMapping (const MidiTarget& target) const
 void MidiController::learnFrom (const juce::String& device, const juce::MidiMessage& message)
 {
     const auto isNote = message.isNoteOnOrOff();
-    const auto number = isNote ? message.getNoteNumber() : message.getControllerNumber();
+    const auto isPitch = message.isPitchWheel();
+    const auto number = isNote ? message.getNoteNumber() : isPitch ? 0 : message.getControllerNumber();
 
     // Note off of a note just learned: nothing more to learn.
     if (isNote && ! message.isNoteOn())
         return;
 
     if (pending.has_value()
-        && (pending->device != device || pending->channel != message.getChannel() || pending->isNote != isNote || pending->number != number))
+        && (pending->device != device || pending->channel != message.getChannel() || pending->isNote != isNote
+            || pending->isPitchBend != isPitch || pending->number != number))
         finishLearning(); // another control moved: keep the first one
 
     if (! pending.has_value())
@@ -320,6 +328,7 @@ void MidiController::learnFrom (const juce::String& device, const juce::MidiMess
         m.device = device;
         m.channel = message.getChannel();
         m.isNote = isNote;
+        m.isPitchBend = isPitch;
         m.number = number;
         m.target = learnTarget;
         pending = m;
@@ -327,7 +336,9 @@ void MidiController::learnFrom (const juce::String& device, const juce::MidiMess
         pendingSinceMs = juce::Time::getMillisecondCounterHiRes();
     }
 
-    if (! isNote)
+    if (isPitch)
+        pendingValues.push_back (message.getPitchWheelValue() >> 7);
+    else if (! isNote)
         pendingValues.push_back (message.getControllerValue());
 
     // Notes and buttons are learned at once; knobs need a few values (or the timeout).
@@ -343,7 +354,9 @@ void MidiController::finishLearning()
     auto m = *pending;
     pending.reset();
 
-    if (MidiParams::isParameter (m.target.id))
+    if (m.isPitchBend)
+        m.mode = MidiParams::isParameter (m.target.id) ? MidiMapping::Mode::absolute : MidiMapping::Mode::button;
+    else if (MidiParams::isParameter (m.target.id))
         m.mode = m.isNote ? MidiMapping::Mode::button : MidiMapping::detectContinuousMode (pendingValues);
     else
         m.mode = MidiMapping::Mode::button;
@@ -382,7 +395,11 @@ void MidiController::apply (const juce::String& device, const MidiMapping& m, co
         if (m.isNote)
             return;
 
-        const auto value = message.getControllerValue();
+        const auto value = message.isController() ? message.getControllerValue() : 0;
+        const auto absolute = m.isRelative() ? std::optional<float>() : valueOf (device, m, message);
+
+        if (! m.isRelative() && ! absolute.has_value())
+            return;
 
         for (const auto d : decksFor (m.target))
         {
@@ -397,7 +414,7 @@ void MidiController::apply (const juce::String& device, const MidiMapping& m, co
 
             // Absolute with soft takeover: the knob only takes over once it reaches the
             // current value, so nothing jumps.
-            auto v = (float) value / 127.0f;
+            auto v = *absolute;
             if (m.invert)
                 v = 1.0f - v;
 
@@ -437,9 +454,32 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
     if (id == MidiSpecial::jog)
     {
         if (message.isController() && m.isRelative())
-            jog (m.target.deck, m.stepsFor (value));
+            jog (m.target.deck, m.stepsFor (value), m.ticksPerTurn > 0 ? m.ticksPerTurn : defaultTicksPerTurn);
         return true;
     }
+
+    if (id == MidiSpecial::jogTouch)
+    {
+        jogTouch (m.target.deck, down);
+        return true;
+    }
+
+    if (id == MidiSpecial::vinyl)
+    {
+        auto& isDown = pressed[controlKey (m) + "|" + device];
+        if (down && ! isDown)
+        {
+            const auto d = juce::jlimit (0, 1, keyboard.resolveDeck (m.target.deck));
+            vinyl[(size_t) d] = ! vinyl[(size_t) d];
+            if (! vinyl[(size_t) d])
+                jogTouch (d, false);
+        }
+        isDown = down;
+        return true;
+    }
+
+    if (id == MidiSpecial::vu || id == MidiSpecial::masterVu)
+        return true; // output only
 
     if (id == MidiSpecial::scroll)
     {
@@ -486,9 +526,73 @@ std::vector<int> MidiController::decksFor (const MidiTarget& t) const
     return decks;
 }
 
-void MidiController::jog (int deck, int steps)
+std::optional<float> MidiController::valueOf (const juce::String& device, const MidiMapping& m, const juce::MidiMessage& message)
+{
+    if (message.isPitchWheel())
+        return (float) message.getPitchWheelValue() / 16383.0f;
+
+    if (! message.isController())
+        return std::nullopt;
+
+    if (m.lsb < 0)
+        return (float) message.getControllerValue() / 127.0f;
+
+    // 14-bit fader: the high 7 bits on the mapping's CC, the low 7 bits on the lsb CC.
+    auto& [msb, lsb] = fine[controlKey (device, m.channel, false, m.number)];
+    if (message.getControllerNumber() == m.lsb)
+        lsb = message.getControllerValue();
+    else
+        msb = message.getControllerValue();
+
+    return (float) (msb * 128 + lsb) / 16383.0f;
+}
+
+void MidiController::jogTouch (int deck, bool down)
 {
     deck = juce::jlimit (0, AudioEngine::numDecks - 1, keyboard.resolveDeck (deck));
+    auto& d = engine.getDeck (deck);
+    const auto shouldScratch = down && vinyl[(size_t) deck];
+
+    if (shouldScratch == scratching[(size_t) deck])
+        return;
+
+    scratching[(size_t) deck] = shouldScratch;
+
+    if (shouldScratch)
+    {
+        // The hand stops the record: the audio holds at the touched point.
+        scratchSeconds[(size_t) deck] = d.getPositionSeconds();
+        d.startScratch();
+        d.setScratchTarget (scratchSeconds[(size_t) deck]);
+    }
+    else
+    {
+        d.endScratch();
+    }
+}
+
+void MidiController::jog (int deck, int steps, int ticksPerTurn)
+{
+    deck = juce::jlimit (0, AudioEngine::numDecks - 1, keyboard.resolveDeck (deck));
+    auto& d = engine.getDeck (deck);
+    const auto seconds = steps * secondsPerTurn / juce::jmax (1, ticksPerTurn);
+
+    // Touched in vinyl mode: the audio follows the wheel, forwards or backwards.
+    if (scratching[(size_t) deck])
+    {
+        scratchSeconds[(size_t) deck] = juce::jmax (0.0, scratchSeconds[(size_t) deck] + seconds);
+        d.setScratchTarget (scratchSeconds[(size_t) deck]);
+        return;
+    }
+
+    // Paused: the wheel moves through the track (search).
+    if (! d.isPlaying())
+    {
+        if (steps != 0)
+            d.seekToSeconds (juce::jmax (0.0, d.getPositionSeconds() + seconds));
+        return;
+    }
+
     const auto amount = juce::jlimit (-jogMaxNudge, jogMaxNudge, steps * jogNudgePerStep);
 
     engine.getDeck (deck).setNudge (amount);
@@ -569,6 +673,9 @@ void MidiController::setParameter (const MidiTarget& t, float v)
 
 std::optional<bool> MidiController::getLedState (const MidiTarget& t) const
 {
+    if (t.id == MidiSpecial::vinyl)
+        return vinyl[(size_t) juce::jlimit (0, 1, t.deck < 0 ? 0 : t.deck)];
+
     const auto* info = findActionById (t.id);
     if (info == nullptr)
         return std::nullopt;
@@ -622,7 +729,10 @@ void MidiController::timerCallback()
         openNewDevices();
 
     if (ticks % 4 == 0)
+    {
         updateLeds();
+        sendMeters();
+    }
 }
 
 void MidiController::updateLeds()
@@ -668,8 +778,17 @@ void MidiController::updateLeds()
 
 void MidiController::sendLed (const juce::String& device, const MidiMapping& m, bool on)
 {
-    const auto key = controlKey (device, m.channel, m.isNote, m.number);
-    const auto value = on ? 1 : 0;
+    sendLedValue (device, m, on ? m.ledOn : m.ledOff);
+}
+
+void MidiController::sendLedValue (const juce::String& device, const MidiMapping& m, int value)
+{
+    if (m.isPitchBend)
+        return;
+
+    const auto channel = m.ledChannel > 0 ? m.ledChannel : m.channel;
+    const auto number = m.ledNumber >= 0 ? m.ledNumber : m.number;
+    const auto key = controlKey (device, channel, m.isNote, number);
     const auto it = ledsSent.find (key);
 
     if (it != ledsSent.end() && it->second == value)
@@ -679,10 +798,49 @@ void MidiController::sendLed (const juce::String& device, const MidiMapping& m, 
 
     if (auto* out = getOutput (device))
     {
-        const auto velocity = (juce::uint8) (on ? 127 : 0);
-        out->sendMessageNow (m.isNote ? juce::MidiMessage::noteOn (m.channel, m.number, velocity)
-                                      : juce::MidiMessage::controllerEvent (m.channel, m.number, velocity));
+        const auto velocity = (juce::uint8) juce::jlimit (0, 127, value);
+        out->sendMessageNow (m.isNote ? juce::MidiMessage::noteOn (channel, number, velocity)
+                                      : juce::MidiMessage::controllerEvent (channel, number, velocity));
     }
+}
+
+void MidiController::sendMeters()
+{
+    // Peaks since the last update, as a value from ledOff (silence) to ledMax (0 dBFS).
+    std::array<float, AudioEngine::numMeters> levels {};
+    for (int i = 0; i < AudioEngine::numMeters; ++i)
+        levels[(size_t) i] = engine.takeControllerPeak ((AudioEngine::Meter) i);
+
+    for (auto& [device, state] : controllers)
+    {
+        if (stateFor (device) == nullptr)
+            continue;
+
+        for (const auto& m : state.preset->mappings)
+        {
+            if (! m.outputOnly || ! (m.target.id == MidiSpecial::vu || m.target.id == MidiSpecial::masterVu))
+                continue;
+
+            const auto meter = m.target.id == MidiSpecial::masterVu ? AudioEngine::meterMaster
+                                                                     : (AudioEngine::Meter) juce::jlimit (0, 1, m.target.deck);
+            // A dB scale: -48 dB .. 0 dB fills the meter, as the eye reads a level meter.
+            const auto db = juce::Decibels::gainToDecibels (levels[(size_t) meter], -48.0f);
+            const auto fill = juce::jlimit (0.0f, 1.0f, (db + 48.0f) / 48.0f);
+            const auto value = m.ledOff + juce::roundToInt (fill * (float) (m.ledMax - m.ledOff));
+            sendLedValue (device, m, value);
+        }
+    }
+}
+
+void MidiController::sendInit (const juce::String& device)
+{
+    const auto* preset = ControllerPresets::findFor (device);
+    if (preset == nullptr || preset->init.empty() || presetsOff.contains (device))
+        return;
+
+    if (auto* out = getOutput (device))
+        for (const auto& message : preset->init)
+            out->sendMessageNow (message);
 }
 
 } // namespace bati

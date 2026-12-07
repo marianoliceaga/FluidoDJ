@@ -91,6 +91,9 @@ public:
     /** On/off state shown on the controller's LED, if the target has one. */
     std::optional<bool> getLedState (const MidiTarget&) const;
 
+    /** Vinyl mode of a deck's jog wheel: touching its top scratches (on by default). */
+    bool isVinylMode (int deck) const { return vinyl[(size_t) juce::jlimit (0, 1, deck)]; }
+
     /** Handles a message as if it came from a device (message thread). */
     void handleMessage (const juce::String& device, const juce::MidiMessage&);
 
@@ -104,10 +107,15 @@ private:
     void finishLearning();
     void apply (const juce::String& device, const MidiMapping&, const juce::MidiMessage&);
     bool applySpecial (const juce::String& device, const MidiMapping&, const juce::MidiMessage&, bool down);
-    void jog (int deck, int steps);
+    void jog (int deck, int steps, int ticksPerTurn);
+    void jogTouch (int deck, bool down);
+    std::optional<float> valueOf (const juce::String& device, const MidiMapping&, const juce::MidiMessage&);
+    void sendMeters();
+    void sendInit (const juce::String& device);
     void releaseJogs();
     std::vector<int> decksFor (const MidiTarget&) const;
     void sendLed (const juce::String& device, const MidiMapping&, bool on);
+    void sendLedValue (const juce::String& device, const MidiMapping&, int value);
     ControllerState* stateFor (const juce::String& device);
     void updateLeds();
     juce::MidiOutput* getOutput (const juce::String& name);
@@ -144,6 +152,12 @@ private:
     // Jog wheels: nudge until the wheel stops for a moment.
     std::array<double, 2> lastJogMs { 0.0, 0.0 };
     std::array<bool, 2> jogging { false, false };
+    std::array<bool, 2> vinyl { true, true };
+    std::array<bool, 2> scratching { false, false }; // touched in vinyl mode
+    std::array<double, 2> scratchSeconds { 0.0, 0.0 };
+
+    // 14-bit faders: the last high and low 7 bits of each control.
+    std::map<juce::String, std::pair<int, int>> fine;
 
     int ticks = 0;
 

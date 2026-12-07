@@ -19,9 +19,21 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Hercules DJControl Starlight | contains `Starlight` | Hercules DJControl MIDI scheme, as used by the Mixxx Starlight mapping made with Hercules support (numbers only) | No |
 | Numark Mixtrack Go | `Mixtrack Go` | Numark publishes none: community Mixxx mapping (numbers only) | No |
 | Numark Party Mix II | `Party Mix II` / `MKII` / `2` | Numark publishes none: community Mixxx mapping (numbers only) | No |
+| Pioneer DDJ-SB | `DDJ-SB` | Numbers from the Mixxx mapping (Pioneer's list could not be downloaded) | No |
+| Pioneer DDJ-SB2 | `DDJ-SB2` | Numbers from the Mixxx mapping | No |
+| Pioneer DDJ-SB3 | `DDJ-SB3` | Numbers from the Mixxx mapping | No |
+| Pioneer DDJ-SX | `DDJ-SX` | Numbers from the Mixxx mapping | No |
+| Denon MC4000 | contains `MC4000` | Numbers from the Mixxx mapping | No |
+| Denon MC7000 | contains `MC7000` | Numbers from the Mixxx mapping | No |
+| Denon MC6000MK2 | contains `MC6000` | Numbers from the Mixxx mapping; no LED feedback yet | No |
+| Denon MC3000 | contains `MC3000` | Numbers from the Mixxx mapping; tempo fader assumed (pitch bend); no LED feedback yet | No |
+| Denon DN-SC2000 | contains `SC2000` | Numbers from the Mixxx mapping; media player; tempo fader not mapped | No |
+| Denon DN-HS5500 | contains `HS5500` | Numbers from the Mixxx mapping; media player | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
-no code or text from them is in FluidoDJ.
+no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new
+model (the makers' lists can't be downloaded from where the presets are written). The
+models still to do are in [CONTROLLER-PLAN.md](CONTROLLER-PLAN.md).
 
 The mappings are XML files in [`resources/controllers`](../resources/controllers), embedded
 in the app at build time. The format is described in `src/control/ControllerPresets.h`.
@@ -35,7 +47,8 @@ The same layout on every controller, as far as its controls allow:
 |---|---|
 | PLAY, CUE, SYNC | Play/pause, cue, sync. SHIFT + SYNC: make master (where SHIFT + SYNC is free) |
 | Tempo fader | Tempo, with soft takeover (moves only after passing the current value) |
-| Jog wheel (top and ring) | Nudge: speeds the deck up or slows it down while turning. No scratch or search |
+| Jog wheel (top and ring) | Playing: nudge (speeds the deck up or slows it down while turning). Paused: search. Touching the top in **vinyl mode**: scratch (the audio follows the wheel) |
+| VINYL (where there is one) | Vinyl mode on/off for that deck. On by default; on controllers with a touch-sensitive jog and no VINYL button it stays on |
 | Channel fader, TRIM, EQ, FILTER / CFX | Same controls of the deck's mixer strip |
 | Crossfader, MASTER, HEADPHONES level and mix, CUE | Same controls of the master section |
 | Browser knob, push | Move in the track list, enlarge the library |
@@ -78,11 +91,33 @@ the user picks an audio file in **Preferences > Sampler** (up to 30 seconds). Th
   No free button for AlbumWall. Its base lights stay in their automatic mode.
 - **Mixtrack Go**: the pads send the same notes in every mode, so FluidoDJ keeps the mode:
   MODE cycles hotcue, loop, FX, sampler. FILTER/LOW is the filter.
+- **DDJ-SB, DDJ-SB2, DDJ-SB3, DDJ-SX**: FX1 is deck A's FX and FX2 deck B's (1: on/off,
+  2: next effect, 3: parameter up, SHIFT + 3: down; knob: dry/wet, SHIFT + knob: parameter).
+  SB2, SB3 and SX are four-deck controllers: their decks 3 and 4 drive decks A and B. Roll and
+  slicer pads hold loop and beat jump controls (FluidoDJ has no roll or slicer yet).
+- **Denon MC4000, MC7000, MC6000MK2, MC3000**: FX1 is deck A's FX and FX2 deck B's. VINYL is
+  kept by FluidoDJ. MC7000: pad mode buttons CUE (hotcues 1-8), ROLL / CUE LOOP (loops) and
+  SAMPLER (sounds 1-8). MC6000MK2 and MC3000 send decks 1-4 on MIDI channels 1, 3, 2, 4 and
+  tempo as pitch bend; their button LEDs use a scheme FluidoDJ does not drive yet. No free
+  control for AlbumWall on the Denon controllers.
+- **Media players (Denon DN-SC2000, DN-HS5500)**: one deck per unit, MIDI channel 1 = deck A,
+  channel 2 = deck B. Transport, jog, hotcues and loops; no mixer.
 - **Party Mix II**: CUE, LOOP, SAMPLER and EFFECT pick the pad mode (kept by FluidoDJ).
   No SHIFT, so no AlbumWall button. Its light show stays in its automatic mode.
 
 ## LEDs
 
-Buttons with an on/off state (play, sync, loop, FX, headphone cue, hotcues, sampler pads) get LED
-feedback on the controller's MIDI output with the same message (velocity 127 = on, 0 = off),
-which is how all these controllers take it.
+Buttons with an on/off state (play, sync, loop, FX, headphone cue, hotcues, sampler pads, vinyl)
+get LED feedback on the controller's MIDI output. By default it uses the same message as the
+button (velocity 127 = on, 0 = off); a preset can send it to another note or channel and use
+other values (colours on RGB pads, a dim "off"). Level meters on the controller follow the deck
+and master levels (a dB scale from -48 dB to 0 dB). A preset can also send messages when the
+controller is found (for example the SysEx that puts its LEDs in "computer" mode).
+
+## Other controller messages
+
+- **Pitch bend**: tempo faders that send the MIDI pitch bend (14 bits).
+- **14-bit faders**: a fader that sends its value on two CCs (high and low 7 bits) moves in
+  16384 steps.
+- **Four-deck controllers**: until FluidoDJ has four decks, decks 3 and 4 of the controller
+  drive decks A and B.

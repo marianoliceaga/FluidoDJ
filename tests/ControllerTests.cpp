@@ -66,8 +66,8 @@ public:
                 expect (preset.mappings.size() >= 20, file);
             }
 
-            expectEquals (files, 9);
-            expectEquals ((int) ControllerPresets::getBuiltIn().size(), 9);
+            expect (files >= 10, "presets: " + juce::String (files));
+            expectEquals ((int) ControllerPresets::getBuiltIn().size(), files);
         }
 
         beginTest ("Every preset drives the essentials on both decks");
@@ -77,17 +77,29 @@ public:
             {
                 expect (ids.insert (p.id).second, "duplicate id " + p.id);
 
+                // Controllers without a filter knob.
+                static const juce::StringArray noFilter { "denon-mc3000" };
+
+                // Media players (one deck unit each, no mixer): transport and jog only.
+                const juce::StringArray essentials = p.player
+                    ? juce::StringArray { "deck.play", "deck.cue", "deck.jog", "deck.hotcue1" }
+                    : juce::StringArray { "deck.play", "deck.cue", "deck.sync", "deck.tempo", "deck.jog",
+                                          "mixer.volume", "mixer.filter", "deck.hotcue1" };
+
                 for (int d = 0; d < 2; ++d)
-                    for (const auto* id : { "deck.play", "deck.cue", "deck.sync", "deck.tempo", "deck.jog",
-                                            "mixer.volume", "mixer.filter", "deck.hotcue1" })
-                        expect (hasTarget (p, { id, d }), p.name + " has no " + id + "@" + juce::String (d));
+                    for (const auto& id : essentials)
+                        if (id != "mixer.filter" || ! noFilter.contains (p.id))
+                            expect (hasTarget (p, { id, d }), p.name + " has no " + id + "@" + juce::String (d));
 
-                expect (hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
+                if (! p.player)
+                {
+                    expect (hasTarget (p, { "master.crossfader", -1 }), p.name + " crossfader");
 
-                int samplerSlots = 0;
-                for (int s = 1; s <= 8; ++s)
-                    samplerSlots += hasTarget (p, { "global.sampler" + juce::String (s), -1 }) ? 1 : 0;
-                expectEquals (samplerSlots, 8, p.name + " sampler");
+                    int samplerSlots = 0;
+                    for (int s = 1; s <= 8; ++s)
+                        samplerSlots += hasTarget (p, { "global.sampler" + juce::String (s), -1 }) ? 1 : 0;
+                    expectEquals (samplerSlots, 8, p.name + " sampler");
+                }
 
                 // The same control in the same mode does one thing (DDJ-200's TRANSITION FX
                 // routes the effect to both decks, then switches it).
@@ -107,7 +119,10 @@ public:
         {
             for (const auto& p : ControllerPresets::getBuiltIn())
             {
-                const auto expected = p.id != "pioneer-ddj-200" && p.id != "hercules-starlight" && p.id != "numark-party-mix-2";
+                // Controllers where no free control fits (see docs/CONTROLLERS.md).
+                static const juce::StringArray none { "pioneer-ddj-200", "hercules-starlight", "numark-party-mix-2",
+                                                      "denon-mc4000", "denon-mc7000", "denon-mc6000mk2", "denon-mc3000" };
+                const auto expected = ! none.contains (p.id) && ! p.player;
                 expect (hasTarget (p, { "global.albumWallToggle", -1 }) == expected, p.name);
             }
         }
@@ -131,7 +146,8 @@ public:
             expectEquals (idFor ("Party Mix II"), juce::String ("numark-party-mix-2"));
             expectEquals (idFor ("PARTYMIX MKII MIDI"), juce::String ("numark-party-mix-2"));
             expectEquals (idFor ("Launchpad Mini"), juce::String ("-"));
-            expectEquals (idFor ("DDJ-SB3"), juce::String ("-"));
+            expectEquals (idFor ("DDJ-SB3"), juce::String ("pioneer-ddj-sb3"));
+            expectEquals (idFor ("Unknown Box 3000"), juce::String ("-"));
         }
 
         beginTest ("DDJ-RB messages");
@@ -245,6 +261,78 @@ public:
                 expect (back->mode == MidiMapping::Mode::relativeOffset && back->invert && back->when == m.when);
                 expect (back->target == m.target && back->sameControl (m));
             }
+        }
+
+        beginTest ("Jog touch, pitch bend, 14-bit faders, LEDs and start-up messages");
+        {
+            const auto xml = juce::XmlDocument::parse (R"(
+                <CONTROLLER id="test" name="Test" match="testdev">
+                  <INIT bytes="F0 00 20 7F 03 01 F7"/>
+                  <INIT bytes="B0 7F 7F"/>
+                  <DECKS ch="1 2">
+                    <MAP note="0x36" target="deck.jogTouch"/>
+                    <MAP cc="0x21" mode="relative64" ticks="2048" target="deck.jog"/>
+                    <MAP pitch="yes" target="deck.tempo"/>
+                    <MAP cc="0x13" lsb="0x33" target="mixer.volume"/>
+                    <MAP note="0x0B" target="deck.play" led="0x4B" ledch="3 4" on="0x15" off="0x01"/>
+                    <MAP note="0x40" target="deck.vinyl"/>
+                    <LED cc="0x02" target="deck.vu" off="0" max="0x7F"/>
+                  </DECKS>
+                  <GLOBAL ch="7">
+                    <LED note="0x50" target="deck.sync@1"/>
+                  </GLOBAL>
+                </CONTROLLER>)");
+            expect (xml != nullptr);
+            juce::StringArray errors;
+            const auto p = ControllerPreset::fromXml (*xml, errors);
+            expect (errors.isEmpty(), errors.joinIntoString ("\n"));
+
+            expectEquals ((int) p.init.size(), 2);
+            if (p.init.size() == 2)
+            {
+                expect (p.init[0].isSysEx());
+                expect (p.init[1].isController() && p.init[1].getControllerNumber() == 0x7F);
+            }
+
+            ControllerState state (&p);
+            expectEquals (targets (state, note (2, 0x36)).joinIntoString (","), juce::String ("deck.jogTouch@1"));
+            expectEquals (targets (state, juce::MidiMessage::pitchWheel (1, 9000)).joinIntoString (","), juce::String ("deck.tempo@0"));
+            expectEquals (targets (state, cc (2, 0x33, 5)).joinIntoString (","), juce::String ("mixer.volume@1"));
+            expect (targets (state, note (7, 0x50)).isEmpty()); // LED elements are never read
+            expect (targets (state, cc (1, 0x02, 64)).isEmpty());
+
+            for (const auto& m : p.mappings)
+            {
+                if (m.target == MidiTarget { "deck.play", 1 })
+                    expect (m.ledNumber == 0x4B && m.ledChannel == 4 && m.ledOn == 0x15 && m.ledOff == 1);
+                if (m.target == MidiTarget { MidiSpecial::jog, 0 })
+                    expectEquals (m.ticksPerTurn, 2048);
+                if (m.target.id == MidiSpecial::vu)
+                    expect (m.outputOnly && m.ledMax == 0x7F);
+            }
+
+            // Meters must be LED elements, and bad LED values are reported.
+            juce::StringArray more;
+            ControllerPreset::fromXml (*juce::XmlDocument::parse (R"(
+                <CONTROLLER id="bad" name="Bad" match="bad">
+                  <GLOBAL ch="1"><MAP cc="1" target="master.vu"/><MAP note="2" target="deck.play@0" on="300"/></GLOBAL>
+                </CONTROLLER>)"), more);
+            expectEquals (more.size(), 2);
+
+            MidiMapping knob;
+            knob.mode = MidiMapping::Mode::incDec;
+            expect (knob.stepsFor (0) == 1 && knob.stepsFor (127) == -1);
+            knob.mode = MidiMapping::Mode::relativeOffset;
+            expect (knob.stepsFor (0) == 0 && knob.stepsFor (65) == 1 && knob.stepsFor (60) == -4);
+
+            MidiMapping bend;
+            bend.isPitchBend = true;
+            bend.channel = 3;
+            bend.target = { MidiParams::tempo, 0 };
+            bend.mode = MidiMapping::Mode::absolute;
+            const auto back = MidiMapping::fromXml (*bend.toXml());
+            expect (back.has_value() && back->isPitchBend && back->matches ({}, juce::MidiMessage::pitchWheel (3, 100)));
+            expect (back.has_value() && ! back->matches ({}, cc (3, 0, 1)));
         }
 
         beginTest ("Sampler");

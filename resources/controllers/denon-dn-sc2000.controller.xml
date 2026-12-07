@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Denon DJ DN-SC2000 (one deck per side; MIDI channel 1 = deck A, channel 2 = deck B).
+     Message numbers only (facts about the hardware), read from the community Mixxx mapping;
+     the layout below is FluidoDJ's own. The Mixxx mapping has no tempo fader message, so the
+     tempo fader is not mapped (PITCH BEND +/- nudge). The jog sends steps around 64. -->
+<CONTROLLER id="denon-dn-sc2000" name="Denon DN-SC2000" match="sc2000" kind="player"
+            source="Message numbers from the Mixxx DN-SC2000 mapping (numbers only)" verified="no">
+  <DECKS ch="1 2">
+    <MAP note="0x43" target="deck.play"/>
+    <MAP note="0x42" target="deck.cue"/>
+    <MAP note="0x6B" target="deck.sync"/>
+    <MAP note="0x06" target="deck.keyLock"/>
+    <MAP note="0x0C" target="deck.nudgeUp"/>
+    <MAP note="0x0D" target="deck.nudgeDown"/>
+    <MAP note="0x51" target="deck.jogTouch"/>
+    <MAP cc="0x51" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x54" mode="incdec" target="library.scroll"/>
+    <MAP note="0x28" target="library.load"/>
+    <MAP note="0x17" target="deck.hotcue1"/>
+    <MAP note="0x18" target="deck.hotcue2"/>
+    <MAP note="0x19" target="deck.hotcue3"/>
+    <MAP note="0x20" target="deck.hotcue4"/>
+    <MAP note="0x21" target="deck.hotcue5"/>
+    <MAP note="0x22" target="deck.hotcue6"/>
+    <MAP note="0x1D" target="deck.loop"/>
+    <MAP note="0x37" target="deck.loopIn"/>
+    <MAP note="0x39" target="deck.loopOut"/>
+    <MAP note="0x69" target="deck.jumpBack"/>
+    <MAP note="0x6A" target="deck.jumpForward"/>
+  </DECKS>
+</CONTROLLER>

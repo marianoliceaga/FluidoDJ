@@ -167,6 +167,9 @@ public:
     /** Peak level since the last call (0..1+). */
     float takePeak (Meter meter) { return peaks[(size_t) meter].exchange (0.0f); }
 
+    /** The same peak, kept apart for the controllers' level meters (their own reader). */
+    float takeControllerPeak (Meter meter) { return controllerPeaks[(size_t) meter].exchange (0.0f); }
+
     //== Sync =======================================================================
     /** The tempo reference: -1 = none. Becomes automatic when a deck is played alone or
         the master stops while the other deck plays; setMaster() forces it. */
@@ -234,6 +237,7 @@ private:
     std::array<std::atomic<bool>, numDecks> snapRequested {};
     std::array<bool, numDecks> wasPlaying {};
     std::array<std::atomic<float>, numMeters> peaks {};
+    std::array<std::atomic<float>, numMeters> controllerPeaks {};
 
     std::atomic<int> handoverState { 0 }; // 0 idle, 1 asked for, 2 crossfading
     std::atomic<int> handoverDirection { 0 }, handoverDeck { 0 }, handoverVoice { 0 };

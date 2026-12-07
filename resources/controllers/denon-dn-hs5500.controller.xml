@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Denon DJ DN-HS5500 media player (one deck per unit; MIDI channel 1 = deck A,
+     channel 2 = deck B). Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. The platter sends its
+     speed around 64. Tempo fader: pitch bend. -->
+<CONTROLLER id="denon-dn-hs5500" name="Denon DN-HS5500" match="hs5500" kind="player"
+            source="Message numbers from the Mixxx DN-HS5500 mapping (numbers only)" verified="no">
+  <DECKS ch="1 2">
+    <MAP note="0x43" target="deck.play"/>
+    <MAP note="0x42" target="deck.cue"/>
+    <MAP note="0x06" target="deck.keyLock"/>
+    <MAP note="0x08" target="deck.nudgeUp"/>
+    <MAP note="0x09" target="deck.nudgeDown"/>
+    <MAP note="0x04" target="deck.jogTouch"/>
+    <MAP note="0x51" target="deck.jogTouch"/>
+    <MAP cc="0x51" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x54" mode="incdec" target="library.scroll"/>
+    <MAP note="0x28" target="library.load"/>
+    <MAP pitch="yes" target="deck.tempo" invert="yes"/>
+    <MAP note="0x17" target="deck.hotcue1"/>
+    <MAP note="0x18" target="deck.hotcue2"/>
+    <MAP note="0x19" target="deck.hotcue3"/>
+    <MAP note="0x37" target="deck.loopIn"/>
+    <MAP note="0x39" target="deck.loopOut"/>
+    <MAP note="0x40" target="deck.loop"/>
+  </DECKS>
+</CONTROLLER>

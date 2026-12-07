@@ -22,7 +22,7 @@ bool MidiParams::isParameter (const juce::String& id)
 
 bool MidiSpecial::isSpecial (const juce::String& id)
 {
-    return id == jog || id == scroll || id == fxRoute || id == fxRouteOnly || id == none
+    return id == jog || id == jogTouch || id == vinyl || id == vu || id == masterVu || id == scroll || id == fxRoute || id == fxRouteOnly || id == none
         || id.startsWith (setPrefix) || id.startsWith (cyclePrefix);
 }
 
@@ -32,14 +32,22 @@ bool MidiMapping::matches (const juce::String& deviceName, const juce::MidiMessa
     if (m.getChannel() != channel || (device.isNotEmpty() && device != deviceName))
         return false;
 
+    if (outputOnly)
+        return false;
+
+    if (isPitchBend)
+        return m.isPitchWheel();
+
     if (isNote)
         return (m.isNoteOn() || m.isNoteOff()) && m.getNoteNumber() == number;
 
-    return m.isController() && m.getControllerNumber() == number;
+    return m.isController() && (m.getControllerNumber() == number || (lsb >= 0 && m.getControllerNumber() == lsb));
 }
 
 juce::String MidiMapping::describeControl() const
 {
+    if (isPitchBend)
+        return "Ch " + juce::String (channel) + " Pitch bend";
     return "Ch " + juce::String (channel) + (isNote ? " Note " : " CC ") + juce::String (number);
 }
 
@@ -48,10 +56,10 @@ std::unique_ptr<juce::XmlElement> MidiMapping::toXml() const
     auto e = std::make_unique<juce::XmlElement> ("MAPPING");
     e->setAttribute ("device", device);
     e->setAttribute ("channel", channel);
-    e->setAttribute ("type", isNote ? "note" : "cc");
+    e->setAttribute ("type", isPitchBend ? "pitch" : isNote ? "note" : "cc");
     e->setAttribute ("number", number);
     e->setAttribute ("mode", mode == Mode::button ? "button" : mode == Mode::absolute ? "absolute"
-                           : mode == Mode::relative ? "relative" : "relative64");
+                           : mode == Mode::relative ? "relative" : mode == Mode::incDec ? "incdec" : "relative64");
     if (invert)
         e->setAttribute ("invert", true);
     if (when.isNotEmpty())
@@ -66,10 +74,11 @@ std::optional<MidiMapping> MidiMapping::fromXml (const juce::XmlElement& e)
     m.device  = e.getStringAttribute ("device");
     m.channel = e.getIntAttribute ("channel", 1);
     m.isNote  = e.getStringAttribute ("type") == "note";
+    m.isPitchBend = e.getStringAttribute ("type") == "pitch";
     m.number  = e.getIntAttribute ("number", -1);
     const auto mode = e.getStringAttribute ("mode");
     m.mode = mode == "absolute" ? Mode::absolute : mode == "relative" ? Mode::relative
-           : mode == "relative64" ? Mode::relativeOffset : Mode::button;
+           : mode == "relative64" ? Mode::relativeOffset : mode == "incdec" ? Mode::incDec : Mode::button;
     m.invert = e.getBoolAttribute ("invert");
     m.when = e.getStringAttribute ("when");
     m.target = MidiTarget::fromString (e.getStringAttribute ("target"));
