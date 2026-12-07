@@ -128,6 +128,7 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Behringer CMD MM-1 | `cmdmm1` | Numbers from the Mixxx mapping; FluidoDJ's own layout; channel 5 | No |
 | Reloop Digital Jockey 2 Interface Edition | `digitaljockey2interface` | Numbers from the Mixxx mapping; no hot cues | No |
 | Behringer DDM4000 | `ddm4000` | Numbers from the Mixxx mapping; faders, headphone buttons and crossfader only | No |
+| Stanton SCS.3m | `scs3m` | Numbers from the Mixxx mapping; flat mode set at start | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

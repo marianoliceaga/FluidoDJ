@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stanton SCS.3m. Message numbers and set-up messages only (facts about the hardware), read
+     from the community Mixxx mapping; the layout below is FluidoDJ's own. FluidoDJ puts the
+     unit in "flat" mode and every touch slider in absolute mode at start. Left side = deck A,
+     right side = deck B: long slider = volume, the three EQ sliders = low, mid, high, the short
+     slider = gain; the four touch buttons = play, cue, sync, load; headphones touch = PFL;
+     FX touch = FX, EQ touch = key lock. The bottom slider is the crossfader. -->
+<CONTROLLER id="stanton-scs-3m" name="Stanton SCS.3m" match="scs3m"
+            lacks="albumwall global.sampler deck.jog deck.tempo deck.hotcue1 mixer.filter"
+            source="Message numbers from the Mixxx Stanton SCS.3m mapping (numbers only)" verified="no">
+  <INIT bytes="F0 00 01 60 15 01 F7"/>
+  <INIT bytes="BF 00 70"/>
+  <INIT bytes="BF 00 7F"/>
+  <INIT bytes="BF 01 70"/>
+  <INIT bytes="BF 01 7F"/>
+  <INIT bytes="BF 02 70"/>
+  <INIT bytes="BF 02 7F"/>
+  <INIT bytes="BF 03 70"/>
+  <INIT bytes="BF 03 7F"/>
+  <INIT bytes="BF 04 70"/>
+  <INIT bytes="BF 04 7F"/>
+  <INIT bytes="BF 05 70"/>
+  <INIT bytes="BF 05 7F"/>
+  <INIT bytes="BF 06 70"/>
+  <INIT bytes="BF 06 7F"/>
+  <INIT bytes="BF 07 70"/>
+  <INIT bytes="BF 07 7F"/>
+  <INIT bytes="BF 08 70"/>
+  <INIT bytes="BF 08 7F"/>
+  <INIT bytes="BF 09 70"/>
+  <INIT bytes="BF 09 7F"/>
+  <INIT bytes="BF 0A 70"/>
+  <INIT bytes="BF 0A 7F"/>
+  <GLOBAL ch="1">
+    <MAP cc="0x0A" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP cc="0x00 0x01" target="mixer.volume"/>
+    <MAP cc="0x02 0x03" target="mixer.low"/>
+    <MAP cc="0x04 0x05" target="mixer.mid"/>
+    <MAP cc="0x06 0x07" target="mixer.high"/>
+    <MAP cc="0x08 0x09" target="mixer.gain"/>
+    <MAP note="0x00 0x01" target="deck.play"/>
+    <MAP note="0x02 0x03" target="deck.cue"/>
+    <MAP note="0x04 0x05" target="deck.sync"/>
+    <MAP note="0x06 0x07" target="library.load"/>
+    <MAP note="0x08 0x09" target="deck.headphoneCue"/>
+    <MAP note="0x0A 0x0B" target="deck.fx"/>
+    <MAP note="0x0C 0x0D" target="deck.keyLock"/>
+  </DECKS>
+</CONTROLLER>

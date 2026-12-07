@@ -153,7 +153,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Stanton SCS.1m | MIDI | done |
 | Stanton SCS.3d | MIDI | later (script-only) |
 | Stanton SCS.3d (alternate) | MIDI | later (script-only) |
-| Stanton SCS.3m | MIDI | later (script-only) |
+| Stanton SCS.3m | MIDI | done |
 | Tascam US-428 | MIDI | done |
 | TrakProDJ iPad | MIDI | later (script-only) |
 | Traktor Kontrol S2 MK3 | HID | pending |
