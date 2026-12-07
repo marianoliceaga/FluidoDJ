@@ -15,8 +15,8 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Allen&Heath Xone K1/K2/K3 | MIDI | pending |
 | American Audio Radius 2000 CH1 | MIDI | pending |
 | American Audio Radius 2000 CH2 | MIDI | pending |
-| American Audio VMS2 | MIDI | pending |
-| American Audio VMS4/4.1 | MIDI | pending |
+| American Audio VMS2 | MIDI | done |
+| American Audio VMS4/4.1 | MIDI | done |
 | Arturia KeyLab Mk 1 | MIDI | pending |
 | Behringer BCD2000 | MIDI | done |
 | Behringer BCD3000 | MIDI | done |
@@ -37,7 +37,7 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | DJ TechTools MIDI Fighter Twister | MIDI | pending |
 | DJ-Tech CDJ-101 | MIDI | pending |
 | DJ-Tech DJM-101 | MIDI | pending |
-| DJ-Tech i-Mix Reload | MIDI | pending |
+| DJ-Tech i-Mix Reload | MIDI | done |
 | DJ-Tech Kontrol One | MIDI | pending |
 | DJ-Tech MIX-101 | MIDI | pending |
 | DJ-Tech Mixer One | MIDI | pending |
@@ -47,7 +47,7 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | FaderFox DJ2 | MIDI | pending |
 | Gemini CDMP-7000 L | MIDI | pending |
 | Gemini CDMP-7000 R | MIDI | pending |
-| Gemini FirstMix | MIDI | pending |
+| Gemini FirstMix | MIDI | done |
 | Hercules DJ Console 4-Mx | MIDI | done |
 | Hercules DJ Console Mac Edition | MIDI | done |
 | Hercules DJ Console MK1 | HID | pending |
@@ -75,8 +75,8 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Icon iControls | MIDI | pending |
 | Icon P1-Nano MIDI 1 | MIDI | pending |
 | Intech TEK2 | MIDI | pending |
-| Ion Discover DJ | MIDI | pending |
-| Ion Discover DJ Pro | MIDI | pending |
+| Ion Discover DJ | MIDI | done |
+| Ion Discover DJ Pro | MIDI | done |
 | Keith McMillen Instruments QuNeo | MIDI | pending |
 | Kontrol DJ KDJ500 | MIDI | pending |
 | Korg KAOSS DJ | MIDI | pending |
@@ -147,7 +147,7 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Roland DJ-505 | MIDI | pending |
 | Sony SixxAxis | HID | pending |
 | Soundless joyMIDI | MIDI | pending |
-| Stanton DJC.4 | MIDI | pending |
+| Stanton DJC.4 | MIDI | done |
 | Stanton SCS.1d (unfinished) | MIDI | pending |
 | Stanton SCS.1m | MIDI | pending |
 | Stanton SCS.3d | MIDI | pending |

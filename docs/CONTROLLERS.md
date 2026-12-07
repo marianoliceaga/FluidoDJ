@@ -85,6 +85,13 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| American Audio VMS2 | contains `VMS2` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
+| American Audio VMS4 / VMS4.1 | contains `VMS4` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
+| Gemini FirstMix | contains `FirstMix` | Numbers from the Mixxx mapping; no pitch faders, filters, hot cues or sampler | No |
+| Stanton DJC.4 | contains `DJC.4` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
+| Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
+| Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
+| DJ-Tech i-Mix Reload | contains `i-Mix Reload` | Numbers from the Mixxx mapping; jog wheels send notes: not read yet | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DJ-Tech i-Mix Reload. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. Everything is on MIDI
+     channel 1. The jog wheels send one note per step (not a CC), which FluidoDJ does not
+     read yet. Three hot cue buttons per deck; FLANGER = FX on. No sync, filter or sampler. -->
+<CONTROLLER id="dj-tech-i-mix-reload" name="DJ-Tech i-Mix Reload" match="imixreload"
+            lacks="albumwall deck.jog deck.sync mixer.filter global.sampler"
+            source="Message numbers from the Mixxx i-Mix Reload mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x41" target="master.crossfader"/>
+    <MAP cc="0x49" target="master.phones"/>
+    <MAP cc="0x4A" target="master.cueMix"/>
+    <MAP cc="0x44" target="fx.amount"/>
+    <MAP note="0x65" target="library.up"/>
+    <MAP note="0x64" target="library.down"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP note="0x11 0x2F" target="deck.play"/>
+    <MAP note="0x0B 0x29" target="deck.cue"/>
+    <MAP note="0x15 0x1B" target="deck.headphoneCue"/>
+    <MAP note="0x07 0x1F" target="deck.loopIn"/>
+    <MAP note="0x0D 0x25" target="deck.loopOut"/>
+    <MAP note="0x13 0x2B" target="deck.loop"/>
+    <MAP note="0x70 0x74" target="deck.jumpForward"/>
+    <MAP note="0x71 0x75" target="deck.jumpBack"/>
+    <MAP note="0x73 0x77" target="deck.nudgeDown"/>
+    <MAP note="0x72 0x76" target="deck.nudgeUp"/>
+    <MAP note="0x28 0x2E" target="library.load"/>
+    <MAP note="0x1C 0x22" target="deck.killHigh"/>
+    <MAP note="0x18 0x1E" target="deck.killMid"/>
+    <MAP note="0x12 0x24" target="deck.killLow"/>
+    <MAP note="0x08 0x20" target="deck.hotcue1"/>
+    <MAP note="0x0E 0x26" target="deck.hotcue2"/>
+    <MAP note="0x14 0x2C" target="deck.hotcue3"/>
+    <MAP note="0x04 0x10" target="deck.fx"/>
+    <MAP note="0x32 0x31" target="deck.jogTouch"/>
+    <MAP cc="0x43 0x42" target="mixer.volume"/>
+    <MAP cc="0x45 0x4B" target="deck.tempo"/>
+    <MAP cc="0x47 0x51" target="mixer.gain"/>
+    <MAP cc="0x4E 0x50" target="mixer.high"/>
+    <MAP cc="0x4F 0x48" target="mixer.mid"/>
+    <MAP cc="0x4D 0x52" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>
