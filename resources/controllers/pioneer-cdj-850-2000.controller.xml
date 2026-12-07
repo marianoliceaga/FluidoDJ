@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pioneer CDJ-850 / CDJ-2000 (MIDI mode). Message numbers only (facts about the hardware), read from the community Mixxx
+     mapping; the layout below is FluidoDJ's own. One unit is one deck: a unit on MIDI
+     channel 1 plays deck A, a unit on channel 2 plays deck B.
+     The jog wheel sends 64 +/- steps (one CC by the edge, another on top). The hot cue
+     buttons A-D are hot cues 1-4. -->
+<CONTROLLER id="pioneer-cdj-850-2000" name="Pioneer CDJ-850 / CDJ-2000 (MIDI mode)" match="cdj850|cdj2000" kind="player" lacks="albumwall"
+            source="Message numbers from the Mixxx CDJ-850 and CDJ-2000 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x4F" mode="relative64" target="library.scroll"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x00" target="deck.play"/>
+    <MAP note="0x01" target="deck.cue"/>
+    <MAP note="0x02" target="deck.jumpForward"/>
+    <MAP note="0x03" target="deck.jumpBack"/>
+    <MAP note="0x06" target="deck.loopIn"/>
+    <MAP note="0x07" target="deck.loopOut"/>
+    <MAP note="0x08" target="deck.loop"/>
+    <MAP note="0x0A" target="deck.sync"/>
+    <MAP note="0x0B" target="deck.loopDouble"/>
+    <MAP note="0x0C" target="deck.loopHalve"/>
+    <MAP note="0x11" target="deck.keyLock"/>
+    <MAP note="0x18" target="deck.hotcue1"/>
+    <MAP note="0x19" target="deck.hotcue2"/>
+    <MAP note="0x1A" target="deck.hotcue3"/>
+    <MAP note="0x1C" target="deck.hotcue4"/>
+    <MAP note="0x28" target="deck.hotcue1"/>
+    <MAP note="0x29" target="deck.hotcue2"/>
+    <MAP note="0x2A" target="deck.hotcue3"/>
+    <MAP note="0x20" target="deck.vinyl"/>
+    <MAP note="0x33" target="library.load"/>
+    <MAP cc="0x30" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x10" mode="relative64" target="deck.jog"/>
+    <MAP cc="0x1D" target="deck.tempo"/>
+    <MAP cc="0x1E" target="mixer.gain"/>
+  </DECKS>
+</CONTROLLER>

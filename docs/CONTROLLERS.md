@@ -93,6 +93,15 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Ion Discover DJ Pro | contains `Discover DJ Pro` | Numbers from the Mixxx mapping | No |
 | Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
 | DJ-Tech i-Mix Reload | contains `i-Mix Reload` | Numbers from the Mixxx mapping; jog wheels send notes: not read yet | No |
+| Pioneer CDJ-850 / CDJ-2000 (MIDI mode) | `cdj850`, `cdj2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| Pioneer CDJ-850 / CDJ-2000 (MIDI mode) | `cdj850`, `cdj2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| Pioneer CDJ-350 (MIDI mode) | `cdj350` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
+| Pioneer CDJ-350 (MIDI mode) | `cdj350` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
+| DJ-Tech CDJ-101 | `cdj101` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
+| American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
+| Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

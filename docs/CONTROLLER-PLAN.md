@@ -13,8 +13,8 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Akai LPD8 | MIDI | pending |
 | Akai MPD24 | MIDI | pending |
 | Allen&Heath Xone K1/K2/K3 | MIDI | pending |
-| American Audio Radius 2000 CH1 | MIDI | pending |
-| American Audio Radius 2000 CH2 | MIDI | pending |
+| American Audio Radius 2000 CH1 | MIDI | done |
+| American Audio Radius 2000 CH2 | MIDI | done |
 | American Audio VMS2 | MIDI | done |
 | American Audio VMS4/4.1 | MIDI | done |
 | Arturia KeyLab Mk 1 | MIDI | pending |
@@ -35,7 +35,7 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | DJ TechTools MIDI Fighter | MIDI | pending |
 | DJ TechTools MIDI Fighter Spectra | MIDI | pending |
 | DJ TechTools MIDI Fighter Twister | MIDI | pending |
-| DJ-Tech CDJ-101 | MIDI | pending |
+| DJ-Tech CDJ-101 | MIDI | done |
 | DJ-Tech DJM-101 | MIDI | pending |
 | DJ-Tech i-Mix Reload | MIDI | done |
 | DJ-Tech Kontrol One | MIDI | pending |
@@ -45,8 +45,8 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Electrix Tweaker | MIDI | pending |
 | Evolution X-Session | MIDI | pending |
 | FaderFox DJ2 | MIDI | pending |
-| Gemini CDMP-7000 L | MIDI | pending |
-| Gemini CDMP-7000 R | MIDI | pending |
+| Gemini CDMP-7000 L | MIDI | done |
+| Gemini CDMP-7000 R | MIDI | done |
 | Gemini FirstMix | MIDI | done |
 | Hercules DJ Console 4-Mx | MIDI | done |
 | Hercules DJ Console Mac Edition | MIDI | done |
@@ -126,10 +126,10 @@ preset exists), **pending**. None is tried on hardware. HID models need the HID 
 | Numark Total Control | MIDI | done |
 | Numark V7 | MIDI | done |
 | Pioneer CDJ HID | HID | pending |
-| Pioneer CDJ-2000 | MIDI | pending |
-| Pioneer CDJ-350 CH1 | MIDI | pending |
-| Pioneer CDJ-350 CH2 | MIDI | pending |
-| Pioneer CDJ-850 | MIDI | pending |
+| Pioneer CDJ-2000 | MIDI | done |
+| Pioneer CDJ-350 CH1 | MIDI | done |
+| Pioneer CDJ-350 CH2 | MIDI | done |
+| Pioneer CDJ-850 | MIDI | done |
 | Pioneer DDJ-200 | MIDI | done |
 | Pioneer DDJ-400 | MIDI | done |
 | Pioneer DDJ-FLX4 | MIDI | done |

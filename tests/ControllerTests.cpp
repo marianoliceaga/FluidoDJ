@@ -63,7 +63,8 @@ public:
                 juce::StringArray errors;
                 const auto preset = ControllerPreset::fromXml (*xml, errors);
                 expect (errors.isEmpty(), file + ": " + errors.joinIntoString ("; "));
-                expect (preset.mappings.size() >= 20, file);
+                // A one-deck player can be small (play, cue, jog, browse on two channels).
+                expect (preset.mappings.size() >= (preset.player ? 12 : 20), file);
             }
 
             expect (files >= 10, "presets: " + juce::String (files));
