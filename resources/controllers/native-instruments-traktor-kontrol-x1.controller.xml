@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Native Instruments Traktor Kontrol X1 (MIDI mode). Message numbers only (facts about the
+     hardware), read from the community Mixxx mapping; the layout below is FluidoDJ's own. Every
+     control sends a controller change on MIDI channel 1; buttons send 127 when pressed. The
+     encoders send 1 for one step forward and 127 for one step back. Left column = deck A,
+     right column = deck B: the four knobs are high, mid, low and volume, the buttons under them
+     kill the bands and send to headphones; the transport buttons play, cue, sync, loop in/out,
+     loop and search. The lower encoders nudge the track; the upper right one scrolls the
+     library. No faders, so no tempo fader or crossfader. -->
+<CONTROLLER id="native-instruments-traktor-kontrol-x1" name="Native Instruments Traktor Kontrol X1" match="kontrolx1|traktorx1"
+            lacks="albumwall global.sampler deck.tempo deck.hotcue1 mixer.filter master.crossfader"
+            source="Message numbers from the Mixxx Traktor Kontrol X1 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP cc="0x11" mode="incdec" target="library.scroll"/>
+    <MAP cc="0x10" target="library.mode"/>
+    <MAP cc="0x14" target="global.quantize"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <MAP cc="0x00 0x01" target="mixer.high"/>
+    <MAP cc="0x02 0x03" target="mixer.mid"/>
+    <MAP cc="0x04 0x05" target="mixer.low"/>
+    <MAP cc="0x06 0x07" target="mixer.volume"/>
+    <MAP cc="0x08 0x09" target="deck.killHigh"/>
+    <MAP cc="0x0A 0x0B" target="deck.killMid"/>
+    <MAP cc="0x0C 0x0D" target="deck.killLow"/>
+    <MAP cc="0x0E 0x0F" target="deck.headphoneCue"/>
+    <MAP cc="0x16 0x17" target="deck.keyLock"/>
+    <MAP cc="0x1C 0x1D" target="deck.loopIn"/>
+    <MAP cc="0x1E 0x1F" target="deck.loopOut"/>
+    <MAP cc="0x20 0x21" target="deck.nudgeDown"/>
+    <MAP cc="0x22 0x23" target="deck.nudgeUp"/>
+    <MAP cc="0x24 0x25" target="deck.cue"/>
+    <MAP cc="0x26 0x27" target="deck.loop"/>
+    <MAP cc="0x28 0x29" target="deck.play"/>
+    <MAP cc="0x2A 0x2B" target="deck.sync"/>
+    <MAP cc="0x48 0x49" target="deck.loopHalve"/>
+    <MAP cc="0x4A 0x4B" target="deck.loopDouble"/>
+    <MAP cc="0x4C 0x4D" target="deck.jumpBack"/>
+    <MAP cc="0x4E 0x4F" target="deck.jumpForward"/>
+    <MAP cc="0x1A 0x1B" mode="incdec" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

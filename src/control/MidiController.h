@@ -5,6 +5,7 @@
 #include "audio/AudioEngine.h"
 #include "control/KeyboardController.h"
 #include "control/ControllerPresets.h"
+#include "control/HidBridge.h"
 #include "control/MidiMapping.h"
 
 #include <array>
@@ -79,6 +80,9 @@ public:
 
     /** Treats a device as connected (tests, and inputs opened elsewhere). */
     void addDevice (const juce::String& name);
+
+    /** True when a HID controller's MIDI twin (see ControllerPreset::twin) is open as well. */
+    bool hasMidiTwin (const juce::String& hidDevice) const;
 
     /** Decks the FX controls of one-FX-section controllers drive (the FX channel switch). */
     bool isFxRouted (int deck) const { return fxRoute[(size_t) juce::jlimit (0, 1, deck)]; }
@@ -161,6 +165,9 @@ private:
 
     int ticks = 0;
 
+    HidBridge hid; // last: its thread stops before the rest goes
+
+    JUCE_DECLARE_WEAK_REFERENCEABLE (MidiController)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MidiController)
 };
 

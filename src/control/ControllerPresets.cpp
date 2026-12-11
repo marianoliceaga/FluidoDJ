@@ -172,6 +172,7 @@ ControllerPreset ControllerPreset::fromXml (const juce::XmlElement& root, juce::
     p.source = root.getStringAttribute ("source");
     p.verified = parseBool (root.getStringAttribute ("verified"));
     p.player = root.getStringAttribute ("kind") == "player";
+    p.twin = root.getStringAttribute ("twin");
     p.lacks = juce::StringArray::fromTokens (root.getStringAttribute ("lacks"), " ", "");
     p.lacks.removeEmptyStrings();
 
@@ -179,9 +180,11 @@ ControllerPreset ControllerPreset::fromXml (const juce::XmlElement& root, juce::
         if (normalise (m).isNotEmpty())
             p.match.add (normalise (m));
 
-    if (p.id.isEmpty() || p.name.isEmpty() || p.match.isEmpty())
+    p.hid = HidLayout::fromXml (root, errors);
+
+    if (p.id.isEmpty() || p.name.isEmpty() || (p.match.isEmpty() && ! p.hid.isHid()))
     {
-        errors.add ("controller needs id, name and match");
+        errors.add ("controller needs id, name and match (or hid)");
         return {};
     }
 
@@ -317,15 +320,37 @@ const std::vector<ControllerPreset>& ControllerPresets::getBuiltIn()
     return presets;
 }
 
+juce::String ControllerPresets::hidDeviceName (const ControllerPreset& p)
+{
+    return "HID: " + p.name;
+}
+
+const ControllerPreset* ControllerPresets::findForHid (int vendor, int product, int usagePage, int usage, int interfaceNumber)
+{
+    for (const auto& p : getBuiltIn())
+        if (p.hid.answers (vendor, product, usagePage, usage, interfaceNumber))
+            return &p;
+    return nullptr;
+}
+
 const ControllerPreset* ControllerPresets::findFor (const juce::String& deviceName)
 {
+    // A HID controller goes by its preset's own name; HID presets never answer a MIDI name.
+    if (deviceName.startsWith ("HID: "))
+    {
+        for (const auto& p : getBuiltIn())
+            if (p.hid.isHid() && hidDeviceName (p) == deviceName)
+                return &p;
+        return nullptr;
+    }
+
     // The longest matching fragment wins ("ddjflx4" over a shorter one).
     const ControllerPreset* best = nullptr;
     int bestLength = 0;
     const auto n = ControllerPreset::normalise (deviceName);
 
     for (const auto& p : getBuiltIn())
-        for (const auto& m : p.match)
+        for (const auto& m : p.hid.isHid() ? juce::StringArray() : p.match)
             if (n.contains (m) && m.length() > bestLength)
             {
                 best = &p;

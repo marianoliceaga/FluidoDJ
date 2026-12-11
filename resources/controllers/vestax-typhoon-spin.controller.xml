@@ -4,7 +4,7 @@
      Decks on MIDI channels 1 and 2, browser, crossfader and FX on channel 3. Jog wheels
      send 64 +/- steps (one CC when touched on top, another by the edge). The mode button
      next to the wheel switches vinyl mode. No hot cue buttons, filters or sampler pads. -->
-<CONTROLLER id="vestax-typhoon-spin" name="Vestax Typhoon / Spin" match="typhoon|vestaxspin|spin"
+<CONTROLLER id="vestax-typhoon-spin" name="Vestax Typhoon / Spin" match="typhoon|vestaxspin"
             lacks="albumwall mixer.filter deck.hotcue1 global.sampler"
             source="Message numbers from the Mixxx Vestax Typhoon and Spin mappings (numbers only)" verified="no">
   <GLOBAL ch="3">

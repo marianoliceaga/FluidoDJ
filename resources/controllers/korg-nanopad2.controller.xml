@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Korg nanoPAD2, scene 1. Message numbers only (facts about the hardware), read from the
+     community Mixxx mapping; the layout below is FluidoDJ's own. The 16 pads send notes
+     0x24-0x33, alternating between the rows: odd notes drive deck A, even notes deck B. From
+     left to right: hot cues 1-4, play, cue, sync, loop. The X-Y pad is left to MIDI Learn. -->
+<CONTROLLER id="korg-nanopad2" name="Korg nanoPAD2" match="nanopad2"
+            lacks="albumwall global.sampler deck.jog deck.tempo mixer.volume mixer.filter master.crossfader"
+            source="Message numbers from the Mixxx Korg nanoPAD2 mapping (numbers only)" verified="no">
+  <GLOBAL ch="1">
+    <MAP note="0x25" target="deck.hotcue1@0"/>
+    <MAP note="0x27" target="deck.hotcue2@0"/>
+    <MAP note="0x29" target="deck.hotcue3@0"/>
+    <MAP note="0x2B" target="deck.hotcue4@0"/>
+    <MAP note="0x2D" target="deck.play@0"/>
+    <MAP note="0x2F" target="deck.cue@0"/>
+    <MAP note="0x31" target="deck.sync@0"/>
+    <MAP note="0x33" target="deck.loop@0"/>
+    <MAP note="0x24" target="deck.hotcue1@1"/>
+    <MAP note="0x26" target="deck.hotcue2@1"/>
+    <MAP note="0x28" target="deck.hotcue3@1"/>
+    <MAP note="0x2A" target="deck.hotcue4@1"/>
+    <MAP note="0x2C" target="deck.play@1"/>
+    <MAP note="0x2E" target="deck.cue@1"/>
+    <MAP note="0x30" target="deck.sync@1"/>
+    <MAP note="0x32" target="deck.loop@1"/>
+  </GLOBAL>
+</CONTROLLER>

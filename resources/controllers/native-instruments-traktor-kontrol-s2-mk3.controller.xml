@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Native Instruments Traktor Kontrol S2 MK3 (USB HID 17cc:1710, interface 3). Byte and bit
+     positions only (facts about the hardware), read from the community Mixxx HID script; the
+     layout is FluidoDJ's own. Buttons and jog wheels in input report 1, knobs and faders (12
+     bits) in report 2; LEDs (one byte each) in output report 0x80.
+     Pads 1-4 are hot cues 1-4; pads 5-8 play sampler slots 1-4 (left deck) and 5-8 (right
+     deck). FX buttons 1 and 2 switch the effect of deck A and B, 3 and 4 pick their next
+     effect. Both browse knobs scroll the library; the loop encoders' push toggles the loop.
+     The jog wheels report a 10-bit position. -->
+<CONTROLLER id="native-instruments-traktor-kontrol-s2-mk3" name="Native Instruments Traktor Kontrol S2 MK3" hid="17cc:1710" hidusage="0xff01 0x1" hidif="3" hidout="0x80 61"
+            lacks="albumwall"
+            source="Byte and bit positions from the Mixxx Traktor Kontrol S2 MK3 HID script (facts only)" verified="no">
+  <HID byte="1" report="1" mask="0x08" note="0x10"/>
+  <HID byte="1" report="1" mask="0x04" note="0x11"/>
+  <HID byte="1" report="1" mask="0x01" note="0x12"/>
+  <HID byte="1" report="1" mask="0x02" note="0x13"/>
+  <HID byte="3" report="1" mask="0x01" note="0x14"/>
+  <HID byte="1" report="1" mask="0x10" note="0x15"/>
+  <HID byte="1" report="1" mask="0x20" note="0x16"/>
+  <HID byte="1" report="1" mask="0x40" note="0x17"/>
+  <HID byte="1" report="1" mask="0x80" note="0x18"/>
+  <HID byte="2" report="1" mask="0x01" ch="3" note="0x19"/>
+  <HID byte="2" report="1" mask="0x02" ch="3" note="0x1A"/>
+  <HID byte="2" report="1" mask="0x04" ch="3" note="0x1B"/>
+  <HID byte="2" report="1" mask="0x08" ch="3" note="0x1C"/>
+  <HID byte="6" report="1" mask="0x01" note="0x1D"/>
+  <HID byte="6" report="1" mask="0x04" note="0x1E"/>
+  <HID byte="7" report="1" mask="0x40" note="0x1F"/>
+  <HID byte="11" report="1" mask="0x3FF" size="16" kind="counter" cc="0x01"/>
+  <HID byte="8" report="1" mask="0x0F" ch="3" kind="counter" cc="0x02"/>
+  <HID byte="0" report="2" size="16" max="4095" lsb="0x43" cc="0x03"/>
+  <HID byte="2" report="2" size="16" max="4095" lsb="0x44" cc="0x04"/>
+  <HID byte="10" report="2" size="16" max="4095" lsb="0x45" cc="0x05"/>
+  <HID byte="18" report="2" size="16" max="4095" lsb="0x46" cc="0x06"/>
+  <HID byte="12" report="2" size="16" max="4095" lsb="0x47" cc="0x07"/>
+  <HID byte="14" report="2" size="16" max="4095" lsb="0x48" cc="0x08"/>
+  <HID byte="16" report="2" size="16" max="4095" lsb="0x49" cc="0x09"/>
+  <HID byte="4" report="1" mask="0x20" ch="2" note="0x10"/>
+  <HID byte="4" report="1" mask="0x10" ch="2" note="0x11"/>
+  <HID byte="4" report="1" mask="0x04" ch="2" note="0x12"/>
+  <HID byte="4" report="1" mask="0x08" ch="2" note="0x13"/>
+  <HID byte="3" report="1" mask="0x02" ch="2" note="0x14"/>
+  <HID byte="4" report="1" mask="0x40" ch="2" note="0x15"/>
+  <HID byte="4" report="1" mask="0x80" ch="2" note="0x16"/>
+  <HID byte="5" report="1" mask="0x01" ch="2" note="0x17"/>
+  <HID byte="5" report="1" mask="0x02" ch="2" note="0x18"/>
+  <HID byte="5" report="1" mask="0x04" ch="3" note="0x20"/>
+  <HID byte="5" report="1" mask="0x08" ch="3" note="0x21"/>
+  <HID byte="5" report="1" mask="0x10" ch="3" note="0x22"/>
+  <HID byte="5" report="1" mask="0x20" ch="3" note="0x23"/>
+  <HID byte="6" report="1" mask="0x08" ch="2" note="0x1D"/>
+  <HID byte="6" report="1" mask="0x20" ch="2" note="0x1E"/>
+  <HID byte="7" report="1" mask="0x80" ch="2" note="0x1F"/>
+  <HID byte="15" report="1" mask="0x3FF" ch="2" size="16" kind="counter" cc="0x01"/>
+  <HID byte="9" report="1" mask="0xF0" ch="3" kind="counter" cc="0x02"/>
+  <HID byte="8" report="2" ch="2" size="16" max="4095" lsb="0x43" cc="0x03"/>
+  <HID byte="6" report="2" ch="2" size="16" max="4095" lsb="0x44" cc="0x04"/>
+  <HID byte="28" report="2" ch="2" size="16" max="4095" lsb="0x45" cc="0x05"/>
+  <HID byte="36" report="2" ch="2" size="16" max="4095" lsb="0x46" cc="0x06"/>
+  <HID byte="30" report="2" ch="2" size="16" max="4095" lsb="0x47" cc="0x07"/>
+  <HID byte="32" report="2" ch="2" size="16" max="4095" lsb="0x48" cc="0x08"/>
+  <HID byte="34" report="2" ch="2" size="16" max="4095" lsb="0x49" cc="0x09"/>
+  <HID byte="2" report="1" mask="0x10" ch="3" note="0x24"/>
+  <HID byte="2" report="1" mask="0x20" ch="3" note="0x25"/>
+  <HID byte="2" report="1" mask="0x40" ch="3" note="0x26"/>
+  <HID byte="2" report="1" mask="0x80" ch="3" note="0x27"/>
+  <HID byte="5" report="1" mask="0x40" ch="3" note="0x28"/>
+  <HID byte="4" report="2" ch="3" size="16" max="4095" lsb="0x4A" cc="0x0A"/>
+  <HID byte="24" report="2" ch="3" size="16" max="4095" lsb="0x4B" cc="0x0B"/>
+  <HID byte="26" report="2" ch="3" size="16" max="4095" lsb="0x4C" cc="0x0C"/>
+  <HIDOUT byte="11" note="0x10"/>
+  <HIDOUT byte="10" note="0x11"/>
+  <HIDOUT byte="8" note="0x12"/>
+  <HIDOUT byte="9" note="0x13"/>
+  <HIDOUT byte="25" note="0x14"/>
+  <HIDOUT byte="12" note="0x15"/>
+  <HIDOUT byte="13" note="0x16"/>
+  <HIDOUT byte="14" note="0x17"/>
+  <HIDOUT byte="15" note="0x18"/>
+  <HIDOUT byte="16" ch="3" note="0x19"/>
+  <HIDOUT byte="17" ch="3" note="0x1A"/>
+  <HIDOUT byte="18" ch="3" note="0x1B"/>
+  <HIDOUT byte="19" ch="3" note="0x1C"/>
+  <HIDOUT byte="50" ch="2" note="0x10"/>
+  <HIDOUT byte="49" ch="2" note="0x11"/>
+  <HIDOUT byte="47" ch="2" note="0x12"/>
+  <HIDOUT byte="48" ch="2" note="0x13"/>
+  <HIDOUT byte="26" ch="2" note="0x14"/>
+  <HIDOUT byte="51" ch="2" note="0x15"/>
+  <HIDOUT byte="52" ch="2" note="0x16"/>
+  <HIDOUT byte="53" ch="2" note="0x17"/>
+  <HIDOUT byte="54" ch="2" note="0x18"/>
+  <HIDOUT byte="55" ch="3" note="0x20"/>
+  <HIDOUT byte="56" ch="3" note="0x21"/>
+  <HIDOUT byte="57" ch="3" note="0x22"/>
+  <HIDOUT byte="58" ch="3" note="0x23"/>
+  <HIDOUT byte="21" ch="3" note="0x24"/>
+  <HIDOUT byte="22" ch="3" note="0x25"/>
+  <HIDOUT byte="23" ch="3" note="0x26"/>
+  <HIDOUT byte="24" ch="3" note="0x27"/>
+  <HIDOUT byte="59" ch="3" note="0x28"/>
+  <GLOBAL ch="3">
+    <MAP note="0x19" target="global.sampler1"/>
+    <MAP note="0x1A" target="global.sampler2"/>
+    <MAP note="0x1B" target="global.sampler3"/>
+    <MAP note="0x1C" target="global.sampler4"/>
+    <MAP cc="0x02" mode="relative" target="library.scroll"/>
+    <MAP note="0x20" target="global.sampler5"/>
+    <MAP note="0x21" target="global.sampler6"/>
+    <MAP note="0x22" target="global.sampler7"/>
+    <MAP note="0x23" target="global.sampler8"/>
+    <MAP note="0x24" target="deck.fx@0"/>
+    <MAP note="0x25" target="deck.fx@1"/>
+    <MAP note="0x26" target="deck.fxNext@0"/>
+    <MAP note="0x27" target="deck.fxNext@1"/>
+    <MAP note="0x28" target="global.quantize"/>
+    <MAP cc="0x0A" lsb="0x4A" target="master.crossfader"/>
+    <MAP cc="0x0B" lsb="0x4B" target="master.cueMix"/>
+    <MAP cc="0x0C" lsb="0x4C" target="master.phones"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x10" target="deck.play"/>
+    <MAP note="0x11" target="deck.cue"/>
+    <MAP note="0x12" target="deck.sync"/>
+    <MAP note="0x13" target="deck.keyLock"/>
+    <MAP note="0x14" target="deck.headphoneCue"/>
+    <MAP note="0x15" target="deck.hotcue1"/>
+    <MAP note="0x16" target="deck.hotcue2"/>
+    <MAP note="0x17" target="deck.hotcue3"/>
+    <MAP note="0x18" target="deck.hotcue4"/>
+    <MAP note="0x1D" target="library.load"/>
+    <MAP note="0x1E" target="deck.loop"/>
+    <MAP note="0x1F" target="deck.jogTouch"/>
+    <MAP cc="0x01" mode="relative" target="deck.jog"/>
+    <MAP cc="0x03" lsb="0x43" target="deck.tempo"/>
+    <MAP cc="0x04" lsb="0x44" target="mixer.volume"/>
+    <MAP cc="0x05" lsb="0x45" target="mixer.gain"/>
+    <MAP cc="0x06" lsb="0x46" target="mixer.filter"/>
+    <MAP cc="0x07" lsb="0x47" target="mixer.high"/>
+    <MAP cc="0x08" lsb="0x48" target="mixer.mid"/>
+    <MAP cc="0x09" lsb="0x49" target="mixer.low"/>
+  </DECKS>
+</CONTROLLER>

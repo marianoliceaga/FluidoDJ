@@ -8,6 +8,12 @@ user's `mappings.batimidi`). Right-clicking a control in LEARN also silences the
 controls for it. **Preferences > Controllers** lists the connected controllers, turns a
 built-in mapping off, and goes back to the built-in mapping (forgets what was learned).
 
+**HID controllers** (Windows): some controllers are not MIDI devices but USB HID devices.
+FluidoDJ opens those that have a built-in preset (found by their USB vendor and product
+numbers) and turns what they send into MIDI messages from a device called
+"HID: *model*", so MIDI LEARN, LEDs and Preferences > Controllers work the same for them.
+The file format is described in `src/control/HidReport.h`.
+
 | Controller | MIDI input name (matched) | Source of the MIDI messages | Tried on the hardware |
 |---|---|---|---|
 | Pioneer DDJ-RB | `DDJ-RB` | Pioneer DJ, *DDJ-RB List of MIDI messages* | Not yet (TekTek tests first) |
@@ -71,11 +77,7 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Reloop Jockey 3 ME | contains `Jockey 3` | Numbers from the Mixxx mapping; no sampler | No |
 | Reloop Digital Jockey 2 Controller Edition | contains `Digital Jockey 2` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | Reloop Beatpad | contains `Beatpad` | Numbers from the Mixxx mapping | No |
-| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
-| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
-| Vestax Typhoon / Spin | contains `Typhoon` or `Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
-| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
-| Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
+| Vestax Typhoon / Spin | contains `Typhoon` or `Vestax Spin` | Numbers from the Mixxx mapping; no hot cues, filter or sampler | No |
 | Vestax VCI-100 (also 3DEX edition and Hile mod) | contains `VCI-100` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | Vestax VCI-100MKII | contains `VCI-100MKII` or `VCI-102` | Numbers from the Mixxx mapping; no sampler | No |
 | Vestax VCI-300 | contains `VCI-300` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet | No |
@@ -83,24 +85,17 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Behringer CMD Micro | contains `CMD Micro` | Numbers from the Mixxx mapping; no EQ, filter, hot cues or sampler | No |
 | Behringer CMD STUDIO 4a | contains `CMD STUDIO 4a` | Numbers from the Mixxx mapping; no sampler | No |
 | Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
-| Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
-| Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | American Audio VMS2 | contains `VMS2` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
 | American Audio VMS4 / VMS4.1 | contains `VMS4` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
 | Gemini FirstMix | contains `FirstMix` | Numbers from the Mixxx mapping; no pitch faders, filters, hot cues or sampler | No |
 | Stanton DJC.4 | contains `DJC.4` | Numbers from the Mixxx mapping; decks 3 and 4 play on decks A and B | No |
 | Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
 | Ion Discover DJ Pro | contains `Discover DJ Pro` | Numbers from the Mixxx mapping | No |
-| Ion Discover DJ | contains `Discover DJ` | Numbers from the Mixxx mapping; tempo from the + / - buttons | No |
 | DJ-Tech i-Mix Reload | contains `i-Mix Reload` | Numbers from the Mixxx mapping; jog wheels send notes: not read yet | No |
 | Pioneer CDJ-850 / CDJ-2000 (MIDI mode) | `cdj850`, `cdj2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
-| Pioneer CDJ-850 / CDJ-2000 (MIDI mode) | `cdj850`, `cdj2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
-| Pioneer CDJ-350 (MIDI mode) | `cdj350` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
 | Pioneer CDJ-350 (MIDI mode) | `cdj350` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
 | DJ-Tech CDJ-101 | `cdj101` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B; no hot cues | No |
 | American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
-| American Audio Radius 2000 | `radius2000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
-| Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
 | Gemini CDMP-7000 | `cdmp7000` | Numbers from the Mixxx mapping; player: one unit per deck, channel 1 = A, channel 2 = B | No |
 | DJ-Tech DJM-101 | `djm101` | Numbers from the Mixxx mapping; mixer only, no transport | No |
 | DJ-Tech Mix-101 | `mix101` | Numbers from the Mixxx mapping; push-to-load not mapped | No |
@@ -132,6 +127,39 @@ built-in mapping off, and goes back to the built-in mapping (forgets what was le
 | Yaeltex MiniMixxx | `minimixxx` | Numbers from the Mixxx mapping; encoders left to MIDI Learn | No |
 | Icon iControls | `icontrols` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
 | M-Vave SMC-Mixer | `smcmixer` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Hercules P32 DJ | `p32dj` | Numbers from the Mixxx mapping; pad modes switched in the hardware; encoders left to MIDI Learn | No |
+| Numark N4 | `numarkn4` | Numbers from the Mixxx mapping; four decks | No |
+| Allen & Heath Xone:K1 / K2 / K3 | `xonek1`, `xonek2`, `xonek3` | Numbers from the Mixxx mapping; FluidoDJ's own layout; channel 15 | No |
+| Native Instruments Traktor Kontrol X1 | `kontrolx1`, `traktorx1` | Numbers from the Mixxx mapping; MIDI mode | No |
+| Behringer CMD MM-1 | `cmdmm1` | Numbers from the Mixxx mapping; FluidoDJ's own layout; channel 5 | No |
+| Reloop Digital Jockey 2 Interface Edition | `digitaljockey2interface` | Numbers from the Mixxx mapping; no hot cues | No |
+| Behringer DDM4000 | `ddm4000` | Numbers from the Mixxx mapping; faders, headphone buttons and crossfader only | No |
+| Stanton SCS.3m | `scs3m` | Numbers from the Mixxx mapping; flat mode set at start | No |
+| Akai LPD8 | `lpd8` | Numbers from the Mixxx mapping; factory program 1 numbers | No |
+| Korg nanoPAD2 | `nanopad2` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Soundless joyMIDI | `joymidi` | Numbers from the Mixxx mapping; joystick and motion sensor left to MIDI Learn | No |
+| Icon P1-Nano | `p1nano` | Numbers from the Mixxx mapping; jog wheel not mapped | No |
+| M-Vave SMK-25 II | `smk25` | Numbers from the Mixxx mapping; keyboard; knobs drive deck A | No |
+| Arturia KeyLab Mk 1 | `keylab49` and the other sizes | Numbers from the Mixxx mapping; keyboard; knobs drive deck A | No |
+| Electrix Tweaker | `tweaker` | Numbers from the Mixxx mapping; FluidoDJ's own layout | No |
+| Intech TEK2 | `tek2` | Numbers from the Mixxx mapping; wheels, play and cue only | No |
+| Hercules DJ Console (Mk1, HID) | USB 06f8:b000 | Numbers from the Mixxx mapping; HID; byte positions; hot cues 1-3 | No |
+| Hercules DJ Console Mk2 (HID) | USB 06f8:b100 | Numbers from the Mixxx mapping; HID; byte positions; MIDI driver preset wins if both appear | No |
+| Hercules DJ Console RMX (HID) | USB 06f8:b101 | Numbers from the Mixxx mapping; HID; byte positions; keypads = hot cues 1-6 | No |
+| Hercules DJ Control MP3 (HID) | USB 06f8:d001 | Numbers from the Mixxx mapping; HID; byte positions; MIDI driver preset wins if both appear | No |
+| Native Instruments Traktor Kontrol F1 | USB 17cc:1120 | Numbers from the Mixxx mapping; HID; byte positions; pads = hot cues A/B + sampler, CAPTURE = AlbumWall | No |
+| Native Instruments Traktor Kontrol S2 Mk1 | USB 17cc:1101 | Numbers from the Mixxx mapping; HID; byte positions | No |
+| Native Instruments Traktor Kontrol S2 MK2 | USB 17cc:1320 | Numbers from the Mixxx mapping; HID; byte positions; USB id from a VirtualDJ forum answer | No |
+| Native Instruments Traktor Kontrol Z1 | USB 17cc:1210 | Numbers from the Mixxx mapping; HID; byte positions; mixer only | No |
+| Native Instruments Traktor Kontrol S2 MK3 | USB 17cc:1710 | Numbers from the Mixxx mapping; HID; byte positions; pads 5-8 = sampler | No |
+| Native Instruments Traktor Kontrol S3 | USB 17cc:1900 | Numbers from the Mixxx mapping; HID; byte positions; decks C/D and mixer channels 3/4 unused | No |
+| Native Instruments Traktor Kontrol S4 MK2 | USB 17cc:1310 | Numbers from the Mixxx mapping; HID; byte positions; REMIX buttons = sampler; decks C/D unused | No |
+| Native Instruments Traktor Kontrol S4 MK3 | USB 17cc:1720 | Numbers from the Mixxx mapping; HID; byte positions; motor wheels not driven; decks C/D unused | No |
+| Native Instruments Traktor MX2 | USB 17cc:2420 | Numbers from the Mixxx mapping; HID; byte positions; pads 5-8 = sampler | No |
+| Pioneer CDJ (HID mode) | USB 08e4:0157, 014b, 014a | Numbers from the Mixxx mapping; HID; byte positions; one player, deck A; no LEDs | No |
+| EKS Otus | USB 1157:0300 | Numbers from the Mixxx mapping; HID; byte positions; no LEDs | No |
+| Nintendo Wii Remote | Bluetooth 057e:0306, 0330 | Numbers from the Mixxx mapping; HID; byte positions; deck A buttons only | No |
+| Sony SIXAXIS | USB 054c:0268 | Numbers from the Mixxx mapping; HID; byte positions; buttons only | No |
 
 Only MIDI message numbers (facts about the hardware) were taken from the Mixxx mappings;
 no code or text from them is in FluidoDJ. Since 2026-12-07 this is the rule for every new

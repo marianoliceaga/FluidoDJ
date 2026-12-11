@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hercules DJ Console Mk2 without its MIDI driver (USB HID, 06f8:b100). Byte and bit
+     positions only (facts about the hardware), read from the community Mixxx HID script; the
+     layout is FluidoDJ's own. Input report 1; LED report: 4 bytes after report ID 0.
+     The jog wheels and pitch encoders are counters that wrap at 255. The three FX buttons of
+     each deck hold hot cues 1 to 3; BEATLOCK is key lock. If the Hercules MIDI driver is
+     installed too, its MIDI preset wins (twin). -->
+<CONTROLLER id="hercules-dj-console-mk2-hid" name="Hercules DJ Console Mk2 (HID)" hid="06f8:b100" twin="hercules-dj-console-mk2" hidout="0 4"
+            lacks="albumwall global.sampler mixer.filter mixer.gain library.scroll"
+            source="Byte and bit positions from the Mixxx DJ Console Mk2 HID script (facts only)" verified="no">
+  <HID byte="0" report="1" mask="0x80" note="0x10"/>
+  <HID byte="1" report="1" mask="0x01" note="0x11"/>
+  <HID byte="1" report="1" mask="0x02" note="0x12"/>
+  <HID byte="1" report="1" mask="0x04" note="0x13"/>
+  <HID byte="1" report="1" mask="0x08" note="0x14"/>
+  <HID byte="2" report="1" mask="0x08" note="0x15"/>
+  <HID byte="2" report="1" mask="0x04" note="0x16"/>
+  <HID byte="3" report="1" mask="0x04" note="0x17"/>
+  <HID byte="2" report="1" mask="0x20" note="0x18"/>
+  <HID byte="1" report="1" mask="0x40" note="0x19"/>
+  <HID byte="1" report="1" mask="0x20" note="0x1A"/>
+  <HID byte="1" report="1" mask="0x10" note="0x1B"/>
+  <HID byte="8" report="1" cc="0x01"/>
+  <HID byte="9" report="1" cc="0x02"/>
+  <HID byte="10" report="1" cc="0x03"/>
+  <HID byte="12" report="1" cc="0x04"/>
+  <HID byte="14" report="1" kind="counter" cc="0x05"/>
+  <HID byte="16" report="1" kind="counter" cc="0x06"/>
+  <HID byte="0" report="1" mask="0x02" ch="2" note="0x10"/>
+  <HID byte="0" report="1" mask="0x04" ch="2" note="0x11"/>
+  <HID byte="0" report="1" mask="0x08" ch="2" note="0x12"/>
+  <HID byte="0" report="1" mask="0x10" ch="2" note="0x13"/>
+  <HID byte="0" report="1" mask="0x20" ch="2" note="0x14"/>
+  <HID byte="2" report="1" mask="0x80" ch="2" note="0x15"/>
+  <HID byte="2" report="1" mask="0x40" ch="2" note="0x16"/>
+  <HID byte="3" report="1" mask="0x08" ch="2" note="0x17"/>
+  <HID byte="3" report="1" mask="0x02" ch="2" note="0x18"/>
+  <HID byte="1" report="1" mask="0x80" ch="2" note="0x19"/>
+  <HID byte="2" report="1" mask="0x01" ch="2" note="0x1A"/>
+  <HID byte="2" report="1" mask="0x02" ch="2" note="0x1B"/>
+  <HID byte="5" report="1" ch="2" cc="0x01"/>
+  <HID byte="6" report="1" ch="2" cc="0x02"/>
+  <HID byte="7" report="1" ch="2" cc="0x03"/>
+  <HID byte="13" report="1" ch="2" cc="0x04"/>
+  <HID byte="15" report="1" ch="2" kind="counter" cc="0x05"/>
+  <HID byte="17" report="1" ch="2" kind="counter" cc="0x06"/>
+  <HID byte="11" report="1" ch="3" cc="0x07"/>
+  <HIDOUT byte="2" mask="0x01" note="0x10"/>
+  <HIDOUT byte="2" mask="0x08" note="0x11"/>
+  <HIDOUT byte="2" mask="0x10" note="0x12"/>
+  <HIDOUT byte="1" mask="0x01" note="0x18"/>
+  <HIDOUT byte="1" mask="0x40" ch="2" note="0x10"/>
+  <HIDOUT byte="1" mask="0x20" ch="2" note="0x11"/>
+  <HIDOUT byte="2" mask="0x20" ch="2" note="0x12"/>
+  <HIDOUT byte="1" mask="0x02" ch="2" note="0x18"/>
+  <GLOBAL ch="3">
+    <MAP cc="0x07" target="master.crossfader"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP note="0x10" target="deck.play"/>
+    <MAP note="0x11" target="deck.cue"/>
+    <MAP note="0x12" target="deck.sync"/>
+    <MAP note="0x13" target="deck.jumpBack"/>
+    <MAP note="0x14" target="deck.jumpForward"/>
+    <MAP note="0x15" target="deck.nudgeDown"/>
+    <MAP note="0x16" target="deck.nudgeUp"/>
+    <MAP note="0x17" target="library.load"/>
+    <MAP note="0x18" target="deck.keyLock"/>
+    <MAP note="0x19" target="deck.hotcue1"/>
+    <MAP note="0x1A" target="deck.hotcue2"/>
+    <MAP note="0x1B" target="deck.hotcue3"/>
+    <MAP cc="0x01" target="mixer.low"/>
+    <MAP cc="0x02" target="mixer.mid"/>
+    <MAP cc="0x03" target="mixer.high"/>
+    <MAP cc="0x04" target="mixer.volume"/>
+    <MAP cc="0x05" mode="relative" target="deck.tempo"/>
+    <MAP cc="0x06" mode="relative" target="deck.jog"/>
+  </DECKS>
+</CONTROLLER>

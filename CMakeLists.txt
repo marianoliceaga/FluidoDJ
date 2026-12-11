@@ -160,6 +160,21 @@ FetchContent_Declare(
     SOURCE_SUBDIR do-not-add-subdirectory)
 FetchContent_MakeAvailable(lame)
 
+# --- HID controllers (Windows): hidapi, BSD licence option --------------------------
+if(WIN32)
+    FetchContent_Declare(
+        hidapi
+        GIT_REPOSITORY https://github.com/libusb/hidapi.git
+        GIT_TAG        hidapi-0.16.0
+        GIT_SHALLOW    TRUE)
+    set(FLUIDODJ_SAVED_SHARED ${BUILD_SHARED_LIBS})
+    set(BUILD_SHARED_LIBS OFF)
+    set(HIDAPI_WITH_TESTS OFF CACHE BOOL "" FORCE)
+    set(HIDAPI_BUILD_HIDTEST OFF CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(hidapi)
+    set(BUILD_SHARED_LIBS ${FLUIDODJ_SAVED_SHARED})
+endif()
+
 file(GLOB lame_sources "${lame_SOURCE_DIR}/libmp3lame/*.c" "${lame_SOURCE_DIR}/libmp3lame/vector/*.c")
 if(WIN32)
     configure_file("${lame_SOURCE_DIR}/configMS.h" "${CMAKE_BINARY_DIR}/lame-config/config.h" COPYONLY)
@@ -248,7 +263,9 @@ target_sources(FluidoDJ PRIVATE
     src/control/KeyboardController.cpp
     src/control/KeyMap.cpp
     src/control/ControllerPresets.cpp
+    src/control/HidReport.cpp
     src/control/MidiController.cpp
+    src/control/HidBridge.cpp
     src/control/MidiMapping.cpp
     src/genre/Discogs.cpp
     src/genre/GenreFeatures.cpp
@@ -303,6 +320,8 @@ juce_add_binary_data(FluidoDJData
                 docs/manual/FluidoDJ-Manual-es.pdf)
 
 if(WIN32)
+    target_link_libraries(FluidoDJ PRIVATE hidapi::hidapi)
+    target_compile_definitions(FluidoDJ PRIVATE FLUIDODJ_HID=1)
     target_include_directories(FluidoDJ PRIVATE "${asiosdk_SOURCE_DIR}/common")
     target_compile_definitions(FluidoDJ PRIVATE JUCE_ASIO=1 JUCE_WASAPI=1 JUCE_DIRECTSOUND=0)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -391,6 +410,7 @@ target_sources(FluidoDJTests PRIVATE
     src/streaming/OfflineLocker.cpp
     src/streaming/SecretStore.cpp
     src/control/ControllerPresets.cpp
+    src/control/HidReport.cpp
     src/control/MidiMapping.cpp
     src/app/Settings.cpp
     src/app/Licence.cpp
