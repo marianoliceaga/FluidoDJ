@@ -5,6 +5,7 @@
 #include "ui/KeyboardPanel.h"
 #include "ui/BatiLookAndFeel.h"
 #include "genre/Discogs.h"
+#include "library/CollectionExporter.h"
 
 namespace bati
 {
@@ -162,14 +163,18 @@ LibraryPrefsPanel::LibraryPrefsPanel (Library& lib)
 
     rescanButton.onClick = [this] { library.rescan(); };
 
-    importButton.setButtonText (TRANS ("Import collection..."));
+    exportButton.setButtonText (TRANS ("Export..."));
+    exportButton.setTooltip (TRANS ("Saves the collection as a Traktor collection.nml or a Rekordbox XML, with BPM, key, grid and hotcues."));
+    exportButton.onClick = [this] { exportCollection(); };
+
+    importButton.setButtonText (TRANS ("Import..."));
     importButton.setTooltip (TRANS ("Exported collection: iTunes Library.xml, Traktor collection.nml or Rekordbox XML. Only fills in BPM, key and grid that are still unknown."));
     importButton.onClick = [this] { importCollection(); };
 
     restoreButton.setTooltip (TRANS ("Brings back every track removed from the Collection."));
     restoreButton.onClick = [this] { library.restoreRemovedTracks(); };
 
-    for (auto* c : std::initializer_list<juce::Component*> { &title, &list, &addButton, &removeButton, &rescanButton, &importButton,
+    for (auto* c : std::initializer_list<juce::Component*> { &title, &list, &addButton, &removeButton, &rescanButton, &exportButton, &importButton,
                                                              &restoreButton, &status })
         addAndMakeVisible (c);
 
@@ -195,7 +200,9 @@ void LibraryPrefsPanel::resized()
     removeButton.setBounds (buttons.removeFromLeft (100));
     buttons.removeFromLeft (8);
     rescanButton.setBounds (buttons.removeFromLeft (110));
-    importButton.setBounds (buttons.removeFromRight (190));
+    importButton.setBounds (buttons.removeFromRight (120));
+    buttons.removeFromRight (8);
+    exportButton.setBounds (buttons.removeFromRight (120));
 
     area.removeFromBottom (6);
     auto statusRow = area.removeFromBottom (24);
@@ -222,6 +229,7 @@ void LibraryPrefsPanel::refresh()
                         + (importMessage.isNotEmpty() ? "  |  " + importMessage : juce::String()),
                     juce::dontSendNotification);
     importButton.setEnabled (! library.isImporting());
+    exportButton.setEnabled (! library.isImporting() && ! library.isScanning() && ! library.getTracks().empty());
 
     const auto removed = library.getRemovedCount();
     restoreButton.setButtonText (TRANS ("Restore removed tracks") + " (" + juce::String (removed) + ")");
@@ -264,6 +272,55 @@ void LibraryPrefsPanel::importCollection()
                                 + juce::String (r.missing) + " " + TRANS ("missing files");
             safe->refresh();
         });
+        refresh();
+    });
+}
+
+void LibraryPrefsPanel::exportCollection()
+{
+    enum { traktor = 1, rekordbox };
+
+    juce::PopupMenu menu;
+    menu.addItem (traktor, TRANS ("Traktor (collection.nml)"));
+    menu.addItem (rekordbox, TRANS ("Rekordbox (XML)"));
+
+    juce::Component::SafePointer<LibraryPrefsPanel> safe (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (exportButton), [safe] (int result)
+    {
+        if (safe != nullptr && result != 0)
+            safe->exportCollection (result == traktor);
+    });
+}
+
+void LibraryPrefsPanel::exportCollection (bool traktor)
+{
+    const auto folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+    const auto suggested = folder.getChildFile (traktor ? "collection.nml" : "FluidoDJ rekordbox.xml");
+
+    chooser = std::make_unique<juce::FileChooser> (TRANS ("Export the collection"), suggested, traktor ? "*.nml" : "*.xml");
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                              | juce::FileBrowserComponent::warnAboutOverwriting,
+                          [this, traktor] (const juce::FileChooser& fc)
+    {
+        auto file = fc.getResult();
+        if (file == juce::File())
+            return;
+
+        if (! file.hasFileExtension (traktor ? "nml" : "xml"))
+            file = file.withFileExtension (traktor ? "nml" : "xml");
+
+        std::vector<CollectionExporter::Track> tracks;
+        tracks.reserve (library.getTracks().size());
+
+        for (const auto& info : library.getTracks())
+            tracks.push_back ({ info, library.getHotcues (info.file) });
+
+        const auto written = CollectionExporter::write (tracks, traktor ? CollectionExporter::Format::traktor
+                                                                        : CollectionExporter::Format::rekordbox, file);
+
+        importMessage = written < 0 ? TRANS ("Could not write the file") + ": " + file.getFullPathName()
+                                    : TRANS ("Collection exported:") + " " + juce::String (written) + " " + TRANS ("tracks")
+                                          + " (" + file.getFileName() + ")";
         refresh();
     });
 }

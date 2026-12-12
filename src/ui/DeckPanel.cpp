@@ -306,6 +306,42 @@ void DeckPanel::mouseDown (const juce::MouseEvent& e)
 
     if (e.eventComponent == &timeLabel)
         settings.setShowRemainingTime (! settings.getShowRemainingTime());
+
+    // Right-click on the track name: show where the track comes from.
+    if (e.mods.isPopupMenu() && trackTitle.getBounds().contains (e.getEventRelativeTo (this).getPosition()))
+        showTrackLocation();
+}
+
+void DeckPanel::showTrackLocation()
+{
+    const auto track = deck.getTrack();
+
+    if (track == nullptr || deck.isLoading())
+        return;
+
+    const auto& info = track->info;
+    const auto location = info.isStreamed() ? info.sourceUrl : info.file.getFullPathName();
+
+    if (location.isEmpty())
+        return;
+
+    enum { copyLocation = 1, showInFolder };
+
+    juce::PopupMenu menu;
+    menu.addSectionHeader (location);
+    menu.addItem (copyLocation, info.isStreamed() ? TRANS ("Copy link") : TRANS ("Copy path"));
+
+    if (! info.isStreamed())
+        menu.addItem (showInFolder, TRANS ("Show in folder"), info.file.exists());
+
+    const auto file = info.file;
+    menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [location, file] (int result)
+    {
+        if (result == copyLocation)
+            juce::SystemClipboard::copyTextToClipboard (location);
+        else if (result == showInFolder)
+            file.revealToUser();
+    });
 }
 
 void DeckPanel::paint (juce::Graphics& g)

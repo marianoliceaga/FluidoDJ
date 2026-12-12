@@ -1,6 +1,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include "control/MidiMapping.h"
+#include "library/CollectionExporter.h"
 #include "library/CollectionImporter.h"
 #include "library/Library.h"
 
@@ -180,6 +181,76 @@ public:
             expect (MidiTarget::fromString ("fx.wet@1") == MidiTarget { "fx.wet", 1 });
             expect (MidiTarget::fromString ("global.record") == MidiTarget { "global.record", -1 });
             expect (MidiParams::isParameter ("deck.tempo") && ! MidiParams::isParameter ("deck.play"));
+        }
+
+        beginTest ("Export to Traktor and Rekordbox, and import back");
+        {
+            const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("FluidoDJExport");
+            dir.deleteRecursively();
+            dir.createDirectory();
+
+            CollectionExporter::Track local;
+            local.info.file = dir.getChildFile ("Tango Electr" + juce::String (juce::CharPointer_UTF8 ("\xc3\xb3")) + "nico")
+                                 .getChildFile ("Sin Rumbo & Co #1.mp3");
+            local.info.artist = "Otros Aires";
+            local.info.title = "Sin Rumbo";
+            local.info.genre = "Tango";
+            local.info.bpm = 124.5;
+            local.info.firstBeat = 0.256;
+            local.info.key = MusicalKey::parse ("8A");
+            local.hotcues.fill (-1.0);
+            local.hotcues[0] = 1.5;
+            local.hotcues[3] = 62.25;
+
+            CollectionExporter::Track bare;
+            bare.info.file = dir.getChildFile ("no tags.wav");
+            bare.hotcues.fill (-1.0);
+
+            CollectionExporter::Track streamed = bare;
+            streamed.info.source = "Audius";
+
+            const std::vector<CollectionExporter::Track> tracks { local, bare, streamed };
+
+            expectEquals (CollectionExporter::pitchClassOf (MusicalKey::parse ("Am")), 9);
+            expectEquals (CollectionExporter::pitchClassOf (MusicalKey::parse ("F#")), 6);
+            expectEquals (CollectionExporter::pitchClassOf ({}), -1);
+            expectEquals (CollectionExporter::fileToUrl (dir.getChildFile ("a b.mp3")).fromFirstOccurrenceOf ("FluidoDJExport", true, false),
+                          juce::String ("FluidoDJExport/a%20b.mp3"));
+
+            for (const auto format : { CollectionExporter::Format::traktor, CollectionExporter::Format::rekordbox })
+            {
+                const auto file = dir.getChildFile (format == CollectionExporter::Format::traktor ? "collection.nml" : "rekordbox.xml");
+                expectEquals (CollectionExporter::write (tracks, format, file), 2, "streamed tracks are left out");
+
+                CollectionImporter::Source source;
+                juce::String error;
+                const auto back = CollectionImporter::read (file, source, error);
+                expect (error.isEmpty(), error);
+                expect (source == (format == CollectionExporter::Format::traktor ? CollectionImporter::Source::traktor
+                                                                                 : CollectionImporter::Source::rekordbox));
+                expectEquals ((int) back.size(), 2);
+
+                if (back.size() == 2)
+                {
+                    expectEquals (back[0].file.getFullPathName(), local.info.file.getFullPathName());
+                    expectWithinAbsoluteError (back[0].bpm, 124.5, 0.01);
+                    expect (back[0].key == local.info.key, back[0].key.toCamelot());
+                    expectWithinAbsoluteError (back[0].firstBeat, 0.256, 0.001);
+                    expectEquals (back[1].file.getFullPathName(), bare.info.file.getFullPathName());
+                    expect (back[1].bpm <= 0.0 && ! back[1].key.isValid() && back[1].firstBeat < 0.0);
+                }
+
+                const auto root = juce::XmlDocument::parse (file);
+                expect (root != nullptr);
+                if (root != nullptr)
+                {
+                    const auto text = root->toString();
+                    expect (text.contains (format == CollectionExporter::Format::traktor ? "HOTCUE=\"3\"" : "Num=\"3\""), "hotcues are kept");
+                    expect (text.contains ("Otros Aires"));
+                }
+            }
+
+            dir.deleteRecursively();
         }
 
         beginTest ("Knob or encoder");

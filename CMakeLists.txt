@@ -275,6 +275,7 @@ target_sources(FluidoDJ PRIVATE
     src/genre/StyleCatalogData.cpp
     src/i18n/Localisation.cpp
     src/library/CollectionImporter.cpp
+    src/library/CollectionExporter.cpp
     src/library/Database.cpp
     src/library/History.cpp
     src/library/Library.cpp
@@ -289,6 +290,7 @@ target_sources(FluidoDJ PRIVATE
     src/streaming/OfflineLocker.cpp
     src/streaming/SecretStore.cpp
     src/ui/AboutWindow.cpp
+    src/ui/MarkdownText.cpp
     src/ui/LicenceWindow.cpp
     src/ui/AudioSetupPanel.cpp
     src/ui/BatiLookAndFeel.cpp
@@ -364,6 +366,7 @@ juce_add_console_app(FluidoDJTests PRODUCT_NAME "FluidoDJTests" NEEDS_CURL TRUE)
 target_sources(FluidoDJTests PRIVATE
     tests/AudioTests.cpp
     tests/LicenceTests.cpp
+    tests/MarkdownTextTests.cpp
     tests/KeyMapTests.cpp
     tests/LibraryTests.cpp
     tests/AnalysisTests.cpp
@@ -428,13 +431,15 @@ target_sources(FluidoDJTests PRIVATE
     src/control/Actions.cpp
     src/control/KeyMap.cpp
     src/library/CollectionImporter.cpp
+    src/library/CollectionExporter.cpp
     src/library/Database.cpp
     src/library/History.cpp
     src/library/Library.cpp
     src/library/MusicalKey.cpp
     src/library/TagReader.cpp
     src/ui/BatiLookAndFeel.cpp
-    src/ui/KeyboardPanel.cpp)
+    src/ui/KeyboardPanel.cpp
+    src/ui/MarkdownText.cpp)
 
 target_include_directories(FluidoDJTests PRIVATE src tests/bench)
 target_compile_definitions(FluidoDJTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=${FLUIDODJ_USE_CURL} JUCE_UNIT_TESTS=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_FLAC=1
