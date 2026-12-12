@@ -38,8 +38,7 @@ AudioEngine::AudioEngine (Settings& s)
 {
     formatManager.registerBasicFormats();
 
-    for (auto& g : deckHandover)
-        g = 1.0f;
+    albumWall.attach (strips[0].params, strips[1].params);
 
     masterPair = settings.getMasterOutputPair();
     cuePair    = settings.getCueOutputPair();
@@ -209,7 +208,10 @@ bool AudioEngine::canLoadOnto (int deckIndex) const
 
 bool AudioEngine::acceptsLoad (int deckIndex)
 {
-    if (canLoadOnto (deckIndex))
+    // AlbumWall hands the decks over first (or refuses while it mixes).
+    const auto allowed = beforeLoad == nullptr || beforeLoad (deckIndex);
+
+    if (allowed && canLoadOnto (deckIndex))
         return true;
 
     if (juce::isPositiveAndBelow (deckIndex, numDecks) && onLoadRefused != nullptr)
@@ -292,6 +294,16 @@ bool AudioEngine::startLoad (int deckIndex, const juce::File& file, std::optiona
     });
 
     return true;
+}
+
+void AudioEngine::putTrack (int deckIndex, LoadedTrack::Ptr track)
+{
+    if (! juce::isPositiveAndBelow (deckIndex, numDecks) || track == nullptr)
+        return;
+
+    getDeck (deckIndex).setTrack (track);
+    if (onTrackLoaded != nullptr)
+        onTrackLoaded (deckIndex);
 }
 
 bool AudioEngine::isRepairing (const juce::File& file) const
@@ -381,6 +393,29 @@ void AudioEngine::setRouting (int newMasterPair, int newCuePair)
 }
 
 //== Audio thread ================================================================
+void AudioEngine::delayCue (int numSamples) noexcept
+{
+    const auto length = albumWall.getLatency();
+    if (length <= 0 || cueDelay.getNumSamples() < length)
+        return;
+
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        auto* bus = cueBus.getWritePointer (ch);
+        auto* line = cueDelay.getWritePointer (ch);
+        auto pos = cueDelayPos;
+
+        for (int i = 0; i < numSamples; ++i)
+        {
+            std::swap (bus[i], line[pos]);
+            if (++pos >= length)
+                pos = 0;
+        }
+    }
+
+    cueDelayPos = (cueDelayPos + numSamples) % length;
+}
+
 void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
 {
     const auto sampleRate = device->getCurrentSampleRate();
@@ -397,12 +432,12 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
 
     albumWall.prepare (sampleRate, blockSize);
     sampler.prepare (sampleRate);
-    albumWallStrip.prepare (sampleRate, blockSize);
-    albumWallBuffer.setSize (2, blockSize);
-    albumWallOutGain.reset (sampleRate, 0.02);
 
     masterBus.setSize (2, blockSize);
     cueBus.setSize (2, blockSize);
+    cueDelay.setSize (2, juce::jmax (1, albumWall.getLatency()));
+    cueDelay.clear();
+    cueDelayPos = 0;
 
     for (auto* smoothed : { &masterGain, &cueMixValue, &phonesGain })
         smoothed->reset (sampleRate, 0.02);
@@ -423,9 +458,12 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const*, int,
     float* chunk[64] {};
     const auto numOutputs = juce::jmin (numOutputChannels, (int) std::size (chunk));
 
-    for (int offset = 0; offset < numSamples; offset += blockSize)
+    // While AlbumWall drives the decks its moves land every few milliseconds.
+    const auto step = albumWall.isDriving() ? AlbumWallAutomation::stepSamples : blockSize;
+
+    for (int offset = 0; offset < numSamples; offset += step)
     {
-        const auto n = juce::jmin (blockSize, numSamples - offset);
+        const auto n = juce::jmin (step, numSamples - offset);
 
         for (int ch = 0; ch < numOutputs; ++ch)
             chunk[ch] = outputChannelData[ch] != nullptr ? outputChannelData[ch] + offset : nullptr;
@@ -445,10 +483,8 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
 
     updateSync();
 
-    if (handoverState.load() == 1)
-        beginHandover();
-
-    const auto handing = handoverState.load() == 2 ? handoverDeck.load() : -1;
+    // AlbumWall moves the decks' controls before the mixer reads them.
+    albumWall.apply (numSamples);
 
     const auto [xfA, xfB] = crossfaderGains (master.crossfader);
     const float crossfade[] { xfA, xfB };
@@ -473,11 +509,9 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
 
         auto& outGain = deckOutGain[d];
         outGain.setTargetValue (ChannelStrip::faderToGain (strip.params.volume) * crossfade[d]);
-        const auto hand = deckHandover[(size_t) d].load();
-
         for (int i = 0; i < numSamples; ++i)
         {
-            const auto g = outGain.getNextValue() * (d == handing ? handoverGainAt (i) : hand);
+            const auto g = outGain.getNextValue();
             left[i]  *= g;
             right[i] *= g;
         }
@@ -504,47 +538,14 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
         masterBus.addFrom (1, 0, right, numSamples);
     }
 
-    // AlbumWall's channel: its own strip and fader; through the crossfader only when assigned.
-    {
-        auto* left  = albumWallBuffer.getWritePointer (0);
-        auto* right = albumWallBuffer.getWritePointer (1);
-        albumWall.render (left, right, numSamples);
-        albumWallStrip.process (left, right, numSamples);
-
-        if (albumWallStrip.params.cue)
-        {
-            cueBus.addFrom (0, 0, left, numSamples);
-            cueBus.addFrom (1, 0, right, numSamples);
-        }
-
-        const auto assign = (Assign) albumWallAssign.load();
-        const auto side = assign == Assign::a ? xfA : assign == Assign::b ? xfB : 1.0f;
-        albumWallOutGain.setTargetValue (ChannelStrip::faderToGain (albumWallStrip.params.volume) * side);
-
-        for (int i = 0; i < numSamples; ++i)
-        {
-            const auto g = albumWallOutGain.getNextValue();
-            left[i]  *= g;
-            right[i] *= g;
-        }
-
-        updatePeak (meterAlbumWall, left, right, numSamples);
-        masterBus.addFrom (0, 0, left, numSamples);
-        masterBus.addFrom (1, 0, right, numSamples);
-    }
-
     // Sampler pads, straight to the master.
     sampler.render (masterBus.getWritePointer (0), masterBus.getWritePointer (1), numSamples);
 
-    if (handing >= 0)
-    {
-        handoverElapsed += numSamples;
-        if (handoverElapsed >= handoverLatency + handoverFade)
-        {
-            deckHandover[(size_t) handing] = handoverDirection.load() == (int) Handover::toDeck ? 1.0f : 0.0f;
-            handoverState = 0;
-        }
-    }
+    // AlbumWall's riser, and Normalizar while AlbumWall drives. Normalizar's lookahead
+    // delays the master a few milliseconds; the headphone cue is delayed the same, so the
+    // two stay together for beatmatching by ear.
+    albumWall.processMaster (masterBus.getWritePointer (0), masterBus.getWritePointer (1), numSamples);
+    delayCue (numSamples);
 
     masterGain.setTargetValue (ChannelStrip::faderToGain (master.masterVolume));
     cueMixValue.setTargetValue (master.cueMix);
@@ -593,51 +594,6 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
         writePair (cueOut, cueL, cueR);
 }
 
-//== Handover ====================================================================
-void AudioEngine::startHandover (Handover direction, int deckIndex, int voice)
-{
-    handoverDirection = (int) direction;
-    handoverDeck = juce::jlimit (0, numDecks - 1, deckIndex);
-    handoverVoice = juce::jlimit (0, AlbumWallChannel::numVoices - 1, voice);
-    handoverState = 1;
-}
-
-void AudioEngine::beginHandover() noexcept
-{
-    const auto toDeck = handoverDirection.load() == (int) Handover::toDeck;
-    auto& deck = decks[(size_t) handoverDeck.load()];
-    auto& voice = albumWall.getDeck (handoverVoice.load());
-    const auto rate = currentSampleRate.load();
-
-    handoverLatency = albumWall.getLatency();
-    handoverFade = juce::jmax (1, (int) std::lround (handoverFadeSec * rate));
-    handoverElapsed = 0;
-    // Played at their own speed both sides give the very same audio; time-stretched, not.
-    handoverCurved = ! juce::exactlyEqual (deck.getTempo(), 0.0) || ! juce::exactlyEqual (voice.getTempo(), 0.0)
-                  || deck.getKeyShift() != 0;
-
-    // AlbumWall's channel is heard `latency` samples late (Normalizar's lookahead): the deck
-    // plays that much behind it, and its side of the crossfade starts that much later.
-    if (toDeck)
-    {
-        const auto lead = handoverLatency / rate * (1.0 + voice.getTempo());
-        deck.startPlayingFromAudioThread (juce::jmax (0.0, voice.getAudiblePositionSeconds() - lead));
-    }
-    else
-    {
-        const auto lead = handoverLatency / rate * (1.0 + deck.getTempo());
-        voice.requestSeekSeconds (deck.getAudiblePositionSeconds() + lead);
-    }
-
-    albumWall.handoverRamp (handoverVoice.load(), toDeck ? 0.0 : 1.0, handoverFade, handoverCurved);
-    handoverState = 2;
-}
-
-float AudioEngine::handoverGainAt (int sample) const noexcept
-{
-    const auto p = (double) (handoverElapsed + sample - handoverLatency) / handoverFade;
-    return (float) AlbumWallChannel::handoverShape (p, handoverDirection.load() == (int) Handover::toDeck, handoverCurved);
-}
 
 //== Sync ========================================================================
 void AudioEngine::setMasterDeck (int deckIndex)
@@ -808,10 +764,6 @@ bool AudioEngine::isAnythingPlaying()
 {
     for (auto& deck : decks)
         if (deck.isPlaying())
-            return true;
-
-    for (int voice = 0; voice < AlbumWallChannel::numVoices; ++voice)
-        if (albumWall.getDeck (voice).isPlaying())
             return true;
 
     for (int slot = 0; slot < Sampler::numSlots; ++slot)

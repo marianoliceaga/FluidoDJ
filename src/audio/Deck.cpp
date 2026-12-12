@@ -168,6 +168,9 @@ void Deck::setDownloadProgress (float progress)
 
 void Deck::togglePlay()
 {
+    if (beforeTransport != nullptr && ! beforeTransport())
+        return;
+
     // The user's play (button, key, MIDI) is what the trial gate stops; internal
     // players (AlbumWall's, a handover) call setPlaying directly.
     if (! playing.load() && track != nullptr && ! PlaybackGate::request())
@@ -189,6 +192,9 @@ void Deck::setPlaying (bool shouldPlay)
 void Deck::cuePressed()
 {
     if (track == nullptr)
+        return;
+
+    if (beforeTransport != nullptr && ! beforeTransport())
         return;
 
     if (playing && ! previewing)

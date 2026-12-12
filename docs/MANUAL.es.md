@@ -50,7 +50,7 @@ sus subcarpetas. Lee archivos MP3, WAV, AIFF y FLAC.
 3. En **Duración**, escribí cuántos minutos dura la fiesta, o marcá **Sin fin**.
 4. Elegí la **Curva** de tempo: *Subiendo* para calentar, *Estable*, *Bajando* para cerrar, o
    *En ondas*.
-5. Apretá **Generar sesión** y después **Play** en la tira de AlbumWall del mixer.
+5. Apretá **Generar sesión** y después **Play** en la barra de AlbumWall del mixer.
 
 Listo: AlbumWall elige los temas, empareja su tempo y su tonalidad, y los mezcla. Los temas
 que todavía no tienen BPM se analizan de fondo y se suman a la sesión apenas están listos.
@@ -60,9 +60,11 @@ que todavía no tienen BPM se analizan de fondo y se suman a la sesión apenas e
 
 ## 5. Tomar la mezcla a mano (opcional)
 
-Apretá **Tomar el control** en la tira de AlbumWall. El tema que suena pasa a una bandeja
-libre, en el mismo punto y sin corte, y ahora mezclás vos con las dos bandejas. Cuando
-termines, apretá **Volver a AlbumWall**: toma el tema que estás tocando y sigue desde ahí.
+AlbumWall toca en las bandejas A y B, moviendo sus faders y perillas como lo haría un DJ.
+Apretá **Tomar el control** en la barra de AlbumWall: la bandeja que suena sigue igual y la que
+está en silencio queda para vos. Apretar Play, Cue o Load en una bandeja mientras toca
+AlbumWall hace lo mismo. Cuando termines, apretá **Volver a AlbumWall**: toma la bandeja que
+estás tocando y sigue desde ahí.
 
 ## 6. Grabar la noche (opcional)
 
@@ -197,7 +199,7 @@ Doble clic en una perilla la restablece.
 
 ## Mixer
 
-![El mixer con la tira de AlbumWall](manual/images/es-mixer.jpg)
+![El mixer con la barra de AlbumWall](manual/images/es-mixer.jpg)
 
 ### Canales A y B
 
@@ -214,18 +216,19 @@ auriculares** (`H`), el fader de **volumen** y un medidor de nivel.
   volumen. Funcionan solo con una salida de auriculares elegida en Preferencias > Audio.
 - Teclas de volumen: `F1` / `F2` canal A, `F3` / `F4` canal B.
 
-### La tira de AlbumWall
+### La barra de AlbumWall
 
-AlbumWall es un tercer canal del mixer, con su propio **Gain**, EQ, **Filtro**, cue, fader y
-medidor, y además:
+AlbumWall toca en las bandejas A y B. Mientras mezcla lo ves mover los faders de los canales,
+la perilla **Low** (cambio de graves), el **Filtro** (la subida del Drop), el **Gain** (el nivel
+de cada tema) y el tempo; el crossfader queda al centro. Podés tocar cualquiera y AlbumWall
+sigue desde ahí. La barra arriba del mixer tiene:
 
 | Botón | Qué hace |
 |---|---|
 | **Play / Pausa** | Toca la sesión de AlbumWall. Si todavía no hay, arma una con los últimos valores de la pestaña AlbumWall |
 | **Saltar** | Mezcla ya a la pista siguiente |
 | **Drop** | Un drop en el próximo golpe: subida, un golpe de silencio y después la pista siguiente (*Drop a la pista siguiente*) o la misma otra vez (*Drop de esta pista otra vez*) |
-| **Normalizar** | Nivela todos los temas al mismo volumen y mantiene los picos debajo de −3 dB |
-| **A / – / B** | De qué lado del crossfader está AlbumWall. Sin lado, va directo al master |
+| **Normalizar** | Nivela todos los temas al mismo volumen (con su perilla Gain) y, mientras toca AlbumWall, mantiene los picos del master debajo de −3 dB |
 | **Tomar el control** | Ver [Tomar el control y Volver a AlbumWall](#tomar-el-control-y-volver-a-albumwall) |
 | **Volver a AlbumWall** | Ídem |
 
@@ -422,11 +425,11 @@ temporal, y se borran después de sonar.
 **Tomar el control** (disponible mientras AlbumWall toca una sola pista, no durante una
 transición):
 
-- La pista pasa a la bandeja que no suena (si las dos están libres, a la que tiene foco) en la
-  misma posición y tempo, con Key Lock activado, y con el EQ, el filtro y el nivel de la tira de
-  AlbumWall.
-- Si el crossfader tapara esa bandeja, se mueve a su lado.
-- AlbumWall se detiene pero guarda su plan y su reloj. La tira dice *Estás mezclando a mano*.
+- La bandeja que suena sigue exactamente igual.
+- La bandeja en silencio (en pausa, o con el crossfader del lado contrario) queda para vos.
+- AlbumWall se detiene pero guarda su plan y su reloj. La barra dice *Estás mezclando a mano*.
+- Apretar **Play**, **Cue** o **Load** en una bandeja mientras toca AlbumWall también es Tomar
+  el control (durante una transición no hace nada).
 
 ![Después de Tomar el control: la pista suena en una bandeja y la tira dice *Estás mezclando a mano*](manual/images/es-takeover.jpg)
 
@@ -434,16 +437,17 @@ Ahora mezclás como siempre con las dos bandejas.
 
 **Volver a AlbumWall** (disponible mientras suena una bandeja y AlbumWall no):
 
-- AlbumWall toma el tema que suena (si suenan las dos: la Master del Sync, o la que se escucha
-  más fuerte) en el mismo punto, sin corte. La bandeja se detiene y se vacía.
-- Elige una pista siguiente que encaje (tempo cercano, Key compatible, misma familia de
-  estilos) y la mezcla al final del tema. **Saltar** lo hace ya.
+- AlbumWall toma la bandeja que suena tal como está, sin corte (si suenan las dos: la que tiene
+  el crossfader de su lado, o la que se escucha más fuerte; la otra baja de a poco). El
+  crossfader va al centro.
+- Pone en la otra bandeja una pista siguiente que encaje (tempo cercano, Key compatible, misma
+  familia de estilos) y la mezcla al final del tema. **Saltar** lo hace ya.
 - Los temas que tocaste a mano no se repiten, y después la sesión vuelve de a poco a su curva.
 
 Los dos también son acciones de teclado y MIDI (sin tecla de fábrica; asignale una en
 **Preferencias > Teclado**), igual que **AlbumWall: tomar el control / volver**, una sola acción
 que hace lo que corresponda. En la mayoría de los controladores es **SHIFT + LOAD** (ver
-[Controladores MIDI](#controladores-midi)). Apretar **Play** en la tira de AlbumWall mientras mezclás a mano
+[Controladores MIDI](#controladores-midi)). Apretar **Play** en la barra de AlbumWall mientras suena una bandeja
 hace lo mismo que Volver a AlbumWall.
 
 ## Grabación

@@ -143,7 +143,7 @@ private:
     double pendingSinceMs = 0.0;
 
     // Soft takeover: last value each absolute control sent, and whether it has caught the parameter.
-    struct Takeover { float last = -1.0f; bool caught = false; };
+    struct Takeover { float last = -1.0f; bool caught = false; float sent = -1.0f; };
     std::map<juce::String, Takeover> takeover;
     std::map<juce::String, bool> pressed;   // buttons held down
     std::map<juce::String, int> ledsSent;   // -1 unknown, 0 off, 1 on

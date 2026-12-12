@@ -7,23 +7,13 @@
 namespace bati::autodj
 {
 
-int takeOverDeck (bool playingA, bool playingB, int focusedDeck)
-{
-    if (playingA && playingB)
-        return -1;
-    if (playingA)
-        return 1;
-    if (playingB)
-        return 0;
-    return juce::jlimit (0, 1, focusedDeck);
-}
-
-int backSourceDeck (bool playingA, bool playingB, int masterDeck, float heardA, float heardB)
+int backSourceDeck (bool playingA, bool playingB, float crossfader, float heardA, float heardB)
 {
     if (playingA && playingB)
     {
-        if (masterDeck == 0 || masterDeck == 1)
-            return masterDeck;
+        // The crossfader on one side says which one is meant; in the middle, the louder.
+        if (crossfader <= -crossfaderSideMin) return 0;
+        if (crossfader >= crossfaderSideMin)  return 1;
         return heardB > heardA ? 1 : 0;
     }
 

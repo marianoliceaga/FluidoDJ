@@ -11,8 +11,8 @@ namespace bati
 {
 
 /** Mixer: per channel gain, EQ with kills, filter, headphone cue and fader; master,
-    cue mix, headphone volume and crossfader. A third strip on the right is AlbumWall's
-    channel, with its start button, Normalizar and its crossfader side. */
+    cue mix, headphone volume and crossfader. A bar on top runs AlbumWall, which plays on
+    decks A and B: Play, Skip, Drop, Normalizar, Take Over and Back to AlbumWall. */
 class MixerPanel : public juce::Component,
                    private juce::ChangeListener,
                    private juce::Timer
@@ -33,8 +33,8 @@ public:
     /** Height of AlbumWall's Take Over / Back to AlbumWall row. */
     static constexpr int handoverRowHeight = 24;
 
-    /** Width of AlbumWall's strip, on top of the classic mixer. */
-    static constexpr int albumWallWidth = 170;
+    /** Height of AlbumWall's bar on top of the mixer. */
+    static constexpr int albumWallBarHeight = 26 + 3 + handoverRowHeight + 18 + 5 + 6;
 
 private:
     struct KnobRow
@@ -69,7 +69,7 @@ private:
     void setupChannel (Channel&, ChannelStrip::Params&, juce::Colour accent);
     void layoutChannel (Channel&, juce::Rectangle<int> area, bool faderOnRight);
     void setupAlbumWall();
-    void layoutAlbumWall (juce::Rectangle<int> area, juce::Rectangle<int> bottom);
+    void layoutAlbumWall (juce::Rectangle<int> area);
     void showDropMenu();
     void showAlbumWallState (const autodj::PlayerState&);
 
@@ -82,12 +82,10 @@ private:
     MasterKnob masterVolume, cueMix, phonesVolume;
     juce::Slider crossfader;
 
-    // AlbumWall's strip
-    std::unique_ptr<Channel> albumWallChannel;
+    // AlbumWall's bar
     juce::Label albumWallNow;
     juce::TextButton albumWallPlay, albumWallSkip, albumWallDrop, albumWallNormalize;
     juce::TextButton albumWallTakeOver, albumWallBack;
-    juce::ComboBox albumWallAssign;
     juce::String albumWallNotice, albumWallShownError;
     juce::uint32 albumWallNoticeAt = 0;
 

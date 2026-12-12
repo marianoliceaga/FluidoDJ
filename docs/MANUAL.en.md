@@ -50,7 +50,7 @@ its subfolders. It reads MP3, WAV, AIFF and FLAC files.
 3. In **Length**, type how many minutes the party lasts, or tick **Endless**.
 4. Choose the tempo **Curve**: *Rising* to warm up, *Steady*, *Falling* to wind down, or
    *In waves*.
-5. Press **Generate session**, then **Play** on the AlbumWall strip in the mixer.
+5. Press **Generate session**, then **Play** on the AlbumWall bar in the mixer.
 
 That is all: AlbumWall picks the tracks, matches their tempo and key, and mixes them.
 Tracks that do not have a BPM yet are analysed in the background and join the session as
@@ -61,9 +61,10 @@ soon as they are ready.
 
 ## 5. Take the mix by hand (optional)
 
-Press **Take Over** on the AlbumWall strip. The track that is playing moves to a free deck,
-at the same point and with no cut, and now you mix with the two decks. When you are done,
-press **Back to AlbumWall**: it takes the track you are playing and goes on from there.
+AlbumWall plays on decks A and B, moving their faders and knobs as a DJ would. Press **Take
+Over** on the AlbumWall bar: the deck that is playing goes on as it is, and the silent deck
+is yours. Pressing Play, Cue or Load on a deck while AlbumWall plays does the same. When you
+are done, press **Back to AlbumWall**: it takes the deck you are playing and goes on from there.
 
 ## 6. Record the night (optional)
 
@@ -198,7 +199,7 @@ knob to reset it.
 
 ## Mixer
 
-![The mixer with the AlbumWall strip](manual/images/en-mixer.jpg)
+![The mixer with the AlbumWall bar](manual/images/en-mixer.jpg)
 
 ### Channels A and B
 
@@ -214,18 +215,19 @@ right high-pass), the **headphone cue** button (`H`), the **volume** fader and a
   loud. They only work with a headphones output chosen in Preferences > Audio.
 - Volume keys: `F1` / `F2` channel A, `F3` / `F4` channel B.
 
-### The AlbumWall strip
+### The AlbumWall bar
 
-AlbumWall is a third channel of the mixer, with its own **Gain**, EQ, **Filter**, cue, fader
-and meter, plus:
+AlbumWall plays on decks A and B. While it mixes you see it move the channel faders, the
+**Low** knob (bass swap), the **Filter** (the Drop's build-up), the **Gain** (each track's
+level) and the tempo; the crossfader stays in the middle. You can touch any of them and
+AlbumWall goes on from there. The bar on top of the mixer has:
 
 | Button | What it does |
 |---|---|
 | **Play / Pause** | Plays the AlbumWall session. With no session yet, makes one from the AlbumWall tab's last values |
 | **Skip** | Mixes into the next track now |
 | **Drop** | A drop on the next beat: build-up, one beat of silence, then the next track (*Drop into the next track*) or the same one again (*Drop this track again*) |
-| **Normalize** | Levels every track to the same loudness and keeps the peaks under −3 dB |
-| **A / – / B** | Which side of the crossfader AlbumWall is on. With none, it goes straight to the master |
+| **Normalize** | Levels every track to the same loudness (on its Gain knob) and, while AlbumWall plays, keeps the master's peaks under −3 dB |
 | **Take Over** | See [Take Over and Back to AlbumWall](#take-over-and-back-to-albumwall) |
 | **Back to AlbumWall** | Same |
 
@@ -414,10 +416,11 @@ temporary folder, and deleted once played.
 
 **Take Over** (enabled while AlbumWall plays a single track, not during a transition):
 
-- The track moves to the deck that is not playing (with both free, the focused deck) at the
-  same position and tempo, with Key Lock on, and the AlbumWall strip's EQ, filter and level.
-- If the crossfader would hide that deck, it moves to its side.
-- AlbumWall stops but keeps its plan and its clock. The strip says *You're mixing by hand*.
+- The deck that is playing goes on exactly as it is.
+- The silent deck (paused, or with the crossfader on the other side) is yours.
+- AlbumWall stops but keeps its plan and its clock. The bar says *You're mixing by hand*.
+- Pressing **Play**, **Cue** or **Load** on a deck while AlbumWall plays is a Take Over too
+  (during a transition it is ignored).
 
 ![After Take Over: the track plays on a deck and the strip says *You're mixing by hand*](manual/images/en-takeover.jpg)
 
@@ -425,15 +428,16 @@ Now mix as usual with the two decks.
 
 **Back to AlbumWall** (enabled while a deck plays and AlbumWall does not):
 
-- AlbumWall takes the track that is playing (with both decks playing: the sync master, or the
-  louder one) at the same point, with no cut. The deck stops and is emptied.
-- It picks a next track that suits it (close tempo, compatible key, same family of styles),
-  and mixes into it at the end of the track. **Skip** does it now.
+- AlbumWall takes the deck that is playing as it is, with no cut (with both decks playing:
+  the one the crossfader is on, or the louder one; the other fades out). The crossfader goes
+  to the middle.
+- It puts a next track that suits it on the other deck (close tempo, compatible key, same
+  family of styles), and mixes into it at the end of the track. **Skip** does it now.
 - Tracks you played by hand are not repeated, and the session then walks back to its curve.
 
 Both are also keyboard and MIDI actions (no key by default; set one in **Preferences >
 Keyboard**), and so is **AlbumWall: Take Over / Back**, one action that does whichever fits.
-On most DJ controllers it is **SHIFT + LOAD** (see [MIDI controllers](#midi-controllers)). Pressing **Play** on the AlbumWall strip while you mix by hand does the same as
+On most DJ controllers it is **SHIFT + LOAD** (see [MIDI controllers](#midi-controllers)). Pressing **Play** on the AlbumWall bar while a deck plays does the same as
 Back to AlbumWall.
 
 ## Recording
