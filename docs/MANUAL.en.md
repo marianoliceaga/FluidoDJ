@@ -177,8 +177,13 @@ jumps keep the phase, so sync is not lost.
 
 ### Beat grid
 
-The **GRID** tab lets you fix a track whose beat lines are off: play it, and press
-**Beat here** on a beat to move the grid there.
+The beat grid is drawn on the deck's waveform: a thin line on every beat and a stronger one
+on beat 1 of each bar. Like Traktor's, it is a fixed tempo anchored on beat 1 of a bar, and
+it is saved in the library and in the file's tags.
+
+The **GRID** tab lets you fix it: play the track and press **Beat here** on a beat to move
+the beat lines there (beat 1 stays in the same bar), or **Bar here** on beat 1 of a bar to
+mark it. Both can be mapped to a key or a MIDI control.
 
 ### Effects
 
@@ -255,7 +260,7 @@ and meter, plus:
 - `Ctrl + A` selects every track the list shows (while searching, only the results), for
   example to analyse them all at once. `Ctrl`-click and `Shift`-click select several.
 - Right-click a track for **Analyse BPM/Key/Genre**, **Analyse all tracks without
-  BPM/Key/Genre**, **Analyse a folder and its subfolders...**, **Cancel analysis**,
+  BPM/Key/Genre/Grid**, **Analyse a folder and its subfolders...**, **Cancel analysis**,
   **Load on deck A / B** and **Remove from Collection**.
 
 ### Removing tracks from the Collection
@@ -280,17 +285,18 @@ folder on another drive brings in that folder and its subfolders.
 format*). It adds the tracks and fills in BPM, key and beat grid only where FluidoDJ does not
 know them yet. Hotcues and playlists are not imported.
 
-### Analysis: BPM, key and genre
+### Analysis: BPM, key, genre and beat grid
 
-FluidoDJ detects the BPM, the beat grid and the key of each track, and **writes them into the
-file's tags** so other programs can use them too. A track is analysed when you load it on a
+FluidoDJ detects the BPM, the beat grid (with beat 1 of the bar) and the key of each track,
+and **writes them into the file's tags** so other programs can use them too. A track is analysed when you load it on a
 deck, when AlbumWall needs it, or when you ask for it from the right-click menu. While it
 works, the status line under the list shows the progress in yellow (*Analysing
 BPM/Key/Genre... 12 / 300*). If a file is read-only, the library says how many could not be
 tagged.
 
-- **Analyse all tracks without BPM/Key/Genre** also picks up tracks that already have BPM and
-  key but no genre (only the genre is analysed on those).
+- **Analyse all tracks without BPM/Key/Genre/Grid** also picks up tracks that already have BPM
+  and key but no genre or no grid (only what is missing is added; the BPM in the tags stays,
+  even when it is half or double, and the grid is built at that BPM).
 - **Analyse BPM/Key/Genre** on tracks you select looks their genre up again and **replaces**
   the one in the file. If nothing is found, the old genre stays. Use it to fix wrong genres.
 
@@ -634,7 +640,7 @@ master and 3-4 as headphones. If the sound crackles, raise the buffer size.
 |---|---|
 | No sound | Preferences > Audio: check the device and the master output, press **Test**. Check the master and channel faders and the crossfader |
 | Crackles or drop-outs | Raise the buffer size; use ASIO; close other heavy programs |
-| A track has no BPM or the beats drift | Right-click > **Analyse BPM/Key**; fix the grid with **Beat here** |
+| A track has no BPM or the beats drift | Right-click > **Analyse BPM/Key**; fix the grid with **Beat here** / **Bar here** |
 | "files could not be tagged (read-only?)" | The files or the folder are read-only. FluidoDJ keeps the analysis in its library anyway |
 | AlbumWall says there are not enough tracks | Add styles or sources, widen the BPM range or the tolerance, tick **Half and double tempo** |
 | Streaming says *could not connect* | Check the internet connection; the service may be down for a while |

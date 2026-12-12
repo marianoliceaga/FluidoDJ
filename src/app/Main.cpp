@@ -276,7 +276,10 @@ public:
             deck.onGridChanged = [this, &deck]
             {
                 if (const auto track = deck.getTrack(); track != nullptr && ! track->info.isStreamed())
+                {
                     library->applyAnalysis (track->file, 0.0, {}, track->info.firstBeat);
+                    analysis->saveGrid (track->file, deck.getBpm(), track->info.firstBeat); // and in the file's tags
+                }
             };
         }
 

@@ -151,6 +151,8 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
     gridButton.onClick        = [this] { deck.setGridEditing (! deck.isGridEditing()); resized(); };
     beatHereButton.onClick    = [this] { deck.setBeatHere(); };
     beatHereButton.setColour (juce::TextButton::buttonColourId, accent.darker (0.5f));
+    barHereButton.onClick     = [this] { deck.setBarHere(); };
+    barHereButton.setColour (juce::TextButton::buttonColourId, accent.darker (0.5f));
 
     gridLabel.setFont (juce::FontOptions (13.0f));
     gridLabel.setColour (juce::Label::textColourId, Palette::textDim);
@@ -158,7 +160,7 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
 
     for (auto* c : std::initializer_list<juce::Component*> { &loopInButton, &loopOutButton, &loopHalveButton, &loopSizeButton,
                                                              &loopDoubleButton, &jumpBackButton, &jumpForwardButton, &gridButton,
-                                                             &beatHereButton, &gridLabel })
+                                                             &beatHereButton, &barHereButton, &gridLabel })
         addChildComponent (c);
 
     // FX unit
@@ -217,6 +219,7 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
         setMidiTarget (jumpBackButton, "deck.jumpBack", d);
         setMidiTarget (jumpForwardButton, "deck.jumpForward", d);
         setMidiTarget (beatHereButton, "deck.beatHere", d);
+        setMidiTarget (barHereButton, "deck.barHere", d);
         setMidiTarget (fxButton, "deck.fx", d);
         setMidiTarget (fxType, "deck.fxNext", d);
         setMidiTarget (fxWet, "fx.wet", d);
@@ -399,10 +402,13 @@ void DeckPanel::layoutFxRow (juce::Rectangle<int> row)
 
 void DeckPanel::layoutGridRow (juce::Rectangle<int> row)
 {
-    beatHereButton.setBounds (row.removeFromLeft (juce::jmin (150, row.getWidth() / 3)));
+    beatHereButton.setBounds (row.removeFromLeft (juce::jmin (130, row.getWidth() / 4)));
+    row.removeFromLeft (6);
+    barHereButton.setBounds (row.removeFromLeft (juce::jmin (130, row.getWidth() / 3)));
     row.removeFromLeft (8);
     gridLabel.setBounds (row);
     beatHereButton.setVisible (true);
+    barHereButton.setVisible (true);
     gridLabel.setVisible (true);
 }
 
@@ -463,7 +469,7 @@ void DeckPanel::resized()
 
     for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabFx, &tabGrid, &loopInButton, &loopOutButton,
                                                              &loopHalveButton, &loopSizeButton, &loopDoubleButton, &jumpBackButton,
-                                                             &jumpForwardButton, &gridButton, &beatHereButton, &gridLabel,
+                                                             &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel,
                                                              &fxButton, &fxType, &fxWet, &fxAmount })
         c->setVisible (false);
 
@@ -582,7 +588,9 @@ void DeckPanel::retranslate()
     fxAmount.updateText();
     beatHereButton.setButtonText (TRANS ("Beat here"));
     beatHereButton.setTooltip (TRANS ("Make the current position a beat of the grid"));
-    gridLabel.setText (TRANS ("Make the current position a beat of the grid"), juce::dontSendNotification);
+    barHereButton.setButtonText (TRANS ("Bar here"));
+    barHereButton.setTooltip (TRANS ("Make the current position beat 1 of a bar"));
+    gridLabel.setText (TRANS ("Beat here moves the beats; Bar here marks beat 1 of a bar"), juce::dontSendNotification);
     loadButton.setTooltip (TRANS ("Load a track (or drag a file onto the deck)"));
     timeLabel.setTooltip (TRANS ("Click to switch between remaining and elapsed time"));
     rangeButton.setTooltip (TRANS ("Tempo range"));

@@ -248,6 +248,7 @@ void KeyboardController::trigger (Action action, int deckIndex)
         case Action::beatJumpForward:  engine.getDeck (deckIndex).beatJump (1); break;
         case Action::quantizeToggle:   engine.setQuantize (! engine.isQuantizeOn()); break;
         case Action::beatHere:         engine.getDeck (deckIndex).setBeatHere(); break;
+        case Action::barHere:          engine.getDeck (deckIndex).setBarHere(); break;
         default:                       break;
     }
 }

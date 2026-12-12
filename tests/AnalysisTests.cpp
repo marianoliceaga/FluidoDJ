@@ -3,6 +3,7 @@
 #include "analysis/TrackAnalyzer.h"
 #include "genre/ClapGenre.h"
 #include "genre/GenreFeatures.h"
+#include "SyntheticMusic.h"
 
 namespace bati
 {
@@ -86,6 +87,33 @@ public:
             logMessage ("grid " + juce::String (bpm) + ": expected " + juce::String (first, 4) + ", got "
                         + juce::String (tempo.firstBeat, 4) + " (error " + juce::String (error * 1000.0, 1) + " ms)");
             expectLessThan (std::abs (error), 0.010, "within 10 ms");
+        }
+
+        beginTest ("Beat 1 of the bar");
+        {
+            // Synthetic tracks that start on beat 2, 3 or 4 after some silence: the grid's
+            // anchor must be a downbeat, not just any beat.
+            const auto corpus = bench::makeCorpus (18);
+            for (const auto& spec : corpus)
+            {
+                if (spec.style == bench::Style::ambient || spec.style == bench::Style::hipHop)
+                    continue;
+
+                auto audio = bench::render (spec, rate);
+                const auto beat = 60.0 / spec.bpm;
+                const auto cutBeats = 1 + (int) (spec.seed % 3);
+                audio.erase (audio.begin(), audio.begin() + (std::ptrdiff_t) std::round (cutBeats * beat * rate));
+                audio.insert (audio.begin(), (size_t) (0.37 * rate), 0.0f);
+                const auto downbeat = 0.37 + (4 - cutBeats) * beat;
+
+                const auto tempo = TrackAnalyzer::detectTempo (audio.data(), (int) audio.size(), rate);
+                const auto bar = 4.0 * beat;
+                auto error = std::fmod (tempo.firstBeat - downbeat + 10.0 * bar, bar);
+                if (error > bar / 2) error -= bar;
+                expectLessThan (std::abs (error), 0.010, bench::styleName (spec.style) + " " + juce::String (spec.bpm)
+                                                           + ": beat 1 within 10 ms (error " + juce::String (error, 3) + " s)");
+                expect (tempo.firstBeat >= 0.0 && tempo.firstBeat < bar + 1e-9, "anchor within the first bar");
+            }
         }
 
         beginTest ("Too short or silent audio gives no BPM");
@@ -263,20 +291,32 @@ public:
             writeWav (tagged);
             writeWav (untagged);
             expect (TagReader::writeTags (tagged, 100.0, am, "Techno"));
-            const auto before = tagged.getLastModificationTime();
 
             expectEquals (queue.addFolder (folder), 2);
             waitForQueue();
 
+            // BPM, key and genre stay; only the grid is added, at the tags' BPM (far from
+            // the 124 the audio has: set by hand, so it is respected).
             const auto kept = TagReader::read (tagged);
             expectWithinAbsoluteError (kept.bpm, 100.0, 0.001);
             expect (kept.key == am);
-            expect (tagged.getLastModificationTime() == before, "a file with BPM, key and genre is not touched");
+            expectEquals (kept.genre, juce::String ("Techno"));
+            expect (kept.firstBeat >= 0.0 && kept.firstBeat < 2.4, "grid added at the tags' BPM");
 
             const auto filled = TagReader::read (untagged);
             expectWithinAbsoluteError (filled.bpm, 124.0, 0.01);
             expect (filled.key == c);
+            expect (filled.firstBeat >= 0.0 && filled.firstBeat < 4.0 * 60.0 / 124.0, "grid written");
             expectEquals (queue.getWriteFailures(), 0);
+
+            // Now that both have everything, a second pass touches nothing.
+            const auto taggedDate = tagged.getLastModificationTime();
+            const auto filledDate = untagged.getLastModificationTime();
+            juce::Thread::sleep (1100);
+            expectEquals (queue.addFolder (folder), 2);
+            waitForQueue();
+            expect (tagged.getLastModificationTime() == taggedDate, "a file with BPM, key, genre and grid is not touched");
+            expect (untagged.getLastModificationTime() == filledDate);
         }
 
         beginTest ("The genre in the tags settles a double-tempo reading");

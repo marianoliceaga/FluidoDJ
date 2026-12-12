@@ -1,4 +1,4 @@
-# Análisis de BPM y tonalidad
+# Análisis de BPM, tonalidad y grilla
 
 Etapa 2 del plan (01/12/2026). FluidoDJ tiene un solo analizador en C++
 (`src/analysis/TrackAnalyzer.cpp`), armado con lo que mejor anduvo de los tres que había:
@@ -11,6 +11,9 @@ acierta el analizador. Hay 108 temas: 9 estilos (house, techno, trance, drum & b
 con swing, reggaetón, dubstep, disco y ambient sin batería), las 24 tonalidades, cuatro
 progresiones de acordes por modo, tempos enteros y con decimales, desafinaciones de hasta
 ±12 cents, y una estructura real (intro solo de batería, tema, break sin batería, tema).
+Desde el 12/12/2026 cada tema arranca en el tiempo 1, 2, 3 o 4 del compás, después de hasta
+1,5 s de silencio, como pasa con temas reales; `truth.csv` trae una quinta columna,
+`downbeat`, con el segundo en que cae un tiempo 1.
 
 ```
 FluidoDJAnalysisBench generate <carpeta> 108     # escribe los WAV y truth.csv
@@ -31,18 +34,29 @@ Las medidas:
 - **x2/x3**: acepta el doble, la mitad o el triple ("Accuracy 2").
 - **Tonalidad exacta** y **MIREX**: 1 punto la tonalidad exacta, 0,5 a una quinta, 0,3 la
   relativa, 0,2 la paralela.
+- **Grilla (beats)**: las líneas de beat caen a menos de 10 ms de los golpes reales (con el
+  tempo correcto: con otro tempo la grilla se corre igual).
+- **Grilla (tiempo 1)**: además, el ancla cae en el tiempo 1 del compás, como en Traktor.
 
 ## Resultados (108 temas sintéticos)
 
-| Analizador | BPM ±0,01 | BPM ±0,1 | BPM 4 % | x2/x3 | Tonalidad exacta | MIREX |
-|---|---|---|---|---|---|---|
-| **FluidoDJ** | **91,7 %** | **93,8 %** | 93,8 % | 100 % | **60,2 %** | **71,0 %** |
-| BatidoMix (antes) | — | 62,5 % | 93,8 % | 100 % | 49,1 % | 56,2 % |
-| AlbumWall-DJ (sin rango por estilo) | — | 61,5 % | 61,5 % | 95,8 % | 53,7 % | 59,6 % |
-| bpm-key-tagger (BPM sin redondear) | — | 71,9 % | 71,9 % | 87,5 % | 31,5 % | 47,2 % |
-| bpm-key-tagger (BPM entero, como lo graba) | — | 53,1 % | 71,9 % | 87,5 % | 31,5 % | 47,2 % |
+| Analizador | BPM ±0,01 | BPM ±0,1 | BPM 4 % | x2/x3 | Tonalidad exacta | MIREX | Grilla (beats) | Grilla (tiempo 1) |
+|---|---|---|---|---|---|---|---|---|
+| **FluidoDJ** | **92,7 %** | **93,8 %** | 93,8 % | 100 % | **60,2 %** | **71,3 %** | **93,8 %** | **93,8 %** |
+| FluidoDJ con el género del tema (`--genre`) | 99,0 % | 100 % | 100 % | 100 % | 60,2 % | 71,3 % | 100 % | 100 % |
+| FluidoDJ antes de la grilla por compás (11/12/2026) | 92,7 % | 93,8 % | 93,8 % | 100 % | 60,2 % | 71,3 % | 78,1 % | 16,7 % |
+| BatidoMix (antes) | — | 62,5 % | 93,8 % | 100 % | 49,1 % | 56,2 % | — | — |
+| AlbumWall-DJ (sin rango por estilo) | — | 61,5 % | 61,5 % | 95,8 % | 53,7 % | 59,6 % | — | — |
+| bpm-key-tagger (BPM sin redondear) | — | 71,9 % | 71,9 % | 87,5 % | 31,5 % | 47,2 % | — | — |
+| bpm-key-tagger (BPM entero, como lo graba) | — | 53,1 % | 71,9 % | 87,5 % | 31,5 % | 47,2 % | — | — |
 
-Tarda unos 0,75 s por tema en una CPU de la nube (todo el tema, no solo 90 segundos).
+Las filas de los otros programas son del banco anterior (temas que arrancaban en el tiempo 1).
+Con el banco nuevo FluidoDJ pasó de 91,7 % a 92,7 % en BPM ±0,01 y de 71,0 % a 71,3 % en MIREX
+solo porque cambiaron los archivos. Todos los temas con el tempo correcto tienen la grilla y el
+tiempo 1 bien; los que fallan son hip-hop leído al doble sin género.
+
+Tarda unos 0,85 s por tema en una CPU de la nube (todo el tema, no solo 90 segundos); la
+grilla por compás suma unos 0,1 s.
 
 ## Qué cambió
 
@@ -68,7 +82,30 @@ frecuencias, contar acordes y favorecer el modo menor: ninguno mejoró el result
 El analizador ahora también da una **confianza** de la tonalidad (0 a 1, cuánto le gana a
 la segunda), para usarla más adelante.
 
+**Grilla (12/12/2026).** La grilla es como la de Traktor: un tempo fijo y un ancla en el
+tiempo 1 de un compás (`firstBeat`, el primer tiempo 1, entre 0 y un compás desde el comienzo).
+Tres pasos:
+
+1. *Dónde cae el beat*: como antes, el bombo (la parte más fuerte de los graves, plegada sobre
+   cada beat). Dos correcciones nuevas con la envolvente de ataques de toda la banda: si casi
+   ningún ataque cae ahí (un bajo más largo que el bombo engañó a los graves, pasaba en disco)
+   se toma el punto con más ataques dentro de un cuarto de beat; y si los graves suenan casi
+   igual medio beat después (drum & bass: bombo en el 1 y en el "y" del 3) se queda con la
+   mitad que tiene más ataques, porque los redoblantes caen en el beat. Drum & bass pasó de
+   0 % a 100 %, disco de 75 % a 100 %.
+2. *Cuál de cada cuatro beats es el tiempo 1*: se mide beat por beat el cambio de armonía
+   (los acordes cambian en el 1), los saltos de energía (las secciones empiezan en el 1) y
+   dónde no está el contratiempo (redoblantes y palmas en el 2 y el 4). Gana la posición del
+   compás que más los junta.
+3. Si las etiquetas traen un BPM muy distinto del detectado (mitad, doble o puesto a mano),
+   se respeta ese BPM y la grilla se arma con él.
+
 ## Límites conocidos
+
+- **Tiempo 1 en música real.** El banco tiene acordes que cambian en cada compás y secciones
+  de 8 compases, así que el tiempo 1 es fácil de ver. En temas reales sin cambios de acorde
+  (techno minimal, por ejemplo) puede caer en otro tiempo: se corrige con **Compás acá** en la
+  pestaña GRID.
 
 - **Relativa mayor/menor.** De los 43 temas que no acierta, 39 son la relativa: en
   progresiones de menor natural (por ejemplo i–VI–III–VII) da la mayor relativa. Las dos
@@ -85,10 +122,22 @@ la segunda), para usarla más adelante.
 
 | Cuándo | Qué hace |
 |---|---|
-| Se carga un tema en una bandeja (sin grilla todavía) | Analiza en segundo plano. Si es un archivo local, escribe en las etiquetas el BPM y la tonalidad que les falten. Los temas de streaming solo lo muestran en la bandeja |
-| "Analizar todos los temas sin BPM/Key/Género" | Completa solo lo que falta. Incluye los temas que ya tienen BPM y tonalidad pero no género (a esos solo se les busca el género) |
-| "Analizar una carpeta y sus subcarpetas..." (nuevo) | Recorre la carpeta y completa solo lo que falta; los archivos que ya tienen BPM y tonalidad se saltean sin decodificarlos. No hace falta que la carpeta esté en la biblioteca |
-| "Analizar BPM/Key/Género" sobre temas elegidos | Es el pedido explícito: reemplaza BPM, tonalidad y género. Si no encuentra género, deja el que tenía |
+| Se carga un tema en una bandeja (sin grilla todavía) | Analiza en segundo plano. Si es un archivo local, escribe en las etiquetas el BPM, la tonalidad y la grilla que les falten. Los temas de streaming solo lo muestran en la bandeja |
+| "Analizar todos los temas sin BPM/Key/Género/Grilla" | Completa solo lo que falta. Incluye los temas que ya tienen BPM y tonalidad pero no género o grilla (a esos se les busca el género o se decodifican para la grilla) |
+| "Analizar una carpeta y sus subcarpetas..." | Recorre la carpeta y completa solo lo que falta; los archivos que ya tienen BPM, tonalidad y grilla se saltean sin decodificarlos. No hace falta que la carpeta esté en la biblioteca |
+| "Analizar BPM/Key/Género" sobre temas elegidos | Es el pedido explícito: reemplaza BPM, tonalidad, género y grilla. Si no encuentra género, deja el que tenía |
+| Se corrige la grilla con Beat acá / Compás acá | Se guarda en la biblioteca y en las etiquetas del archivo |
 
 Un BPM de las etiquetas que difiere más de 0,5 del analizado (mitad, doble, o puesto a mano
-en otro programa) se respeta, y ese tema queda sin grilla.
+en otro programa) se respeta, y la grilla se arma con ese BPM.
+
+**Dónde se guarda la grilla.** En la biblioteca y en el archivo, en un campo propio,
+`FLUIDODJ_BEATGRID`, con el tempo exacto y el primer tiempo 1 en segundos (`127.9850;0.123456`):
+TXXX en ID3v2 (MP3, WAV, AIFF), comentario Vorbis en FLAC y OGG, átomo libre en M4A. Al leer
+el archivo se usa mientras la etiqueta BPM siga siendo la misma; si otro programa cambió el
+BPM, la grilla se ignora y se vuelve a analizar. Una grilla que la biblioteca ya tenía (por
+ejemplo importada de Traktor) se escribe en el archivo sin decodificarlo.
+
+Las grillas guardadas antes del 12/12/2026 estaban ancladas en cualquier beat, no en el
+tiempo 1: la biblioteca las olvida una vez (salvo las importadas de Traktor o Rekordbox) y
+se vuelven a calcular al cargar el tema o al analizar.

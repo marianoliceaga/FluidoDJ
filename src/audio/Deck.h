@@ -160,8 +160,11 @@ public:
     void setGridEditing (bool on) { gridEditing = on; sendChangeMessage(); }
     bool isGridEditing() const    { return gridEditing; }
 
-    /** Beat grid: makes the current position a beat (keeps the BPM). */
+    /** Beat grid: makes the current position a beat (keeps the BPM and which beat
+        starts each bar). */
     void setBeatHere();
+    /** Beat grid: makes the current position beat 1 of a bar (keeps the BPM). */
+    void setBarHere();
     std::function<void()> onGridChanged;
 
     /** Length of one beat in seconds (120 BPM if the track has no BPM). */
@@ -246,6 +249,7 @@ private:
 
     Hotcues hotcues { -1, -1, -1, -1, -1, -1, -1, -1 };
     bool gridEditing = false;
+    void setGridAnchor (double downbeatSeconds);
     std::atomic<bool>   looping { false };
     std::atomic<double> loopIn { 0.0 }, loopOut { 0.0 }; // track samples
     std::atomic<double> loopBeats { 4.0 };

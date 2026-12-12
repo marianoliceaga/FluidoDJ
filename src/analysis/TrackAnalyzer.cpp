@@ -3,6 +3,8 @@
 
 #include <juce_dsp/juce_dsp.h>
 
+#include <array>
+
 
 namespace bati
 {
@@ -113,7 +115,8 @@ namespace
         beat of the track at the exact tempo. Kicks hit at the same place in every beat
         and are the strongest low-end attacks, so they make the highest peak of the
         folded curve; bass lines between the kicks spread out or stay lower. */
-    double kickPhase (const float* mono, int numSamples, double sampleRate, double bpm)
+    double kickPhase (const float* mono, int numSamples, double sampleRate, double bpm,
+                      double* halfBeatLevel = nullptr)
     {
         if (bpm <= 0.0 || numSamples < (int) sampleRate)
             return -1.0;
@@ -189,6 +192,11 @@ namespace
         const auto smoothLevel = smoothCircular (level, 6);
         const auto body = (int) (std::max_element (smoothLevel.begin(), smoothLevel.end()) - smoothLevel.begin());
 
+        // How much quieter the low end is half a beat later (natural log of energy): near
+        // 0 when kicks also fall between the beats.
+        if (halfBeatLevel != nullptr)
+            *halfBeatLevel = smoothLevel[(size_t) body] - smoothLevel[(size_t) ((body + bins / 2) % bins)];
+
         // 2. The kick starts at the strongest attack in the 80 ms before its body.
         const auto smoothAttack = smoothCircular (attack, 2);
         const auto lookBack = juce::jmax (1, (int) std::round (0.080 * framesPerSecond));
@@ -229,6 +237,44 @@ namespace
         const auto octaves = std::log2 (bpm / 128.0) / 0.9;
         return periodicity (envelope, framesPerSecond, bpm) * std::exp (-0.5 * octaves * octaves);
     }
+
+    /** How strong the onsets are, on average, at one place in the beat: the strongest
+        envelope value within ~12 ms of each beat, or (peak = false) the value right there. */
+    double onsetStrengthAt (const std::vector<float>& envelope, double fps, double sampleRate,
+                            double period, double phase, bool peak = true)
+    {
+        const auto latency = envelopeLatencySeconds (sampleRate);
+        double sum = 0.0;
+        int count = 0;
+
+        for (auto t = phase; ; t += period)
+        {
+            const auto position = (t - latency) * fps;
+            const auto centre = (int) std::floor (position);
+            if (centre + 1 >= (int) envelope.size())
+                break;
+
+            if (peak)
+            {
+                float best = 0.0f;
+                for (int f = centre - 2; f <= centre + 2; ++f)
+                    if (f >= 0 && f < (int) envelope.size())
+                        best = juce::jmax (best, envelope[(size_t) f]);
+                sum += best;
+            }
+            else if (centre >= 0)
+            {
+                const auto frac = (float) (position - centre);
+                sum += envelope[(size_t) centre] * (1.0f - frac) + envelope[(size_t) centre + 1] * frac;
+            }
+            ++count;
+        }
+
+        return count > 0 ? sum / count : 0.0;
+    }
+
+    double gridAt (const float* mono, int numSamples, double sampleRate, double bpm,
+                   const std::vector<float>& envelope, double fps);
 
     //== Key profiles ============================================================
     constexpr double minBpm = 70.0, maxBpm = 180.0;
@@ -317,8 +363,197 @@ TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSampl
     Tempo tempo;
     tempo.bpm = std::round (best * 1000.0) / 1000.0;
 
-    tempo.firstBeat = kickPhase (mono, numSamples, sampleRate, tempo.bpm);
+    tempo.firstBeat = gridAt (mono, numSamples, sampleRate, tempo.bpm, envelope, fps);
     return tempo;
+}
+
+double TrackAnalyzer::detectGrid (const float* mono, int numSamples, double sampleRate, double bpm)
+{
+    double fps = 0.0;
+    std::vector<float> envelope;
+    onsetEnvelopes (mono, numSamples, sampleRate, fps, envelope);
+    return gridAt (mono, numSamples, sampleRate, bpm, envelope, fps);
+}
+
+namespace
+{
+    /** The grid at a tempo: the kicks give the place in the beat, the downbeat which
+        beat of four starts the bar. */
+    double gridAt (const float* mono, int numSamples, double sampleRate, double bpm,
+                   const std::vector<float>& envelope, double fps)
+    {
+        double halfBeat = 0.0;
+        auto phase = kickPhase (mono, numSamples, sampleRate, bpm, &halfBeat);
+        if (phase < 0.0)
+            return -1.0;
+
+        const auto period = 60.0 / bpm;
+        if (! envelope.empty())
+        {
+            // When the onsets over the whole band hardly ever line up with the kick phase,
+            // the low end misled it (a bass note longer than the kick): the beat is where
+            // the onsets line up best within a quarter beat (further away is the offbeat,
+            // where open hi-hats are often the strongest onsets).
+            const auto atKick = onsetStrengthAt (envelope, fps, sampleRate, period, phase, false);
+            double best = phase, bestStrength = atKick;
+            for (double d = -0.25 * period; d <= 0.25 * period; d += 0.001)
+            {
+                const auto p = std::fmod (phase + d + period, period);
+                if (const auto v = onsetStrengthAt (envelope, fps, sampleRate, period, p, false); v > bestStrength)
+                {
+                    bestStrength = v;
+                    best = p;
+                }
+            }
+            if (atKick < 0.25 * bestStrength)
+                phase = best;
+
+            // Kicks on and between the beats (drum & bass: beat 1 and the "and" of 3)
+            // leave the low end about as loud half a beat later. The beat is where the
+            // onsets are stronger overall: snares and claps sit on the beat too.
+            // (Calibrated on the analysis bench: drum & bass and dubstep stay below 8.5,
+            // four-to-the-floor styles above 9.)
+            const auto other = std::fmod (phase + period / 2.0, period);
+            if (halfBeat < 8.5
+                 && onsetStrengthAt (envelope, fps, sampleRate, period, other)
+                      > 1.2 * onsetStrengthAt (envelope, fps, sampleRate, period, phase))
+                phase = other;
+        }
+
+        return phase + TrackAnalyzer::downbeatOffset (mono, numSamples, sampleRate, bpm, phase) * period;
+    }
+}
+
+int TrackAnalyzer::downbeatOffset (const float* mono, int numSamples, double sampleRate, double bpm, double beatPhase)
+{
+    if (bpm <= 0.0 || beatPhase < 0.0)
+        return 0;
+
+    // One spectrum every ~23 ms (2048-sample frames at 44.1 kHz). Each frame counts for
+    // the beat its centre falls in; per beat: the pitch-class profile (65 Hz - 2 kHz),
+    // the overall and low-end energy, and the energy above 2 kHz (snares, claps).
+    constexpr int order = 11, fftSize = 1 << order, hop = fftSize / 2;
+    const auto period = 60.0 / bpm;
+    const auto beats = (int) std::floor ((numSamples / sampleRate - beatPhase) / period);
+    if (beats < 16)
+        return 0;
+
+    juce::dsp::FFT fft (order);
+    juce::dsp::WindowingFunction<float> window (fftSize, juce::dsp::WindowingFunction<float>::hann);
+    std::vector<float> buffer (fftSize * 2);
+
+    std::vector<int> pitchClassOfBin (fftSize / 2 + 1, -1);
+    const auto binHz = sampleRate / fftSize;
+    for (int b = 1; b <= fftSize / 2; ++b)
+        if (const auto hz = b * binHz; hz >= 65.0 && hz <= 2100.0)
+            pitchClassOfBin[(size_t) b] = ((int) std::round (69.0 + 12.0 * std::log2 (hz / 440.0)) % 12 + 12) % 12;
+
+    struct Beat { std::array<double, 12> chroma {}; double energy = 0.0, low = 0.0, high = 0.0; int frames = 0; };
+    std::vector<Beat> perBeat ((size_t) beats);
+
+    for (int start = 0; start + fftSize <= numSamples; start += hop)
+    {
+        const auto centre = (start + fftSize / 2) / sampleRate;
+        const auto index = (int) std::floor ((centre - beatPhase) / period);
+        if (index < 0 || index >= beats)
+            continue;
+
+        std::fill (buffer.begin(), buffer.end(), 0.0f);
+        std::copy (mono + start, mono + start + fftSize, buffer.begin());
+        window.multiplyWithWindowingTable (buffer.data(), fftSize);
+        fft.performFrequencyOnlyForwardTransform (buffer.data(), true);
+
+        auto& beat = perBeat[(size_t) index];
+        for (int b = 1; b <= fftSize / 2; ++b)
+        {
+            const auto power = (double) buffer[(size_t) b] * buffer[(size_t) b];
+            beat.energy += power;
+            if (b * binHz < 150.0)          beat.low += power;
+            else if (b * binHz > 2000.0)    beat.high += power;
+            if (const auto pc = pitchClassOfBin[(size_t) b]; pc >= 0)
+                beat.chroma[(size_t) pc] += buffer[(size_t) b];
+        }
+        ++beat.frames;
+    }
+
+    // Changes from one beat to the next. A beat with no sound is left out.
+    double peakEnergy = 0.0;
+    for (auto& beat : perBeat)
+    {
+        if (beat.frames > 0)
+        {
+            beat.energy /= beat.frames;
+            beat.low /= beat.frames;
+            beat.high /= beat.frames;
+        }
+        peakEnergy = juce::jmax (peakEnergy, beat.energy);
+    }
+
+    if (peakEnergy <= 0.0)
+        return 0;
+
+    const auto audible = [&] (const Beat& b) { return b.frames > 0 && b.energy > peakEnergy * 1.0e-4; };
+    const auto cosine = [] (const std::array<double, 12>& a, const std::array<double, 12>& b)
+    {
+        double ab = 0.0, aa = 0.0, bb = 0.0;
+        for (size_t i = 0; i < 12; ++i) { ab += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i]; }
+        return aa > 0.0 && bb > 0.0 ? ab / std::sqrt (aa * bb) : 1.0;
+    };
+    const auto logOf = [] (double x) { return std::log (x + 1.0e-12); };
+
+    // Each cue, added up per position in the bar (0..3), then compared between the
+    // four positions relative to how much it varies from beat to beat.
+    std::array<double, 4> harmony {}, rise {}, backbeat {};
+    std::vector<double> harmonyValues, riseValues, highValues;
+
+    for (int i = 1; i < beats; ++i)
+    {
+        const auto& before = perBeat[(size_t) i - 1];
+        const auto& now = perBeat[(size_t) i];
+        if (! audible (before) || ! audible (now))
+            continue;
+
+        const auto change = 1.0 - cosine (before.chroma, now.chroma);
+        const auto jump = juce::jmax (0.0, logOf (now.energy) - logOf (before.energy))
+                        + juce::jmax (0.0, logOf (now.low) - logOf (before.low));
+        harmony[(size_t) (i % 4)] += change;
+        rise[(size_t) (i % 4)] += jump;
+        harmonyValues.push_back (change);
+        riseValues.push_back (jump);
+    }
+
+    for (int i = 0; i < beats; ++i)
+        if (audible (perBeat[(size_t) i]))
+        {
+            const auto h = logOf (perBeat[(size_t) i].high);
+            backbeat[(size_t) (i % 4)] += h;
+            highValues.push_back (h);
+        }
+
+    const auto spread = [] (const std::vector<double>& v)
+    {
+        if (v.size() < 2) return 0.0;
+        double mean = 0.0, sq = 0.0;
+        for (auto x : v) mean += x;
+        mean /= (double) v.size();
+        for (auto x : v) sq += (x - mean) * (x - mean);
+        return std::sqrt (sq / (double) v.size());
+    };
+
+    const auto groups = juce::jmax (1.0, beats / 4.0);
+    const auto hs = spread (harmonyValues), rs = spread (riseValues), bs = spread (highValues);
+
+    // Beat 1 and 3 (where a 4/4 bar's backbeat is not) against beats 2 and 4.
+    std::array<double, 4> score {};
+    for (int c = 0; c < 4; ++c)
+    {
+        const auto at = [c] (const std::array<double, 4>& v, int k) { return v[(size_t) ((c + k) % 4)]; };
+        if (hs > 0.0) score[(size_t) c] += 1.0 * (at (harmony, 0) - (at (harmony, 1) + at (harmony, 2) + at (harmony, 3)) / 3.0) / groups / hs;
+        if (rs > 0.0) score[(size_t) c] += 1.0 * (at (rise, 0) - (at (rise, 1) + at (rise, 2) + at (rise, 3)) / 3.0) / groups / rs;
+        if (bs > 0.0) score[(size_t) c] += 0.5 * ((at (backbeat, 1) + at (backbeat, 3)) - (at (backbeat, 0) + at (backbeat, 2))) / groups / bs;
+    }
+
+    return (int) (std::max_element (score.begin(), score.end()) - score.begin());
 }
 
 std::vector<float> TrackAnalyzer::foldedBassProfile (const float* mono, int numSamples, double sampleRate,
@@ -453,7 +688,7 @@ MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double s
 
 TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::AudioFormatManager& formats,
                                                   const std::atomic<bool>* cancel,
-                                                  const std::vector<styles::BpmRange>& expected)
+                                                  const std::vector<styles::BpmRange>& expected, double gridBpm)
 {
     Result result;
     auto reader = TrackRepair::openReader (formats, file); // a repaired copy stands in for a damaged file
@@ -481,6 +716,8 @@ TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::
     const auto tempo = detectTempo (mono.data(), length, reader->sampleRate, expected);
     result.bpm = tempo.bpm;
     result.firstBeat = tempo.firstBeat;
+    if (gridBpm > 0.0 && std::abs (gridBpm - tempo.bpm) > 0.5)
+        result.givenBpmFirstBeat = detectGrid (mono.data(), length, reader->sampleRate, gridBpm);
 
     if (cancel != nullptr && cancel->load())
         return result;

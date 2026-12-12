@@ -47,7 +47,8 @@ namespace
     }
 }
 
-bool TagReader::writeTags (const juce::File& file, double bpm, const MusicalKey& key, const juce::String& genre)
+bool TagReader::writeTags (const juce::File& file, double bpm, const MusicalKey& key, const juce::String& genre,
+                           double gridBpm, double gridFirstBeat)
 {
     try
     {
@@ -73,6 +74,12 @@ bool TagReader::writeTags (const juce::File& file, double bpm, const MusicalKey&
 
         if (genre.isNotEmpty())
             properties.replace ("GENRE", TagLib::StringList (TagLib::String (genre.toRawUTF8(), TagLib::String::UTF8)));
+
+        if (gridBpm > 0.0 && gridFirstBeat >= 0.0)
+        {
+            const auto text = juce::String (gridBpm, 4) + ";" + juce::String (gridFirstBeat, 6);
+            properties.replace (gridField, TagLib::StringList (TagLib::String (text.toRawUTF8(), TagLib::String::UTF8)));
+        }
 
         ref.setProperties (properties);
         return ref.save();
@@ -108,6 +115,21 @@ TrackInfo TagReader::read (const juce::File& file)
         info.bpm = parseBpm (firstValue (properties, { "BPM", "TEMPO" }));
         info.key = MusicalKey::parse (firstValue (properties, { "INITIALKEY", "KEY" }));
         info.genre = firstValue (properties, { "GENRE" });
+
+        // FluidoDJ's beat grid, while the BPM tag is still the one it was made for (the
+        // tag holds the tempo rounded to 2 decimals; another program may have changed it).
+        const auto grid = juce::StringArray::fromTokens (firstValue (properties, { gridField }), ";", {});
+        if (grid.size() == 2)
+        {
+            const auto gridBpm = grid[0].trim().getDoubleValue();
+            const auto first = grid[1].trim().getDoubleValue();
+            if (gridBpm >= 20.0 && gridBpm <= 400.0 && first >= 0.0 && first < 4.0 * 60.0 / gridBpm + 0.001
+                 && (info.bpm <= 0.0 || std::abs (info.bpm - gridBpm) < 0.0101))
+            {
+                info.bpm = gridBpm;
+                info.firstBeat = first;
+            }
+        }
 
         if (auto* audio = ref.audioProperties())
             info.duration = audio->lengthInMilliseconds() / 1000.0;

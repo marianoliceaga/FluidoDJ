@@ -176,8 +176,14 @@ la grilla de beats y los saltos conservan la fase, así no se pierde el Sync.
 
 ### Grilla de beats
 
-La pestaña **GRID** sirve para corregir un tema con las líneas de beat corridas: hacelo sonar y
-apretá **Beat acá** sobre un golpe para mover la grilla ahí.
+La grilla se ve sobre la onda de la bandeja: una línea fina en cada beat y una más marcada en
+el tiempo 1 de cada compás. Como la de Traktor, es un tempo fijo anclado en el tiempo 1 de un
+compás, y se guarda en la biblioteca y en las etiquetas del archivo.
+
+La pestaña **GRID** sirve para corregirla: hacé sonar el tema y apretá **Beat acá** sobre un
+golpe para correr las líneas de beat ahí (el tiempo 1 queda en el mismo compás), o **Compás
+acá** sobre el tiempo 1 de un compás para marcarlo. Los dos se pueden asignar a una tecla o a
+un control MIDI.
 
 ### Efectos
 
@@ -257,7 +263,7 @@ medidor, y además:
   resultados), por ejemplo para analizarlos todos juntos. `Ctrl` + clic y `Shift` + clic
   seleccionan varios.
 - Clic derecho en un tema: **Analizar BPM/Key/Género**, **Analizar todos los temas sin
-  BPM/Key/Género**, **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis**,
+  BPM/Key/Género/Grilla**, **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis**,
   **Cargar en bandeja A / B** y **Quitar de la Colección**.
 
 ### Quitar temas de la Colección
@@ -283,17 +289,18 @@ disco suma esa carpeta y sus subcarpetas.
 formato xml*). Agrega los temas y completa BPM, Key y grilla solo donde FluidoDJ todavía no los
 conoce. No se importan hotcues ni listas.
 
-### Análisis: BPM, Key y género
+### Análisis: BPM, Key, género y grilla
 
-FluidoDJ detecta el BPM, la grilla de beats y la tonalidad de cada tema, y **los escribe en las
-etiquetas del archivo** para que otros programas también los aprovechen. Un tema se analiza al
+FluidoDJ detecta el BPM, la grilla de beats (con el tiempo 1 del compás) y la tonalidad de
+cada tema, y **los escribe en las etiquetas del archivo** para que otros programas también los aprovechen. Un tema se analiza al
 cargarlo en una bandeja, cuando AlbumWall lo necesita, o cuando lo pedís desde el menú del clic
 derecho. Mientras trabaja, la línea de estado debajo de la lista muestra el avance en amarillo
 (*Analizando BPM/Key/Género... 12 / 300*). Si un archivo es de sólo lectura, la librería avisa
 cuántos no se pudieron etiquetar.
 
-- **Analizar todos los temas sin BPM/Key/Género** también toma los temas que ya tienen BPM y
-  Key pero no género (en esos solo se analiza el género).
+- **Analizar todos los temas sin BPM/Key/Género/Grilla** también toma los temas que ya tienen
+  BPM y Key pero no género o grilla (se agrega solo lo que falta; el BPM de las etiquetas se
+  respeta aunque sea la mitad o el doble, y la grilla se arma con ese BPM).
 - **Analizar BPM/Key/Género** sobre los temas que elegís vuelve a buscar su género y
   **reemplaza** el del archivo. Si no encuentra nada, queda el que tenía. Sirve para corregir
   géneros equivocados.
@@ -653,7 +660,7 @@ master y 3-4 como auriculares. Si el sonido chisporrotea, subí el tamaño de bu
 |---|---|
 | No suena nada | Preferencias > Audio: revisá el dispositivo y la salida Master, apretá **Probar**. Revisá los faders del master y del canal, y el crossfader |
 | Chisporroteos o cortes | Subí el tamaño de buffer; usá ASIO; cerrá otros programas pesados |
-| Un tema no tiene BPM o los beats se corren | Clic derecho > **Analizar BPM/Key**; corregí la grilla con **Beat acá** |
+| Un tema no tiene BPM o los beats se corren | Clic derecho > **Analizar BPM/Key**; corregí la grilla con **Beat acá** / **Compás acá** |
 | "archivos no se pudieron etiquetar (¿sólo lectura?)" | Los archivos o la carpeta son de sólo lectura. FluidoDJ guarda el análisis en su librería igual |
 | AlbumWall dice que no hay temas suficientes | Sumá estilos o fuentes, ampliá el rango de BPM o la tolerancia, marcá **Mitad y doble tempo** |
 | Streaming dice *no se pudo conectar* | Revisá la conexión a internet; el servicio puede estar caído un rato |

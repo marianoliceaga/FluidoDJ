@@ -1194,7 +1194,7 @@ void LibraryPanel::showTrackMenu (int row)
 
     juce::Array<juce::File> missing;
     for (const auto& t : library.getTracks())
-        if (t.bpm <= 0.0 || ! t.key.isValid() || t.genre.isEmpty())
+        if (t.bpm <= 0.0 || ! t.key.isValid() || t.genre.isEmpty() || t.firstBeat < 0.0)
             missing.add (t.file);
 
     enum { analyseSelected = 1, analyseMissing, analyseFolder, cancel, loadA, loadB, removeSelected };
@@ -1204,7 +1204,7 @@ void LibraryPanel::showTrackMenu (int row)
                                                          : TRANS ("Analyse BPM/Key/Genre") + " (" + juce::String (selected.size())
                                                              + " " + TRANS ("tracks") + ")",
                   ! selected.isEmpty());
-    menu.addItem (analyseMissing, TRANS ("Analyse all tracks without BPM/Key/Genre") + " (" + juce::String (missing.size()) + ")",
+    menu.addItem (analyseMissing, TRANS ("Analyse all tracks without BPM/Key/Genre/Grid") + " (" + juce::String (missing.size()) + ")",
                   ! missing.isEmpty());
     menu.addItem (analyseFolder, TRANS ("Analyse a folder and its subfolders..."));
 

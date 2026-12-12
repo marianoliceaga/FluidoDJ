@@ -70,6 +70,7 @@ namespace
         { Action::beatJumpForward,  "deck.jumpForward",   "Beatjump forward",          S::focusedDeck, K::trigger,    false },
         { Action::quantizeToggle,   "global.quantize",    "Quantize on/off",           S::global,      K::trigger,    false },
         { Action::beatHere,         "deck.beatHere",      "Grid: beat here",           S::focusedDeck, K::trigger,    false },
+        { Action::barHere,          "deck.barHere",       "Grid: bar here",            S::focusedDeck, K::trigger,    false },
         { Action::fxToggle,         "deck.fx",            "FX on/off",                 S::focusedDeck, K::trigger,    false },
         { Action::fxNext,           "deck.fxNext",        "Next effect",               S::focusedDeck, K::trigger,    false },
         { Action::fxWetDown,        "deck.fxWetDown",     "FX Dry/Wet down",           S::focusedDeck, K::continuous, false },

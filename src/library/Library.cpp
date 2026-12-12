@@ -234,6 +234,18 @@ Library::Library (Database& database)
             db.execute ("PRAGMA user_version = 3;");
         }
     }
+
+    // Grids found before version 4 were anchored on any beat, not on beat 1 of the bar:
+    // forget them once (grids imported from Traktor or Rekordbox already are). They come
+    // back with the next analysis, or when the track is loaded.
+    {
+        Database::Statement version (db, "PRAGMA user_version;");
+        if (version.step() && version.getInt (0) < 4)
+        {
+            db.execute ("UPDATE tracks SET first_beat = -1 WHERE imported = 0;");
+            db.execute ("PRAGMA user_version = 4;");
+        }
+    }
     loadFromDatabase();
 }
 

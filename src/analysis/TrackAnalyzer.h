@@ -17,7 +17,12 @@ namespace bati
     harmonics, with a mild preference for usual dance tempos to pick the right
     half/double. The exact value comes from a fine search (+-1.5 BPM in 0.005 steps,
     interpolated) of the same periodicity without that preference, and is snapped to the
-    whole number when within 0.03. The grid starts at the strongest kick phase.
+    whole number when within 0.03.
+
+    Beat grid (as Traktor keeps it: a tempo and an anchor on beat 1 of a bar): the beats
+    fall at the strongest kick phase; which of every four beats starts the bar comes from
+    where the harmony changes (chords usually change on beat 1), where sections start
+    (energy jumps) and where the backbeat is not (snares and claps on beats 2 and 4).
     When the track's genre is known, its typical tempo settles half or double readings
     (hip-hop found at 174 becomes 87) before the exact value is searched.
 
@@ -30,7 +35,9 @@ namespace TrackAnalyzer
     struct Result
     {
         double bpm = 0.0;        // 0 = not detected
-        double firstBeat = -1.0; // seconds to the first beat of the grid, -1 = unknown
+        double firstBeat = -1.0; // grid anchor: the first downbeat, 0 .. one bar (seconds), -1 = unknown
+        // The grid at the tempo asked for with `gridBpm` (see analyseFile), -1 = not asked.
+        double givenBpmFirstBeat = -1.0;
         MusicalKey key;
         double keyConfidence = 0.0; // 0..1: how clearly the key beats the runner-up
         bool ok = false;
@@ -45,8 +52,16 @@ namespace TrackAnalyzer
     struct Tempo
     {
         double bpm = 0.0;
-        double firstBeat = -1.0; // position of a beat, 0 .. one beat period (seconds)
+        double firstBeat = -1.0; // the first downbeat, 0 .. one bar (seconds)
     };
+
+    /** The beat grid at a known tempo: the time of the first downbeat (0 .. one bar of
+        4 beats, in seconds), -1 when it can't be found (silence, too short). */
+    double detectGrid (const float* mono, int numSamples, double sampleRate, double bpm);
+
+    /** Which of the four beats after `beatPhase` (a beat, 0 .. one beat in seconds) is
+        beat 1 of the bar: 0..3. */
+    int downbeatOffset (const float* mono, int numSamples, double sampleRate, double bpm, double beatPhase);
 
     /** `expected`: the typical tempo ranges of the track's genre (see
         styles::tempoRanges), empty when unknown. */
@@ -61,9 +76,11 @@ namespace TrackAnalyzer
     MusicalKey detectKey (const float* mono, int numSamples, double sampleRate);
     KeyEstimate estimateKey (const float* mono, int numSamples, double sampleRate);
 
-    /** Decodes and analyses a file. Stops early (ok = false) if cancel becomes true. */
+    /** Decodes and analyses a file. Stops early (ok = false) if cancel becomes true.
+        `gridBpm` (the tags' BPM, for example): when it differs from the detected tempo
+        by more than 0.5, the grid at that tempo is found too (givenBpmFirstBeat). */
     Result analyseFile (const juce::File&, juce::AudioFormatManager&, const std::atomic<bool>* cancel = nullptr,
-                        const std::vector<styles::BpmRange>& expected = {});
+                        const std::vector<styles::BpmRange>& expected = {}, double gridBpm = 0.0);
 }
 
 } // namespace bati

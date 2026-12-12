@@ -1,5 +1,7 @@
 #include "analysis/AnalysisQueue.h"
 
+#include <optional>
+
 #include "analysis/TrackAnalyzer.h"
 #include "genre/ClapGenre.h"
 #include "library/TagReader.h"
@@ -35,14 +37,16 @@ namespace
     /** What to write to a file's tags and keep in the library, given what its tags
         already say. A tag BPM close to the analysed one is replaced (in the library
         only) by the more precise value, which the beat grid needs. A very different one
-        (half or double, or set by hand in another program) is kept, without a grid. */
+        (half or double, or set by hand in another program) is kept, with the grid found
+        at that tempo (`givenFirstBeat`). */
     struct Merged
     {
         double bpm = 0.0, firstBeat = -1.0, bpmToWrite = 0.0;
         MusicalKey key, keyToWrite;
     };
 
-    Merged merge (const TrackInfo& tags, double bpm, double firstBeat, const MusicalKey& key)
+    Merged merge (const TrackInfo& tags, double bpm, double firstBeat, const MusicalKey& key,
+                  double givenFirstBeat = -1.0)
     {
         Merged m;
         m.bpm = bpm;
@@ -52,7 +56,7 @@ namespace
         if (tags.bpm > 0.0 && std::abs (tags.bpm - bpm) > 0.5)
         {
             m.bpm = tags.bpm;
-            m.firstBeat = -1.0;
+            m.firstBeat = givenFirstBeat;
         }
 
         m.bpmToWrite = tags.bpm > 0.0 ? 0.0 : bpm;
@@ -61,6 +65,7 @@ namespace
     }
 
     bool hasBpmAndKey (const TrackInfo& tags) { return tags.bpm > 0.0 && tags.key.isValid(); }
+    bool hasGrid (const TrackInfo& tags)      { return tags.bpm > 0.0 && tags.firstBeat >= 0.0; }
 }
 
 void AnalysisQueue::setOnlineGenreLookup (std::function<bool()> allowed)
@@ -173,7 +178,10 @@ void AnalysisQueue::add (const juce::Array<juce::File>& files, Mode mode)
         {
             if (std::none_of (pending.begin(), pending.end(), [&f] (const Job& j) { return j.file == f; }))
             {
-                pending.push_back ({ f, mode });
+                // The grid the library has (an import, or a grid edited before it went to
+                // the file's tags): filling in writes it to the file without decoding.
+                const auto* known = library.findTrack (f);
+                pending.push_back ({ f, mode, known != nullptr ? known->bpm : 0.0, known != nullptr ? known->firstBeat : -1.0 });
                 ++total;
             }
         }
@@ -205,6 +213,19 @@ void AnalysisQueue::analyseLoaded (LoadedTrack::Ptr track)
     {
         const juce::ScopedLock sl (lock);
         loadedPending.push_back ({ track, false });
+    }
+
+    wakeUp.signal();
+}
+
+void AnalysisQueue::saveGrid (const juce::File& file, double bpm, double firstBeat)
+{
+    if (bpm <= 0.0 || firstBeat < 0.0)
+        return;
+
+    {
+        const juce::ScopedLock sl (lock);
+        gridsToSave.push_back ({ file, bpm, firstBeat });
     }
 
     wakeUp.signal();
@@ -244,6 +265,28 @@ void AnalysisQueue::run()
 {
     while (! threadShouldExit())
     {
+        // Grids edited on a deck: a quick tag write each.
+        std::optional<GridJob> grid;
+        {
+            const juce::ScopedLock sl (lock);
+            if (! gridsToSave.empty())
+            {
+                grid = gridsToSave.front();
+                gridsToSave.pop_front();
+            }
+        }
+
+        if (grid.has_value())
+        {
+            if (grid->file.existsAsFile() && TagReader::writeTags (grid->file, 0.0, {}, {}, grid->bpm, grid->firstBeat))
+                juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), g = *grid]
+                {
+                    if (auto* queue = weak.get())
+                        queue->library.applyAnalysis (g.file, 0.0, {}, g.firstBeat); // notes the file's new date
+                });
+            continue;
+        }
+
         // Tracks just loaded on a deck come first: sync needs their beat grid now.
         LoadedTrack::Ptr loaded;
         bool genreOnly = false;
@@ -297,19 +340,27 @@ void AnalysisQueue::run()
             // What the deck knows (tags, or the library) decides as for a file.
             TrackInfo known;
             known.bpm = loaded->info.bpm;
-            auto merged = merge (known, tempo.bpm, tempo.firstBeat, key);
+            const auto atKnownBpm = [&] (double bpmToUse)
+            {
+                return bpmToUse > 0.0 && std::abs (bpmToUse - tempo.bpm) > 0.5
+                     ? TrackAnalyzer::detectGrid (mono.data(), (int) mono.size(), loaded->sampleRate, bpmToUse)
+                     : -1.0;
+            };
+            auto merged = merge (known, tempo.bpm, tempo.firstBeat, key, atKnownBpm (known.bpm));
             const auto bpm = merged.bpm;
             const auto first = merged.firstBeat;
 
-            // A local file also gets the BPM, key and genre its own tags lack.
+            // A local file also gets the BPM, key, genre and grid its own tags lack.
             if (local)
             {
                 const auto tags = TagReader::read (file);
                 const auto genreForFile = tags.genre.isEmpty() ? genreToWrite : juce::String();
-                if (! hasBpmAndKey (tags) || genreForFile.isNotEmpty())
+                if (! hasBpmAndKey (tags) || ! hasGrid (tags) || genreForFile.isNotEmpty())
                 {
-                    const auto fill = merge (tags, tempo.bpm, tempo.firstBeat, key);
-                    TagReader::writeTags (file, fill.bpmToWrite, fill.keyToWrite, genreForFile);
+                    const auto fill = merge (tags, tempo.bpm, tempo.firstBeat, key,
+                                             std::abs (tags.bpm - known.bpm) < 0.0101 ? merged.firstBeat : atKnownBpm (tags.bpm));
+                    TagReader::writeTags (file, fill.bpmToWrite, fill.keyToWrite, genreForFile,
+                                          hasGrid (tags) ? 0.0 : fill.bpm, fill.firstBeat);
                 }
             }
 
@@ -328,12 +379,15 @@ void AnalysisQueue::run()
 
         juce::File file;
         auto mode = Mode::fillMissing;
+        double knownBpm = 0.0, knownFirstBeat = -1.0;
         {
             const juce::ScopedLock sl (lock);
             if (! pending.empty())
             {
                 file = pending.front().file;
                 mode = pending.front().mode;
+                knownBpm = pending.front().knownBpm;
+                knownFirstBeat = pending.front().knownFirstBeat;
                 pending.pop_front();
                 working = true;
                 cancelCurrent = false;
@@ -347,35 +401,62 @@ void AnalysisQueue::run()
             continue;
         }
 
-        // Filling in: files whose tags already have both are not analysed (but may still
-        // get a genre). Replacing finds the genre again too, over the one in the tags
-        // (kept when nothing is found). Either way the genre tells the analyser the
-        // tempo to expect.
+        // Filling in: files whose tags already have BPM, key and grid are not analysed
+        // (but may still get a genre). Replacing finds the genre again too, over the one
+        // in the tags (kept when nothing is found). Either way the genre tells the
+        // analyser the tempo to expect.
         auto tags = TagReader::read (file);
         const auto guess = resolveGenre (tags, file, [&] { return genre::modelInputFromFile (file, formats); },
                                          mode == Mode::replace);
         const auto genreToWrite = guess.writeTag ? guess.genre : juce::String();
 
+        // A grid the library has for the tags' BPM (or for no BPM in the tags) counts as
+        // the file's own: it only has to be written.
+        const auto bpmInTags = tags.bpm > 0.0;
+        auto gridFromLibrary = false;
+        if (mode == Mode::fillMissing && ! hasGrid (tags) && knownBpm > 0.0 && knownFirstBeat >= 0.0
+             && (tags.bpm <= 0.0 || std::abs (tags.bpm - knownBpm) < 0.0101))
+        {
+            tags.bpm = knownBpm;
+            tags.firstBeat = knownFirstBeat;
+            gridFromLibrary = true;
+        }
+
         if (mode == Mode::replace)
         {
             tags.bpm = 0.0;
             tags.key = {};
+            tags.firstBeat = -1.0;
         }
 
-        const auto skip = mode == Mode::fillMissing && hasBpmAndKey (tags);
+        const auto skip = mode == Mode::fillMissing && hasBpmAndKey (tags) && hasGrid (tags);
         const auto result = skip ? TrackAnalyzer::Result {}
-                                 : TrackAnalyzer::analyseFile (file, formats, &cancelCurrent, guess.ranges);
+                                 : TrackAnalyzer::analyseFile (file, formats, &cancelCurrent, guess.ranges, tags.bpm);
 
-        if ((result.ok || guess.source.isNotEmpty()) && ! cancelCurrent && ! threadShouldExit())
+        if ((result.ok || gridFromLibrary || guess.source.isNotEmpty()) && ! cancelCurrent && ! threadShouldExit())
         {
-            // In replace mode the tags' BPM and key were cleared above: both are written.
-            const auto merged = result.ok ? merge (tags, result.bpm, result.firstBeat, result.key) : Merged {};
+            // In replace mode the tags' BPM, key and grid were cleared above: all are written.
+            auto merged = result.ok ? merge (tags, result.bpm, result.firstBeat, result.key, result.givenBpmFirstBeat) : Merged {};
 
-            if ((merged.bpmToWrite > 0.0 || merged.keyToWrite.isValid() || genreToWrite.isNotEmpty())
-                 && ! TagReader::writeTags (file, merged.bpmToWrite, merged.keyToWrite, genreToWrite))
+            // A grid already known (tags or library) stays when filling in.
+            if (hasGrid (tags))
+            {
+                merged.bpm = tags.bpm;
+                merged.firstBeat = tags.firstBeat;
+            }
+
+            if (! bpmInTags && merged.bpm > 0.0)
+                merged.bpmToWrite = merged.bpm;
+
+            const auto writeGrid = gridFromLibrary || (result.ok && ! hasGrid (tags) && merged.firstBeat >= 0.0);
+
+            if ((merged.bpmToWrite > 0.0 || merged.keyToWrite.isValid() || genreToWrite.isNotEmpty() || writeGrid)
+                 && ! TagReader::writeTags (file, merged.bpmToWrite, merged.keyToWrite, genreToWrite,
+                                            writeGrid ? merged.bpm : 0.0, merged.firstBeat))
                 ++writeFailures;
 
-            juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, merged, ok = result.ok, guess]
+            juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, merged,
+                                              ok = result.ok || gridFromLibrary, guess]
             {
                 if (auto* queue = weak.get())
                 {
