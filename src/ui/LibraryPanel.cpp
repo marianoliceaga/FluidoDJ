@@ -897,7 +897,7 @@ void LibraryPanel::refilter()
 
         if (! words.isEmpty())
         {
-            const auto haystack = (t.artist + " " + t.title + " " + t.genre + " " + t.file.getFileName() + " " + t.getFolderName()).toLowerCase();
+            const auto haystack = (t.artist + " " + t.title + " " + t.genre + " " + t.file.getFileName() + " " + t.getFolderPathNames()).toLowerCase();
             bool all = true;
 
             for (const auto& w : words)

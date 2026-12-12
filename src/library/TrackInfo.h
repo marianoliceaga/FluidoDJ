@@ -52,6 +52,31 @@ struct TrackInfo
         return isStreamed() ? juce::String() : file.getParentDirectory().getFileName();
     }
 
+    /** The names of every folder above the file, except the drive's root, separated by spaces
+        ("Music ___TangoElectronico __Otros Aires" for
+        D:\\Music\\___TangoElectronico\\__Otros Aires\\track.mp3). Empty for streamed tracks. */
+    juce::String getFolderPathNames() const
+    {
+        return isStreamed() ? juce::String() : folderNamesBelowRoot (file.getParentDirectory().getFullPathName());
+    }
+
+    /** "D:\\Music\\House" -> "Music House"; "\\\\server\\share\\Music" -> "Music"; "/home/me" -> "home me". */
+    static juce::String folderNamesBelowRoot (const juce::String& folderPath)
+    {
+        juce::StringArray parts;
+        parts.addTokens (folderPath, "\\/", {});
+
+        int skip = 0;
+        if (folderPath.startsWith ("\\\\") || folderPath.startsWith ("//"))
+            skip = 4; // "", "", server, share
+        else if (parts.size() > 0 && parts[0].endsWithChar (':'))
+            skip = 1; // drive letter
+
+        parts.removeRange (0, skip);
+        parts.removeEmptyStrings();
+        return parts.joinIntoString (" ");
+    }
+
     juce::String getTitleOrFileName() const
     {
         return title.isNotEmpty() ? title : file.getFileNameWithoutExtension();

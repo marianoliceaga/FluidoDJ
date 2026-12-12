@@ -58,6 +58,7 @@ private:
     void timerCallback() override;
     void retranslate();
     void refreshTrackInfo();
+    void showTrackLocation();
     void chooseFile();
     void selectTab (Tab);
     void layoutCueRow (juce::Rectangle<int>);

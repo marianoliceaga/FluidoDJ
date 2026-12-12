@@ -52,9 +52,11 @@ private:
     juce::Array<juce::File> folders;
     juce::Label title, status;
     juce::ListBox list;
-    juce::TextButton addButton, removeButton, rescanButton, importButton, restoreButton;
+    juce::TextButton addButton, removeButton, rescanButton, exportButton, importButton, restoreButton;
     juce::String importMessage;
     void importCollection();
+    void exportCollection();
+    void exportCollection (bool traktor);
     std::unique_ptr<juce::FileChooser> chooser;
 };
 

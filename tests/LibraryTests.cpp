@@ -229,6 +229,23 @@ public:
             TrackInfo streamed = local;
             streamed.source = "Audius";
             expect (streamed.getFolderName().isEmpty(), "streamed tracks have no folder");
+            expect (streamed.getFolderPathNames().isEmpty(), "streamed tracks have no folders");
+        }
+
+        beginTest ("Search folder names: every ancestor except the drive root");
+        {
+            expectEquals (TrackInfo::folderNamesBelowRoot ("D:\\Music\\___TangoElectronico\\__Otros Aires"),
+                          juce::String ("Music ___TangoElectronico __Otros Aires"));
+            expectEquals (TrackInfo::folderNamesBelowRoot ("D:\\"), juce::String());
+            expectEquals (TrackInfo::folderNamesBelowRoot ("D:"), juce::String());
+            expectEquals (TrackInfo::folderNamesBelowRoot ("\\\\nas\\musica\\House\\2024"), juce::String ("House 2024"));
+            expectEquals (TrackInfo::folderNamesBelowRoot ("/home/dj/Music"), juce::String ("home dj Music"));
+
+            TrackInfo local;
+            local.file = dir.getChildFile ("Techno").getChildFile ("Dark").getChildFile ("a.mp3");
+            const auto names = local.getFolderPathNames();
+            expect (names.endsWith ("Techno Dark"), names);
+            expect (names.contains (dir.getFileName()), "includes higher folders");
         }
 
         dir.deleteRecursively();

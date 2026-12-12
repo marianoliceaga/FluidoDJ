@@ -2,6 +2,7 @@
 
 #include "BinaryData.h"
 #include "ui/BatiLookAndFeel.h"
+#include "ui/MarkdownText.h"
 
 namespace bati
 {
@@ -91,18 +92,43 @@ namespace
         }
 
     private:
-        void addTab (const juce::String& name, const juce::String& text)
+        void addTab (const juce::String& name, const juce::String& markdown)
         {
             auto editor = std::make_unique<juce::TextEditor>();
             editor->setMultiLine (true, true);
             editor->setReadOnly (true);
             editor->setCaretVisible (false);
             editor->setScrollbarsShown (true);
-            editor->setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 12.5f, juce::Font::plain));
+            editor->setIndents (10, 8);
             editor->setColour (juce::TextEditor::backgroundColourId, Palette::well);
             editor->setColour (juce::TextEditor::outlineColourId, Palette::outline);
             editor->setColour (juce::TextEditor::focusedOutlineColourId, Palette::outline);
-            editor->setText (text.replace ("\r\n", "\n"), false);
+
+            // The files are Markdown: show them formatted, not as source.
+            const auto mono = juce::Font::getDefaultMonospacedFontName();
+
+            for (const auto& run : MarkdownText::parse (markdown))
+            {
+                using MarkdownText::Style;
+                juce::FontOptions font (14.0f);
+                auto colour = Palette::text;
+
+                switch (run.style)
+                {
+                    case Style::body:     break;
+                    case Style::bold:     font = juce::FontOptions (14.0f, juce::Font::bold); break;
+                    case Style::italic:   font = juce::FontOptions (14.0f, juce::Font::italic); colour = Palette::textDim; break;
+                    case Style::heading1: font = juce::FontOptions (21.0f, juce::Font::bold); break;
+                    case Style::heading2: font = juce::FontOptions (17.0f, juce::Font::bold); colour = Palette::deckA; break;
+                    case Style::heading3: font = juce::FontOptions (15.0f, juce::Font::bold); break;
+                    case Style::code:     font = juce::FontOptions (mono, 12.5f, juce::Font::plain); colour = Palette::textDim; break;
+                }
+
+                editor->setFont (font);
+                editor->setColour (juce::TextEditor::textColourId, colour);
+                editor->insertTextAtCaret (run.text);
+            }
+
             editor->setCaretPosition (0);
             tabs.addTab (name, Palette::panelLight, editor.release(), true);
         }
