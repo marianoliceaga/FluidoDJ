@@ -56,6 +56,7 @@ enum class Action
     beatJumpForward,
     quantizeToggle,
     beatHere,
+    barHere,
     fxToggle,
     fxNext,
     fxWetDown,

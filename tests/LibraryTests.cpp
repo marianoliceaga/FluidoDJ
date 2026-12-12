@@ -205,6 +205,19 @@ public:
 
             expect (TagReader::writeTags (file, 127.0, {}));
             expectEquals (TagReader::read (file).genre, juce::String::fromUTF8 ("Reggaet\xc3\xb3n"), "genre kept");
+
+            // The beat grid: exact tempo and first downbeat, in FluidoDJ's own field.
+            expect (TagReader::writeTags (file, 126.987, {}, {}, 126.987, 0.4321), fileName);
+            info = TagReader::read (file);
+            expectWithinAbsoluteError (info.bpm, 126.987, 1e-6, "the exact tempo comes back from the grid");
+            expectWithinAbsoluteError (info.firstBeat, 0.4321, 1e-6, fileName);
+            expectEquals (info.genre, juce::String::fromUTF8 ("Reggaet\xc3\xb3n"), "other tags are kept");
+
+            // Another program changed the BPM: the grid no longer fits and is ignored.
+            expect (TagReader::writeTags (file, 140.0, {}));
+            info = TagReader::read (file);
+            expectWithinAbsoluteError (info.bpm, 140.0, 1e-6);
+            expectEquals (info.firstBeat, -1.0, "stale grid ignored");
         }
 
         beginTest ("Missing tags and unreadable files");

@@ -535,8 +535,27 @@ void Deck::setBeatHere()
     if (track == nullptr || bpm.load() <= 0.0)
         return;
 
+    // Moves the grid by less than half a beat, so beat 1 of each bar stays where it was.
     const auto period = beatSeconds();
-    const auto first = std::fmod (getPositionSeconds(), period);
+    const auto position = getPositionSeconds();
+    const auto old = firstBeat.load();
+    const auto anchor = old >= 0.0 ? position - std::round ((position - old) / period) * period : position;
+    setGridAnchor (anchor);
+}
+
+void Deck::setBarHere()
+{
+    if (track == nullptr || bpm.load() <= 0.0)
+        return;
+
+    setGridAnchor (getPositionSeconds());
+}
+
+void Deck::setGridAnchor (double downbeat)
+{
+    // Kept as the first downbeat, within one bar of the start.
+    const auto bar = 4.0 * beatSeconds();
+    const auto first = std::fmod (std::fmod (downbeat, bar) + bar, bar);
     firstBeat = first;
     track->info.firstBeat = first;
 

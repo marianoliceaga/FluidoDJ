@@ -19,9 +19,15 @@ namespace bati
     has the track loaded.
 
     Only the "Analyse BPM/Key/Genre" command on chosen tracks replaces what a file
-    already has (BPM, key and genre). Everything else (tracks loaded on a deck,
-    "Analyse all tracks without BPM/Key/Genre", folders) only fills in what is
+    already has (BPM, key, genre and beat grid). Everything else (tracks loaded on a
+    deck, "Analyse all tracks without BPM/Key/Genre", folders) only fills in what is
     missing: a BPM, key or genre already in the file's tags is never overwritten.
+
+    Every analysis also finds the beat grid (tempo + first downbeat, see TrackAnalyzer)
+    and keeps it in the library and in the file (TagReader::gridField). A track whose
+    tags have BPM and key but no grid is decoded for the grid. When the tags' BPM is far
+    from the detected one (half, double, or set by hand), that BPM stays and the grid is
+    built at it.
 
     Genre: the file's own, else the one its streaming service gives, else (when the
     online lookup is on) Discogs', else the offline model's (genre::predictWithBestModel).
@@ -54,6 +60,10 @@ public:
         The result goes to the library and, for a local file, fills in the BPM and key
         its tags lack. Streamed tracks (temporary downloads) only get it on the deck. */
     void analyseLoaded (LoadedTrack::Ptr);
+
+    /** Writes a grid edited on a deck into the file's tags (in the background, so a long
+        save never holds the interface). The library is updated when it is done. */
+    void saveGrid (const juce::File&, double bpm, double firstBeat);
 
     /** For a loaded track that already has its beat grid but no genre: looks only the
         genre up (and writes it to a local file's tags). */
@@ -107,7 +117,9 @@ private:
     juce::AudioFormatManager formats;
 
     mutable juce::CriticalSection lock;
-    struct Job { juce::File file; Mode mode; };
+    struct Job { juce::File file; Mode mode; double knownBpm = 0.0, knownFirstBeat = -1.0; };
+    struct GridJob { juce::File file; double bpm, firstBeat; };
+    std::deque<GridJob> gridsToSave;
     std::deque<Job> pending;
     struct LoadedJob { LoadedTrack::Ptr track; bool genreOnly = false; };
     std::deque<LoadedJob> loadedPending;

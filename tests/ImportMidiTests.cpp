@@ -87,6 +87,16 @@ public:
             expectEquals (tracks[0].bpm, 122.0);
             expect (tracks[0].key == MusicalKey::fromPitchClass (5, false), "F minor");
             expectWithinAbsoluteError (tracks[0].firstBeat, 0.081, 1e-9);
+
+            // A marker on beat 3 at 0.5 s: beat 1 was two beats before, so the grid's
+            // first downbeat is one bar later than that (0.5 - 2 x 0.5 + 2 at 120 BPM).
+            auto onThree = xml ((R"(<DJ_PLAYLISTS Version="1.0.0"><COLLECTION Entries="1">
+                <TRACK TrackID="2" Location=")" + urlRoot + R"(three.wav" AverageBpm="120.00">
+                  <TEMPO Inizio="0.5" Bpm="120.00" Metro="4/4" Battito="3"/></TRACK>
+                </COLLECTION></DJ_PLAYLISTS>)").toRawUTF8());
+            const auto three = CollectionImporter::readRekordbox (*onThree);
+            if (three.size() == 1)
+                expectWithinAbsoluteError (three[0].firstBeat, 1.5, 1e-9, "anchored on beat 1");
         }
 
         beginTest ("Library import only fills what is missing");

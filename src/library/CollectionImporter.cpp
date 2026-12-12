@@ -3,6 +3,21 @@
 namespace bati::CollectionImporter
 {
 
+namespace
+{
+    /** FluidoDJ keeps a grid's anchor as the first downbeat, within one bar of the start
+        (a marker before the start, or bars later, moves by whole bars). */
+    Track anchorOnBar (Track t)
+    {
+        if (t.firstBeat >= 0.0 && t.bpm > 0.0)
+        {
+            const auto bar = 4.0 * 60.0 / t.bpm;
+            t.firstBeat = std::fmod (std::fmod (t.firstBeat, bar) + bar, bar);
+        }
+        return t;
+    }
+}
+
 juce::String getSourceName (Source s)
 {
     switch (s)
@@ -179,7 +194,7 @@ std::vector<Track> readTraktor (const juce::XmlElement& root)
             }
         }
 
-        result.push_back (t);
+        result.push_back (anchorOnBar (t));
     }
 
     return result;
@@ -203,15 +218,24 @@ std::vector<Track> readRekordbox (const juce::XmlElement& root)
         t.bpm = entry->getDoubleAttribute ("AverageBpm");
         t.key = MusicalKey::parse (entry->getStringAttribute ("Tonality"));
 
-        // First TEMPO marker: Inizio = position of a beat, in seconds.
+        // First TEMPO marker: Inizio = position of a beat, in seconds, and Battito = which
+        // beat of the bar it is (1-4).
         if (const auto* tempo = entry->getChildByName ("TEMPO"))
         {
             t.firstBeat = tempo->getDoubleAttribute ("Inizio", -1.0);
             if (t.bpm <= 0.0)
                 t.bpm = tempo->getDoubleAttribute ("Bpm");
+
+            const auto beat = tempo->getIntAttribute ("Battito", 1);
+            if (t.firstBeat >= 0.0 && t.bpm > 0.0 && beat >= 2 && beat <= 4)
+            {
+                t.firstBeat -= (beat - 1) * 60.0 / t.bpm;
+                if (t.firstBeat < 0.0)
+                    t.firstBeat += 4.0 * 60.0 / t.bpm;
+            }
         }
 
-        result.push_back (t);
+        result.push_back (anchorOnBar (t));
     }
 
     return result;

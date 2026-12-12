@@ -351,9 +351,11 @@ void ScrollingWaveform::paint (juce::Graphics& g)
 
         drawMarker (g, (float) ((deck.getCuePointSeconds() - leftTime) / spp), h, Palette::cue);
 
-        // GRID mode: beat lines (brighter every 4 beats).
-        if (deck.isGridEditing() && deck.hasBeatGrid())
+        // Beat grid: thin lines on every beat, stronger on beat 1 of each bar; brighter
+        // in GRID mode, where it is edited.
+        if (deck.hasBeatGrid())
         {
+            const auto editing = deck.isGridEditing();
             const auto period = 60.0 / deck.getBpm();
             const auto first = deck.getFirstBeat();
             const auto firstVisible = std::ceil ((leftTime - first) / period);
@@ -362,8 +364,8 @@ void ScrollingWaveform::paint (juce::Graphics& g)
             {
                 const auto x = (float) ((first + k * period - leftTime) / spp);
                 const auto bar = std::fmod (k, 4.0) == 0.0;
-                g.setColour (juce::Colours::white.withAlpha (bar ? 0.75f : 0.32f));
-                g.fillRect (x - 0.5f, 0.0f, bar ? 2.0f : 1.0f, h);
+                g.setColour (juce::Colours::white.withAlpha (editing ? (bar ? 0.75f : 0.32f) : (bar ? 0.42f : 0.14f)));
+                g.fillRect (x - 0.5f, 0.0f, bar && editing ? 2.0f : 1.0f, h);
             }
         }
 

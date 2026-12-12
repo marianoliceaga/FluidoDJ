@@ -173,6 +173,27 @@ public:
             expect (saved);
             expectWithinAbsoluteError (deck.nearestBeat (7.13), 7.13, 1e-6, "7.13 s is now a beat");
             expectWithinAbsoluteError (deck.getBpm(), 120.0, 1e-9, "BPM unchanged");
+
+            // Bars (2 s at 120 BPM) started at 0, 2, 4...: the nearest one, 6, moves to 6.13.
+            const auto here = deck.getPositionSeconds();
+            expectWithinAbsoluteError (deck.getFirstBeat(), std::fmod (here - 7.0, 2.0), 1e-6, "beat 1 moved by less than a beat");
+        }
+
+        beginTest ("Grid: bar here");
+        {
+            Deck deck;
+            deck.prepare (rate, block);
+            deck.setTrack (noiseTrack (30.0, 120.0, 0.0));
+            int saved = 0;
+            deck.onGridChanged = [&] { ++saved; };
+            deck.seekToSeconds (7.13);
+            play (deck, 0.02);
+            const auto here = deck.getPositionSeconds();
+            deck.setBarHere();
+            expectEquals (saved, 1);
+            expectWithinAbsoluteError (deck.getFirstBeat(), std::fmod (here, 2.0), 1e-6,
+                                       "the position is beat 1, kept as the first downbeat (within one bar)");
+            expectWithinAbsoluteError (deck.nearestBeat (here), here, 1e-6);
         }
 
         beginTest ("Hotcues are kept per file in the library");

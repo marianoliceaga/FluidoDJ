@@ -103,7 +103,7 @@ private:
     };
 
     std::array<HotcueButton, Deck::numHotcues> hotcueButtons;
-    juce::TextButton loopInButton, loopOutButton, loopHalveButton, loopDoubleButton, beatHereButton;
+    juce::TextButton loopInButton, loopOutButton, loopHalveButton, loopDoubleButton, beatHereButton, barHereButton;
     IconButton loopSizeButton, jumpBackButton, jumpForwardButton, gridButton;
     juce::Label gridLabel;
 

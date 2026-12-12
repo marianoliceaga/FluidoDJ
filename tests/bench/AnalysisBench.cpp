@@ -9,9 +9,11 @@
 //       With --genre, the style column is given to the analyser as the track's genre, as
 //       the app does when the tags have one.
 //
-// truth.csv columns: file,bpm,key,style. Leave bpm or key empty when unknown; the key
-// can be in any notation the app reads ("Am", "8A", "F# minor"). Use your own tracks by
-// writing a truth.csv for them.
+// truth.csv columns: file,bpm,key,style[,downbeat]. Leave bpm or key empty when unknown;
+// the key can be in any notation the app reads ("Am", "8A", "F# minor"). downbeat is the
+// time of beat 1 of any bar, in seconds; with it the beat grid is scored too (beat lines
+// within 10 ms, and beat 1 of the bar found). Use your own tracks by writing a truth.csv
+// for them.
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
@@ -25,7 +27,7 @@ using namespace bati;
 
 namespace
 {
-    struct Row { juce::String file, style; double bpm = 0.0; MusicalKey key; };
+    struct Row { juce::String file, style; double bpm = 0.0; MusicalKey key; double downbeat = -1.0; };
 
     /** Tonic (pitch class) of a key, found by inverting MusicalKey::fromPitchClass. */
     int tonicOf (const MusicalKey& key)
@@ -53,6 +55,8 @@ namespace
             row.bpm = cells[1].trim().getDoubleValue();
             row.key = cells.size() > 2 ? MusicalKey::parse (cells[2].trim()) : MusicalKey {};
             row.style = cells.size() > 3 ? cells[3].trim() : juce::String ("-");
+            if (cells.size() > 4 && cells[4].trim().isNotEmpty())
+                row.downbeat = cells[4].trim().getDoubleValue();
             rows.push_back (row);
         }
 
@@ -63,12 +67,24 @@ namespace
     {
         folder.createDirectory();
         juce::WavAudioFormat wav;
-        juce::String truth ("file,bpm,key,style\n");
+        juce::String truth ("file,bpm,key,style,downbeat\n");
         constexpr double rate = 44100.0;
 
         for (const auto& spec : bench::makeCorpus (count))
         {
-            const auto audio = bench::render (spec, rate);
+            auto audio = bench::render (spec, rate);
+
+            // Real tracks rarely start exactly on beat 1: cut 0-3 beats from the start
+            // (so it starts on beat 1, 2, 3 or 4) and put up to 1.5 s of silence before.
+            juce::Random random (spec.seed * 7919);
+            const auto beat = 60.0 / spec.bpm;
+            const auto cutBeats = (int) (spec.seed % 4);
+            const auto silence = random.nextDouble() * 1.5;
+            const auto cut = juce::jmin (audio.size(), (size_t) std::round (cutBeats * beat * rate));
+            audio.erase (audio.begin(), audio.begin() + (std::ptrdiff_t) cut);
+            audio.insert (audio.begin(), (size_t) std::round (silence * rate), 0.0f);
+            const auto downbeat = silence + (cutBeats == 0 ? 0.0 : (4 - cutBeats) * beat);
+
             const auto key = MusicalKey::fromPitchClass (spec.tonic, spec.major);
             const auto name = juce::String ((int) spec.seed).paddedLeft ('0', 3) + "_" + bench::styleName (spec.style) + ".wav";
             const auto file = folder.getChildFile (name);
@@ -89,7 +105,8 @@ namespace
 
             // Ambient tracks have no beat to speak of: only their key is scored.
             truth << name << "," << (spec.style == bench::Style::ambient ? juce::String() : juce::String (spec.bpm))
-                  << "," << key.toString (KeyNotation::musical) << "," << bench::styleName (spec.style) << "\n";
+                  << "," << key.toString (KeyNotation::musical) << "," << bench::styleName (spec.style)
+                  << "," << (spec.style == bench::Style::ambient ? juce::String() : juce::String (downbeat, 6)) << "\n";
             std::cout << name << "\n";
         }
 
@@ -101,10 +118,29 @@ namespace
     {
         int bpmCount = 0, bpmFine = 0, bpmExact = 0, bpmClose = 0, bpmOctave = 0;
         int keyCount = 0, keyExact = 0;
+        int gridCount = 0, gridBeat = 0, gridBar = 0;
         double keyScore = 0.0, seconds = 0.0;
 
-        void add (const Row& truth, double bpm, const MusicalKey& key)
+        void add (const Row& truth, double bpm, const MusicalKey& key, double firstBeat = -2.0)
         {
+            // The grid is scored at the true tempo only (a wrong tempo drifts anyway).
+            if (truth.downbeat >= 0.0 && truth.bpm > 0.0 && firstBeat > -2.0)
+            {
+                ++gridCount;
+                if (firstBeat >= 0.0 && std::abs (bpm - truth.bpm) <= 0.1)
+                {
+                    const auto period = 60.0 / truth.bpm;
+                    const auto beats = (firstBeat - truth.downbeat) / period;
+                    const auto nearest = std::round (beats);
+                    if (std::abs (beats - nearest) * period <= 0.010)
+                    {
+                        ++gridBeat;
+                        if (((juce::int64) nearest % 4 + 4) % 4 == 0)
+                            ++gridBar;
+                    }
+                }
+            }
+
             if (truth.bpm > 0.0)
             {
                 ++bpmCount;
@@ -139,7 +175,11 @@ namespace
                  + " x2/x3 " + pct (bpmOctave, bpmCount).paddedRight (' ', 7)
                  + " | key n=" + juce::String (keyCount).paddedRight (' ', 4)
                  + " exact " + pct (keyExact, keyCount).paddedRight (' ', 7)
-                 + " MIREX " + (keyCount > 0 ? juce::String (100.0 * keyScore / keyCount, 1) + "%" : juce::String ("-"));
+                 + " MIREX " + (keyCount > 0 ? juce::String (100.0 * keyScore / keyCount, 1) + "%" : juce::String ("-")).paddedRight (' ', 7)
+                 + (gridCount > 0 ? " | grid n=" + juce::String (gridCount).paddedRight (' ', 4)
+                                      + " beat " + pct (gridBeat, gridCount).paddedRight (' ', 7)
+                                      + " bar " + pct (gridBar, gridCount)
+                                  : juce::String());
         }
     };
 
@@ -161,7 +201,7 @@ namespace
         {
             const auto file = juce::File::isAbsolutePath (row.file) ? juce::File (row.file)
                                                                    : truthCsv.getSiblingFile (row.file);
-            double bpm = 0.0;
+            double bpm = 0.0, firstBeat = -2.0; // -2 = not scored (other programs)
             MusicalKey key;
             double seconds = 0.0;
 
@@ -179,14 +219,16 @@ namespace
                 seconds = (juce::Time::getMillisecondCounterHiRes() - start) / 1000.0;
                 bpm = result.bpm;
                 key = result.key;
+                firstBeat = result.firstBeat;
             }
 
             std::cout << file.getFileName() << "," << bpm << "," << key.toString (KeyNotation::musical)
-                      << "  (truth " << row.bpm << " " << row.key.toString (KeyNotation::musical) << ")\n";
+                      << " grid " << firstBeat << "  (truth " << row.bpm << " " << row.key.toString (KeyNotation::musical)
+                      << " " << row.downbeat << ")\n";
 
-            byStyle[row.style].add (row, bpm, key);
+            byStyle[row.style].add (row, bpm, key, firstBeat);
             byStyle[row.style].seconds += seconds;
-            all.add (row, bpm, key);
+            all.add (row, bpm, key, firstBeat);
             all.seconds += seconds;
         }
 
