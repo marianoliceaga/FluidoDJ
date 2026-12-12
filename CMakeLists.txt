@@ -240,7 +240,7 @@ target_sources(FluidoDJ PRIVATE
     src/app/Licence.cpp
     src/analysis/AnalysisQueue.cpp
     src/analysis/TrackAnalyzer.cpp
-    src/audio/AlbumWallChannel.cpp
+    src/audio/AlbumWallAutomation.cpp
     src/audio/AudioEngine.cpp
     src/audio/TrackRepair.cpp
     src/audio/ChannelStrip.cpp
@@ -379,7 +379,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/StreamingTests.cpp
     tests/BeatportTests.cpp
     tests/GenreTests.cpp
-    tests/AlbumWallChannelTests.cpp
+    tests/AlbumWallAutomationTests.cpp
     tests/AlbumWallFormTests.cpp
     tests/HandoffTests.cpp
     tests/AutoDjTests.cpp
@@ -417,7 +417,7 @@ target_sources(FluidoDJTests PRIVATE
     src/control/MidiMapping.cpp
     src/app/Settings.cpp
     src/app/Licence.cpp
-    src/audio/AlbumWallChannel.cpp
+    src/audio/AlbumWallAutomation.cpp
     src/audio/AudioEngine.cpp
     src/audio/TrackRepair.cpp
     src/i18n/Localisation.cpp

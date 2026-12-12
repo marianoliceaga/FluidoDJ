@@ -30,7 +30,8 @@ MasterDynamics::MasterDynamics (double sampleRate, DynamicsOptions o)
       attackCoef (coefficient (o.attackSec, sampleRate)),
       releaseCoef (coefficient (o.releaseSec, sampleRate)),
       limiterReleaseCoef (coefficient (o.limiterReleaseSec, sampleRate)),
-      averageCoef (coefficient (1.0, sampleRate))
+      averageCoef (coefficient (1.0, sampleRate)),
+      switchCoef (1.0 - coefficient (switchSec, sampleRate))
 {
     const auto size = (size_t) delay + 1;
     lineL.assign (size, 0.0f);
@@ -46,6 +47,13 @@ void MasterDynamics::process (float* left, float* right, int numSamples, bool en
     const auto size = (long long) delay + 1;
     const auto qsize = minQueue.size();
 
+    // The very first block starts where it is asked to, without gliding.
+    if (! started)
+    {
+        amount = enabled ? 1.0 : 0.0;
+        started = true;
+    }
+
     for (int i = 0; i < numSamples; ++i)
     {
         double l = left[i], r = right[i];
@@ -56,9 +64,11 @@ void MasterDynamics::process (float* left, float* right, int numSamples, bool en
         const auto c = target < reductionDb ? attackCoef : releaseCoef;
         reductionDb = c * reductionDb + (1.0 - c) * target;
 
-        if (enabled)
+        // Switching on or off glides over a few hundred milliseconds, so nothing jumps.
+        amount += ((enabled ? 1.0 : 0.0) - amount) * switchCoef;
+        if (amount > 1.0e-4)
         {
-            const auto g = fromDb (reductionDb);
+            const auto g = fromDb (reductionDb * amount);
             l *= g;
             r *= g;
         }
@@ -89,16 +99,21 @@ void MasterDynamics::process (float* left, float* right, int numSamples, bool en
 
         // Out goes the sample from `delay` samples ago.
         const auto outSlot = (size_t) ((n + 1) % size);
-        const auto gain = enabled ? envelope : 1.0;
-        averageGain = averageCoef * averageGain + (1.0 - averageCoef) * (enabled ? fromDb (reductionDb) * envelope : 1.0);
-        left[i] = (float) (lineL[outSlot] * gain);
-        right[i] = (float) (lineR[outSlot] * gain);
+        const auto gain = 1.0 + (envelope - 1.0) * amount;
+        const auto inL = (double) lineL[outSlot], inR = (double) lineR[outSlot];
+        const auto dry = left[i], dryR = right[i]; // before the compressor, `delay` samples ahead
+        left[i] = (float) (inL * gain);
+        right[i] = (float) (inR * gain);
+
+        // Loudness in and out, so the gain shown is what the ear gets (kicks weigh most).
+        averageIn = averageCoef * averageIn + (1.0 - averageCoef) * 0.5 * ((double) dry * dry + (double) dryR * dryR);
+        averageOut = averageCoef * averageOut + (1.0 - averageCoef) * 0.5 * ((double) left[i] * left[i] + (double) right[i] * right[i]);
         lineL[slot] = (float) l;
         lineR[slot] = (float) r;
         ++n;
     }
 
-    shownGainDb = toDb (averageGain);
+    shownGainDb = averageIn > 1.0e-12 ? std::min (0.0, 10.0 * std::log10 (std::max (averageOut, 1.0e-24) / averageIn)) : 0.0;
 }
 
 } // namespace bati::autodj

@@ -9,14 +9,13 @@
 namespace bati::autodj
 {
 
-/** The deck that gets AlbumWall's track on Take Over: the one not playing; when neither
-    plays, the focused one; when both play, none (-1). */
-int takeOverDeck (bool playingA, bool playingB, int focusedDeck);
+/** How far from the middle the crossfader must be to count as on one side. */
+inline constexpr float crossfaderSideMin = 0.1f;
 
-/** The deck AlbumWall takes over again on Back to AlbumWall: the only one playing; with
-    both playing, the sync master if it plays, otherwise the one heard louder (`heard` is
+/** The deck AlbumWall takes on Back to AlbumWall: the only one playing; with both playing,
+    the one the crossfader is on the side of, otherwise the one heard louder (`heard` is
     each deck's gain to the master). -1 when none plays. */
-int backSourceDeck (bool playingA, bool playingB, int masterDeck, float heardA, float heardB);
+int backSourceDeck (bool playingA, bool playingB, float crossfader, float heardA, float heardB);
 
 /** What a deck is playing, as AlbumWall hears it. */
 struct Heard

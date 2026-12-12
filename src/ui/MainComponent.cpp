@@ -107,7 +107,6 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
         else
             albumWall.takeOver();
     };
-    albumWall.focusedDeck        = [this] { return deckFocus.get(); };
     libraryPanel.onReturnFocus   = [this] { grabKeyboardFocus(); };
 
     logo = juce::ImageCache::getFromMemory (BinaryData::FluidoDJLogo_png, BinaryData::FluidoDJLogo_pngSize);
@@ -317,8 +316,7 @@ void MainComponent::resized()
     decksHeight = juce::jmin (decksHeight, area.getHeight() - minLibraryHeight - gap);
 
     auto decksRow = area.removeFromTop (decksHeight);
-    const auto mixerWidth = juce::jlimit (440, 580, juce::roundToInt ((float) decksRow.getWidth() * 0.34f))
-                          + MixerPanel::albumWallWidth + 12;
+    const auto mixerWidth = juce::jlimit (440, 580, juce::roundToInt ((float) decksRow.getWidth() * 0.34f));
     const auto deckWidth  = (decksRow.getWidth() - mixerWidth - 2 * gap) / 2;
     deckA.setBounds (decksRow.removeFromLeft (deckWidth));
     deckB.setBounds (decksRow.removeFromRight (deckWidth));

@@ -120,10 +120,13 @@ private:
 };
 
 //==============================================================================
-/** Runs AlbumWall on its mixer channel: the session (plan, replacements, endless extension),
-    the player that mixes it, the analysis of upcoming tracks and the channel's two players,
-    and the panel's actions on the session. Sends a change message (async) whenever the plan,
-    the player or the search change. Message thread. */
+/** Runs AlbumWall on decks A and B: the session (plan, replacements, endless extension),
+    the player that mixes it on the two decks (moving their mixer controls), the analysis of
+    upcoming tracks, and the panel's actions on the session. Sends a change message (async)
+    whenever the plan, the player or the search change. Message thread.
+
+    While it plays, the DJ's Play/Pause, Cue or Load on a deck is a Take Over (ignored in
+    the middle of a transition). */
 class AlbumWallController : public juce::ChangeBroadcaster,
                             private juce::Timer,
                             private juce::ChangeListener
@@ -177,35 +180,34 @@ public:
     bool isNormalizing() const { return normalize; }
 
     //== Take Over / Back to AlbumWall ===============================================
-    /** The deck Take Over would give the track to, or -1 when it cannot now: AlbumWall is
-        not playing, it is in a transition or a drop, or both decks play. */
+    /** The deck Take Over gives the DJ, or -1 when it cannot now: AlbumWall is not on the
+        decks, it is in a transition or a drop, or the other deck sounds too. It is the
+        silent deck (not playing, or with the crossfader on the other side). */
     int takeOverTarget() const;
     bool canTakeOver() const { return takeOverTarget() >= 0; }
 
-    /** "Tomar el control": the track playing moves to a deck at the same position, tempo
-        and level (the deck gets the strip's EQ, filter and volume, and the crossfader moves
-        if it would hide it), and AlbumWall stops, keeping its plan. False when it cannot. */
+    /** "Tomar el control": AlbumWall lets go of the decks without touching them. The deck
+        playing goes on as it is; the silent one is the DJ's. AlbumWall keeps its plan.
+        False when it cannot. */
     bool takeOver();
 
     /** From Take Over until Back to AlbumWall: the DJ mixes by hand. */
     bool isTakenOver() const { return manual.has_value(); }
 
-    /** The deck Back to AlbumWall would take the track from, or -1 when none plays or
-        AlbumWall is playing. */
+    /** The deck Back to AlbumWall would take, or -1 when none plays or AlbumWall plays. */
     int backSource() const;
     bool canGoBack() const { return backSource() >= 0; }
 
-    /** "Volver a AlbumWall": the track playing on a deck moves into AlbumWall at the same
-        position and tempo; AlbumWall follows it with a track that suits it and mixes into
-        it at its end (Skip: now), then plans the rest again towards the session's curve,
-        whose clock kept running. With no session, one is made from the form first. */
+    /** "Volver a AlbumWall": AlbumWall takes the deck playing as it is (no copy, no cut),
+        follows it with a track that suits it on the other deck and mixes into it at its
+        end (Skip: now), then plans the rest again towards the session's curve, whose
+        clock kept running. If the other deck plays too it fades out. The crossfader goes
+        to the middle, the deck's Gain making up for it. With no session, one is made from
+        the form first. */
     bool backToAlbumWall();
 
-    /** True while a track moves between AlbumWall and a deck. */
-    bool isHandingOver() const { return handing.has_value(); }
-
-    /** The deck with the keyboard focus, for Take Over when both decks are free. */
-    std::function<int()> focusedDeck;
+    /** How long the other deck takes to fade out on Back to AlbumWall. */
+    static constexpr double otherFadeSec = 3.0;
 
     //== Plan edits ==================================================================
     /** The last entry that started (everything up to it stays), or -1. */
@@ -262,10 +264,17 @@ private:
     void streamAnalysed (const juce::String& id, std::optional<autodj::AnalysisSummary>);
     void libraryChanged();
     void tidyDownloads();
-    int playingVoice() const;
     bool resumeFrom (int deckIndex);
-    void finishHandover();
     void countPlaysByHand (double seconds);
+    /** AlbumWall takes the decks: crossfader to the middle (if it did not have them),
+        Normalizar's dynamics on the master. */
+    void beginDriving();
+    /** A deck plays and the crossfader lets it through. */
+    bool sounds (int deckIndex) const;
+    /** The DJ's Play/Pause, Cue or Load on a deck: a Take Over first while AlbumWall plays. */
+    bool allowDeckAction (int deckIndex);
+    /** What a deck shows for one of AlbumWall's tracks. */
+    TrackInfo infoFor (const autodj::CandidateTrack&, const juce::File&) const;
 
     AudioEngine& engine;
     Library& library;
@@ -311,14 +320,11 @@ private:
         int keep = -1;
     };
     std::optional<Manual> manual;
-    double normalizeDb = 0.0;                // Normalizar's gain when AlbumWall last handed a track over
+    double normalizeDb = 0.0;                // Normalizar's gain (dB, <= 0) at the last Take Over
 
-    struct Handing
-    {
-        AudioEngine::Handover direction = AudioEngine::Handover::toDeck;
-        int deck = 0, voice = 0;
-    };
-    std::optional<Handing> handing;
+    // Back to AlbumWall with both decks playing: the other one fades out, then stops.
+    struct FadingOut { int deck = 0; };
+    std::optional<FadingOut> fadingOut;
     bool pendingBack = false;                // Back to AlbumWall waits for a session to be made
     std::map<juce::String, double> heardByHand; // seconds each file played on the decks
     juce::StringArray playedByHand;          // ids of the tracks played long enough by hand

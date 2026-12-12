@@ -354,7 +354,6 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 "No tracks fit the session." = "Ningún tema encaja en la sesión."
 "Normalize" = "Normalizar"
 "Levels every track to the same loudness and keeps the peaks under -3 dB" = "Nivela todos los temas al mismo volumen y mantiene los picos debajo de -3 dB"
-"Crossfader side of the AlbumWall channel (none: straight to the master)" = "Lado del crossfader del canal AlbumWall (ninguno: directo al master)"
 
 "124, a ramp 124>128 or a range 120-124" = "124, una rampa 124>128 o un rango 120-124"
 "A drop on the next beat: build-up, a beat of silence, then the next track or this one again" = "Un drop en el próximo golpe: subida, un golpe de silencio y después la pista siguiente o esta otra vez"
@@ -442,8 +441,8 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 "Back to AlbumWall" = "Volver a AlbumWall"
 "AlbumWall: Take Over" = "AlbumWall: tomar el control"
 "You're mixing by hand" = "Estás mezclando a mano"
-"Moves the track playing to a free deck, at the same point and without a cut; AlbumWall stops and keeps its plan" = "Pasa la pista que suena a una bandeja libre, en el mismo punto y sin corte; AlbumWall se detiene y guarda su plan"
-"AlbumWall takes the track playing on the deck, picks one that suits it and mixes into it at its end" = "AlbumWall toma la pista que suena en la bandeja, elige una que encaje y la mezcla al final"
+"The deck playing goes on as it is and the silent deck is yours; AlbumWall stops and keeps its plan" = "La bandeja que suena sigue igual y la que está en silencio queda para vos; AlbumWall se detiene y guarda su plan"
+"AlbumWall takes the deck playing as it is, puts a track that suits it on the other deck and mixes into it at its end" = "AlbumWall toma la bandeja que suena tal como está, pone en la otra una pista que encaje y la mezcla al final"
 "Activate" = "Activar"
 "Activated. Enjoy FluidoDJ!" = "Activada. ¡Disfrutá FluidoDJ!"
 "Activating..." = "Activando..."
