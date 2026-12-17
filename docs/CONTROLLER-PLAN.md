@@ -175,7 +175,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Yaeltex MiniMixxx | MIDI | done |
 
 FluidoDJ also has presets Mixxx lacks: Pioneer DDJ-RB, AlphaTheta DDJ-FLX2, Hercules DJControl
-Inpulse 200 MK3, Numark Mixtrack Go, Numark Party Mix II.
+Inpulse 200 MK3, Numark Mixtrack Go, Numark Party Mix II, Behringer CMD STUDIO 2a.
 
 ## Not mapped
 

@@ -102,13 +102,15 @@ public:
                 }
 
                 // The same control in the same mode does one thing (DDJ-200's TRANSITION FX
-                // routes the effect to both decks, then switches it).
+                // routes the effect to both decks, then switches it; a one-shot shift turns
+                // itself off with the shifted action).
                 for (size_t i = 0; i < p.mappings.size(); ++i)
                     for (size_t j = i + 1; j < p.mappings.size(); ++j)
                     {
                         const auto& a = p.mappings[i];
                         const auto& b = p.mappings[j];
-                        if (a.sameControl (b) && a.when == b.when)
+                        const auto clearsShift = [] (const MidiMapping& m) { return m.target.id == "set.shift.off"; };
+                        if (a.sameControl (b) && a.when == b.when && ! clearsShift (a) && ! clearsShift (b))
                             expect (a.target.id == MidiSpecial::fxRouteOnly && b.target.id == "deck.fx",
                                     p.name + ": " + a.describeControl() + " " + a.target.toString() + " / " + b.target.toString());
                     }
@@ -160,6 +162,8 @@ public:
             expectEquals (idFor ("LPMiniMK3 MIDI"), juce::String ("novation-launchpad-mini-mk3"));
             expectEquals (idFor ("Keystation 49"), juce::String ("-"));
             expectEquals (idFor ("DDJ-SB3"), juce::String ("pioneer-ddj-sb3"));
+            expectEquals (idFor ("CMD Studio 2a"), juce::String ("behringer-cmd-studio-2a"));
+            expectEquals (idFor ("CMD STUDIO 4a"), juce::String ("behringer-cmd-studio-4a"));
             expectEquals (idFor ("Unknown Box 3000"), juce::String ("-"));
         }
 
@@ -253,6 +257,53 @@ public:
             expect (party.applyVariableTarget ("set.padB.sampler"));
             expectEquals (targets (party, note (6, 0x15)).joinIntoString (","), juce::String ("global.sampler6"));
             expectEquals (targets (party, note (5, 0x15)).joinIntoString (","), juce::String ("deck.hotcue2@0"));
+        }
+
+        beginTest ("CMD STUDIO 2a: one-shot MODE shift and ASSIGN modes");
+        {
+            ControllerState cmd (ControllerPresets::findFor ("CMD Studio 2a"));
+            expect (cmd.preset != nullptr);
+            if (cmd.preset == nullptr)
+                return;
+
+            const auto press = [&] (const juce::MidiMessage& m)
+            {
+                const auto list = targets (cmd, m);
+                for (const auto& t : list)
+                    cmd.applyVariableTarget (t.upToFirstOccurrenceOf ("@", false, false));
+                return list.joinIntoString (",");
+            };
+
+            expectEquals (press (note (1, 0x02)), juce::String ("deck.play@0"));
+            expectEquals (press (note (1, 0x32)), juce::String ("deck.play@1"));
+            expectEquals (press (note (1, 0x16)), juce::String ("library.load@0"));
+            expectEquals (press (note (1, 0x3C)), juce::String ("deck.hotcue3@1"));
+            expectEquals (press (note (1, 0x42)), juce::String ("global.sampler8"));
+            expectEquals (press (note (1, 0x0E)), juce::String ("global.sampler1"));
+            expectEquals (press (cc (1, 0x33, 65)), juce::String ("deck.jog@1"));
+
+            // MODE, then LOAD: AlbumWall, and the shift is gone again.
+            expectEquals (press (note (1, 0x23)), juce::String ("cycle.shift"));
+            expect (press (note (1, 0x46)).startsWith ("global.albumWallToggle"));
+            expectEquals (press (note (1, 0x46)), juce::String ("library.load@1"));
+
+            // MODE, then a hot cue deletes it; MODE twice cancels.
+            press (note (1, 0x23));
+            expect (press (note (1, 0x0A)).startsWith ("deck.deleteHotcue1@0"));
+            press (note (1, 0x23));
+            press (note (1, 0x23));
+            expectEquals (press (note (1, 0x0A)), juce::String ("deck.hotcue1@0"));
+
+            // ASSIGN A: loop mode on the left deck only; pressed again, back to tempo.
+            expectEquals (press (note (1, 0x06)), juce::String ("deck.nudgeDown@0"));
+            press (note (1, 0x08));
+            expectEquals (press (note (1, 0x06)), juce::String ("deck.loopIn@0"));
+            expectEquals (press (note (1, 0x36)), juce::String ("deck.nudgeDown@1"));
+            expectEquals (targets (cmd, cc (1, 0x05, 65)).size(), 0);
+            press (note (1, 0x09));
+            expectEquals (press (cc (1, 0x05, 65)), juce::String ("fx.amount@0"));
+            press (note (1, 0x09));
+            expectEquals (press (cc (1, 0x05, 65)), juce::String ("deck.tempo@0"));
         }
 
         beginTest ("A SHIFT button the app holds (Traktor Kontrol X1 MK2)");
