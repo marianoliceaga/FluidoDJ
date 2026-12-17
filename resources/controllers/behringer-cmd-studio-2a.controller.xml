@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Behringer CMD STUDIO 2a. Message numbers only (facts about the hardware); the layout
+     below is FluidoDJ's own. Behringer's MIDI table could not be downloaded, and Mixxx ships
+     no 2a mapping, so the numbers come from:
+       - the MIT-licensed community Mixxx mapping github.com/smhg/mixxx-behringer-cmd-studio-2a
+         (transport, jog, pitch, EQ, volume, crossfader, browser, LOAD, VINYL, MODE, ASSIGN);
+       - the VirtualDJ forum thread "Behringer CMD Studio 2A mapping" (HOTCUES and SAMPLES,
+         listed from Behringer's documentation; right-hand SAMPLE 4 = 0x42 checked by an owner).
+     Least certain: the SAMPLES pads skip 0x10 / 0x40, and which of 0x16 / 0x17 is LOAD and
+     which is the headphone CUE (the community mapping and its own LED list disagree).
+     Everything is on MIDI channel 1 (the factory default; VirtualDJ moves it to 4). The
+     right-hand deck uses the left-hand numbers + 0x30. LEDs light with 1, not 127.
+     The 2a has no SHIFT: MODE arms a one-shot shift (the next shifted button turns it off;
+     MODE again cancels). ASSIGN A / B switch PITCH and PITCH BEND to loop / FX mode and back.
+     SHIFT + LOAD: AlbumWall Take Over / Back. No filter, gain or master knob on the unit. -->
+<CONTROLLER id="behringer-cmd-studio-2a" name="Behringer CMD STUDIO 2a" match="cmdstudio2a"
+            lacks="mixer.filter"
+            source="Community Mixxx mapping (MIT) and VirtualDJ forum (message numbers only)" verified="no">
+  <VAR name="shift" values="off on"/>
+  <VAR name="knobA" values="tempo loop fx"/>
+  <VAR name="knobB" values="tempo loop fx"/>
+  <GLOBAL ch="1">
+    <MAP note="0x23" target="cycle.shift"/>
+    <MAP note="0x22" target="deck.vinyl" on="0x01" when="shift=off"/>
+    <MAP note="0x22" target="global.quantize" on="0x01" when="shift=on"/>
+    <MAP note="0x22" target="set.shift.off" when="shift=on"/>
+    <MAP note="0x24" target="library.up"/>
+    <MAP note="0x27" target="library.down"/>
+    <MAP note="0x25" target="library.mode"/>
+    <MAP note="0x26" target="library.search"/>
+    <MAP cc="0x20" target="master.crossfader"/>
+    <MAP cc="0x21" target="master.phones"/>
+  </GLOBAL>
+  <DECKS ch="1 1">
+    <!-- Transport -->
+    <MAP note="0x02 0x32" target="deck.play" on="0x01" when="shift=off"/>
+    <MAP note="0x02 0x32" target="deck.keyLock" on="0x01" when="shift=on"/>
+    <MAP note="0x02 0x32" target="set.shift.off" when="shift=on"/>
+    <MAP note="0x01 0x31" target="deck.cue" on="0x01" when="shift=off"/>
+    <MAP note="0x01 0x31" target="deck.loop" on="0x01" when="shift=on"/>
+    <MAP note="0x01 0x31" target="set.shift.off" when="shift=on"/>
+    <MAP note="0x04 0x34" target="deck.sync" on="0x01" when="shift=off"/>
+    <MAP note="0x04 0x34" target="deck.master" on="0x01" when="shift=on"/>
+    <MAP note="0x04 0x34" target="set.shift.off" when="shift=on"/>
+    <MAP note="0x16 0x46" target="library.load" when="shift=off"/>
+    <MAP note="0x16 0x46" target="global.albumWallToggle" when="shift=on"/>
+    <MAP note="0x16 0x46" target="set.shift.off" when="shift=on"/>
+    <MAP note="0x17 0x47" target="deck.headphoneCue" on="0x01"/>
+
+    <!-- Jog: touch + VINYL scratches; otherwise it nudges -->
+    <MAP cc="0x03 0x33" mode="relative64" target="deck.jog"/>
+    <MAP note="0x03 0x33" target="deck.jogTouch"/>
+
+    <!-- ASSIGN A = loop mode, ASSIGN B = FX mode; pressing the lit one goes back to tempo -->
+    <MAP note="0x08 0x38" target="set.knob{deck}.loop" when="knob{deck}=tempo"/>
+    <MAP note="0x08 0x38" target="set.knob{deck}.loop" when="knob{deck}=fx"/>
+    <MAP note="0x08 0x38" target="set.knob{deck}.tempo" when="knob{deck}=loop"/>
+    <MAP note="0x09 0x39" target="set.knob{deck}.fx" when="knob{deck}=tempo"/>
+    <MAP note="0x09 0x39" target="set.knob{deck}.fx" when="knob{deck}=loop"/>
+    <MAP note="0x09 0x39" target="set.knob{deck}.tempo" when="knob{deck}=fx"/>
+
+    <!-- PITCH knob (endless) and PITCH BEND -/+ in each mode -->
+    <MAP cc="0x05 0x35" mode="relative64" invert="yes" target="deck.tempo" when="knob{deck}=tempo"/>
+    <MAP note="0x06 0x36" target="deck.nudgeDown" when="knob{deck}=tempo"/>
+    <MAP note="0x07 0x37" target="deck.nudgeUp" when="knob{deck}=tempo"/>
+    <MAP note="0x06 0x36" target="deck.loopIn" when="knob{deck}=loop"/>
+    <MAP note="0x07 0x37" target="deck.loopOut" when="knob{deck}=loop"/>
+    <MAP cc="0x05 0x35" mode="relative64" target="fx.amount" when="knob{deck}=fx"/>
+    <MAP note="0x06 0x36" target="deck.fx" on="0x01" when="knob{deck}=fx"/>
+    <MAP note="0x07 0x37" target="deck.fxNext" when="knob{deck}=fx"/>
+
+    <!-- Pads: HOTCUES 1-4 (SHIFT deletes), SAMPLES 1-4 = sampler 1-4 left, 5-8 right -->
+    <PADS note="0x0A 0x3A" count="4" target="deck.hotcue{n}" on="0x01" when="shift=off"/>
+    <PADS note="0x0A 0x3A" count="4" target="deck.deleteHotcue{n}" when="shift=on"/>
+    <PADS note="0x0A 0x3A" count="4" target="set.shift.off" when="shift=on"/>
+    <PADS note="0x0E 0x3E" count="2" first="1 5" target="global.sampler{n}" on="0x01"/>
+    <PADS note="0x11 0x41" count="2" first="3 7" target="global.sampler{n}" on="0x01"/>
+
+    <!-- Mixer -->
+    <MAP cc="0x13 0x43" target="mixer.high"/>
+    <MAP cc="0x14 0x44" target="mixer.mid"/>
+    <MAP cc="0x15 0x45" target="mixer.low"/>
+    <MAP cc="0x18 0x48" target="mixer.volume"/>
+  </DECKS>
+</CONTROLLER>

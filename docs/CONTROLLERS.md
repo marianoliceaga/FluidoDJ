@@ -84,6 +84,7 @@ The file format is described in `src/control/HidReport.h`.
 | Vestax VCI-400 | contains `VCI-400` | Numbers from the Mixxx mapping | No |
 | Behringer CMD Micro | contains `CMD Micro` | Numbers from the Mixxx mapping; no EQ, filter, hot cues or sampler | No |
 | Behringer CMD STUDIO 4a | contains `CMD STUDIO 4a` | Numbers from the Mixxx mapping; no sampler | No |
+| Behringer CMD STUDIO 2a | contains `CMD STUDIO 2a` | Numbers from the MIT community Mixxx mapping (smhg) and the VirtualDJ forum (pads); Mixxx ships no 2a mapping. MODE = one-shot SHIFT (SHIFT + LOAD = AlbumWall, SHIFT + HOTCUE deletes, SHIFT + PLAY = Key Lock, SHIFT + CUE = loop on/off, SHIFT + SYNC = master, SHIFT + VINYL = quantize). ASSIGN A / B turn PITCH and PITCH BEND into loop (in / out) or FX (on, next, amount). SAMPLES = sampler 1-4 left, 5-8 right. Least certain: SAMPLES pad numbers, LOAD vs headphone CUE (0x16 / 0x17). No filter | No |
 | Behringer BCD2000 / BCD3000 | contains `BCD2000` or `BCD3000` | Numbers from the Mixxx mapping; no filter, hot cues or sampler | No |
 | American Audio VMS2 | contains `VMS2` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
 | American Audio VMS4 / VMS4.1 | contains `VMS4` | Numbers from the Mixxx mapping; jog wheels send their position: not read yet; faders work inside the unit | No |
