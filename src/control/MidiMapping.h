@@ -61,6 +61,7 @@ namespace MidiSpecial
     inline constexpr const char* none      = "none";           // a user's "do nothing" over a built-in control
     inline constexpr const char* setPrefix = "set.";           // "set.padA.loop": a controller variable
     inline constexpr const char* cyclePrefix = "cycle.";       // "cycle.padA": next value of the variable
+    inline constexpr const char* holdPrefix = "hold.";         // "hold.shift.on": held = that value, released = the first
 
     bool isSpecial (const juce::String& id);
 }

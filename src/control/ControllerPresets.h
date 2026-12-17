@@ -28,12 +28,16 @@ namespace bati
             <MAP cc="0x00" target="deck.tempo" invert="yes"/>
             <PADS note="0x00" count="8" target="deck.hotcue{n}" first="1"/>
             <MAP note="0x14" target="global.sampler{n}" when="pad{deck}=sampler"/>
+            <MAP note="0x15" target="deck.deleteHotcue1" when="pad{deck}=hotcue,shift=on"/>
+                                                     (when: every comma-separated condition holds)
           </DECKS>
         </CONTROLLER>
 
     More elements and attributes:
 
         <INIT bytes="F0 00 20 7F 03 01 F7"/>       (sent when the controller is found: SysEx, LED modes)
+        <MAP note="0x40" target="hold.shift.on"/>   (a SHIFT button the software handles: VAR "shift"
+                                                     is "on" while held, its first value once released)
         <MAP note="0x36" target="deck.jogTouch"/>   (top of the jog touched: scratch in vinyl mode)
         <MAP cc="0x21" mode="relative64" ticks="2048" target="deck.jog"/>  (ticks: steps per turn)
         <MAP pitch="yes" target="deck.tempo"/>      (the channel's 14-bit pitch bend)
@@ -91,8 +95,9 @@ struct ControllerState
 
     bool conditionHolds (const juce::String& when) const;
 
-    /** Handles set./cycle. targets; returns false for any other target. */
-    bool applyVariableTarget (const juce::String& targetId);
+    /** Handles set./cycle./hold. targets (set. and cycle. act on the press only); returns
+        false for any other target. */
+    bool applyVariableTarget (const juce::String& targetId, bool down = true);
 };
 
 class ControllerPresets
