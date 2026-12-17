@@ -306,6 +306,49 @@ public:
             expectEquals (press (cc (1, 0x05, 65)), juce::String ("deck.tempo@0"));
         }
 
+        beginTest ("A SHIFT button the app holds (Traktor Kontrol X1 MK2)");
+        {
+            const auto* x1 = ControllerPresets::findForHid (0x17cc, 0x1220);
+            expect (x1 != nullptr && x1->id == "native-instruments-traktor-kontrol-x1-mk2");
+            ControllerState state (x1);
+
+            expectEquals (targets (state, note (1, 0x1F)).joinIntoString (","), juce::String ("deck.play@0"));
+            expectEquals (targets (state, note (2, 0x16)).joinIntoString (","), juce::String ("library.load@1"));
+            expectEquals (targets (state, cc (1, 0x02, 64)).joinIntoString (","), juce::String ("fx.amount@0"));
+            expectEquals (targets (state, note (1, 0x18)).joinIntoString (","), juce::String ("deck.hotcue1@0"));
+            expectEquals (targets (state, note (3, 0x10)).joinIntoString (","), juce::String ("hold.shift.on"));
+
+            expect (state.applyVariableTarget ("hold.shift.on", true));
+            expectEquals (targets (state, note (2, 0x16)).joinIntoString (","), juce::String ("global.albumWallToggle"));
+            expectEquals (targets (state, cc (1, 0x02, 64)).joinIntoString (","), juce::String ("mixer.high@0"));
+            expectEquals (targets (state, note (1, 0x18)).joinIntoString (","), juce::String ("deck.deleteHotcue1@0"));
+            expectEquals (targets (state, note (1, 0x1F)).joinIntoString (","), juce::String ("deck.play@0"));
+
+            expect (state.applyVariableTarget ("hold.shift.on", false));
+            expectEquals (targets (state, note (2, 0x16)).joinIntoString (","), juce::String ("library.load@1"));
+
+            // set. acts on the press only; pads in sampler mode ignore SHIFT.
+            expect (state.applyVariableTarget ("set.padB.sampler", false));
+            expectEquals (targets (state, note (2, 0x19)).joinIntoString (","), juce::String ("deck.hotcue2@1"));
+            state.applyVariableTarget ("set.padB.sampler");
+            expectEquals (targets (state, note (2, 0x19)).joinIntoString (","), juce::String ("global.sampler6"));
+            state.applyVariableTarget ("hold.shift.on");
+            expectEquals (targets (state, note (2, 0x19)).joinIntoString (","), juce::String ("global.sampler6"));
+
+            // The real report: SHIFT is byte 19 bit 0x04, deck A's PLAY byte 21 bit 0x01.
+            juce::MemoryBlock before (23, true), after (23, true);
+            static_cast<juce::uint8*> (after.getData())[19] = 0x04;
+            static_cast<juce::uint8*> (after.getData())[21] = 0x01;
+            const auto messages = x1->hid.decode (before, after, 1);
+            bool shift = false, play = false;
+            for (const auto& m : messages)
+            {
+                shift = shift || (m.isNoteOn() && m.getChannel() == 3 && m.getNoteNumber() == 0x10);
+                play = play || (m.isNoteOn() && m.getChannel() == 1 && m.getNoteNumber() == 0x1F);
+            }
+            expect (shift && play);
+        }
+
         beginTest ("Mapping options are saved");
         {
             MidiMapping m;

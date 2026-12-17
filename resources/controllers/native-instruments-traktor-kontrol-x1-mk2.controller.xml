@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Native Instruments Traktor Kontrol X1 MK2 (USB HID 17cc:1220), in its normal (HID) mode.
+     Byte and bit positions only (facts about the hardware), read from a community Mixxx HID
+     script; the layout is FluidoDJ's own. Everything in input report 1 (knobs 12 bits, the
+     encoders 4-bit positions that wrap); LEDs (one byte each, pads one byte per colour) in output
+     report 0x80. SHIFT is handled by FluidoDJ (hold.shift.on).
+     Left half = deck A, right half = deck B. FX knobs: dry/wet, FX parameter, filter, volume;
+     with SHIFT: gain, high, mid, low. FX buttons: FX on/off (SHIFT: next effect), headphone cue,
+     loop halve and double (SHIFT: beat jump back and forward). The FX assign buttons 1 and 2
+     switch the pads between hot cues and sampler (deck A slots 1-4, deck B slots 5-8). Deck
+     encoders nudge or move the track, push = loop on/off. Browse knob scrolls the library, push
+     = library mode (SHIFT: quantize). LOAD loads, SHIFT + LOAD = AlbumWall Take Over / Back.
+     FLUX = key lock, SYNC (SHIFT: make master), CUE, PLAY. The touch strip and the displays are
+     not used. -->
+<CONTROLLER id="native-instruments-traktor-kontrol-x1-mk2" name="Native Instruments Traktor Kontrol X1 MK2" hid="17cc:1220" hidusage="0xff01 0x0" hidout="0x80 51"
+            lacks="deck.tempo master.crossfader"
+            source="Byte and bit positions from a community Mixxx Traktor Kontrol X1 MK2 HID script (facts only)" verified="no">
+  <VAR name="shift" values="off on"/>
+  <VAR name="padA" values="hotcue sampler"/>
+  <VAR name="padB" values="hotcue sampler"/>
+
+  <!-- Knobs: FX unit 1 = deck A (channel 1), FX unit 2 = deck B (channel 2) -->
+  <HID byte="0" report="1" size="16" max="4095" lsb="0x41" cc="0x01"/>
+  <HID byte="2" report="1" size="16" max="4095" lsb="0x42" cc="0x02"/>
+  <HID byte="4" report="1" size="16" max="4095" lsb="0x43" cc="0x03"/>
+  <HID byte="6" report="1" size="16" max="4095" lsb="0x44" cc="0x04"/>
+  <HID byte="8" report="1" ch="2" size="16" max="4095" lsb="0x41" cc="0x01"/>
+  <HID byte="10" report="1" ch="2" size="16" max="4095" lsb="0x42" cc="0x02"/>
+  <HID byte="12" report="1" ch="2" size="16" max="4095" lsb="0x43" cc="0x03"/>
+  <HID byte="14" report="1" ch="2" size="16" max="4095" lsb="0x44" cc="0x04"/>
+  <!-- Encoders: browse (high 4 bits), deck A and deck B -->
+  <HID byte="16" report="1" mask="0xF0" kind="counter" ch="3" cc="0x01"/>
+  <HID byte="16" report="1" mask="0x0F" kind="counter" cc="0x05"/>
+  <HID byte="17" report="1" mask="0x0F" kind="counter" ch="2" cc="0x05"/>
+  <!-- FX buttons -->
+  <HID byte="18" report="1" mask="0x80" note="0x10"/>
+  <HID byte="18" report="1" mask="0x40" note="0x11"/>
+  <HID byte="18" report="1" mask="0x20" note="0x12"/>
+  <HID byte="18" report="1" mask="0x10" note="0x13"/>
+  <HID byte="18" report="1" mask="0x08" ch="2" note="0x10"/>
+  <HID byte="18" report="1" mask="0x04" ch="2" note="0x11"/>
+  <HID byte="18" report="1" mask="0x02" ch="2" note="0x12"/>
+  <HID byte="18" report="1" mask="0x01" ch="2" note="0x13"/>
+  <!-- FX assign 1 / 2, LOAD, SHIFT, encoder pushes -->
+  <HID byte="19" report="1" mask="0x80" note="0x14"/>
+  <HID byte="19" report="1" mask="0x40" note="0x15"/>
+  <HID byte="19" report="1" mask="0x20" ch="2" note="0x14"/>
+  <HID byte="19" report="1" mask="0x10" ch="2" note="0x15"/>
+  <HID byte="19" report="1" mask="0x08" note="0x16"/>
+  <HID byte="19" report="1" mask="0x04" ch="3" note="0x10"/>
+  <HID byte="19" report="1" mask="0x02" ch="2" note="0x16"/>
+  <HID byte="19" report="1" mask="0x01" ch="2" note="0x17"/>
+  <HID byte="22" report="1" mask="0x02" ch="3" note="0x11"/>
+  <HID byte="22" report="1" mask="0x01" note="0x17"/>
+  <!-- Pads 1-4, FLUX, SYNC, CUE, PLAY: deck B in byte 20, deck A in byte 21 -->
+  <HID byte="21" report="1" mask="0x80" note="0x18"/>
+  <HID byte="21" report="1" mask="0x40" note="0x19"/>
+  <HID byte="21" report="1" mask="0x20" note="0x1A"/>
+  <HID byte="21" report="1" mask="0x10" note="0x1B"/>
+  <HID byte="21" report="1" mask="0x08" note="0x1C"/>
+  <HID byte="21" report="1" mask="0x04" note="0x1D"/>
+  <HID byte="21" report="1" mask="0x02" note="0x1E"/>
+  <HID byte="21" report="1" mask="0x01" note="0x1F"/>
+  <HID byte="20" report="1" mask="0x80" ch="2" note="0x18"/>
+  <HID byte="20" report="1" mask="0x40" ch="2" note="0x19"/>
+  <HID byte="20" report="1" mask="0x20" ch="2" note="0x1A"/>
+  <HID byte="20" report="1" mask="0x10" ch="2" note="0x1B"/>
+  <HID byte="20" report="1" mask="0x08" ch="2" note="0x1C"/>
+  <HID byte="20" report="1" mask="0x04" ch="2" note="0x1D"/>
+  <HID byte="20" report="1" mask="0x02" ch="2" note="0x1E"/>
+  <HID byte="20" report="1" mask="0x01" ch="2" note="0x1F"/>
+
+  <!-- LEDs -->
+  <HIDOUT byte="0" note="0x10"/>
+  <HIDOUT byte="1" note="0x11"/>
+  <HIDOUT byte="2" note="0x12"/>
+  <HIDOUT byte="3" note="0x13"/>
+  <HIDOUT byte="4" ch="2" note="0x10"/>
+  <HIDOUT byte="5" ch="2" note="0x11"/>
+  <HIDOUT byte="6" ch="2" note="0x12"/>
+  <HIDOUT byte="7" ch="2" note="0x13"/>
+  <HIDOUT byte="21" note="0x18"/>
+  <HIDOUT byte="24" note="0x19"/>
+  <HIDOUT byte="33" note="0x1A"/>
+  <HIDOUT byte="36" note="0x1B"/>
+  <HIDOUT byte="27" ch="2" note="0x18"/>
+  <HIDOUT byte="30" ch="2" note="0x19"/>
+  <HIDOUT byte="39" ch="2" note="0x1A"/>
+  <HIDOUT byte="42" ch="2" note="0x1B"/>
+  <HIDOUT byte="43" note="0x1C"/>
+  <HIDOUT byte="44" note="0x1D"/>
+  <HIDOUT byte="47" note="0x1E"/>
+  <HIDOUT byte="48" note="0x1F"/>
+  <HIDOUT byte="45" ch="2" note="0x1C"/>
+  <HIDOUT byte="46" ch="2" note="0x1D"/>
+  <HIDOUT byte="49" ch="2" note="0x1E"/>
+  <HIDOUT byte="50" ch="2" note="0x1F"/>
+
+  <GLOBAL ch="3">
+    <MAP note="0x10" target="hold.shift.on"/>
+    <MAP cc="0x01" mode="relative" target="library.scroll"/>
+    <MAP note="0x11" target="library.mode" when="shift=off"/>
+    <MAP note="0x11" target="global.quantize" when="shift=on"/>
+  </GLOBAL>
+  <DECKS ch="1 2">
+    <MAP cc="0x01" lsb="0x41" target="fx.wet" when="shift=off"/>
+    <MAP cc="0x02" lsb="0x42" target="fx.amount" when="shift=off"/>
+    <MAP cc="0x03" lsb="0x43" target="mixer.filter" when="shift=off"/>
+    <MAP cc="0x04" lsb="0x44" target="mixer.volume" when="shift=off"/>
+    <MAP cc="0x01" lsb="0x41" target="mixer.gain" when="shift=on"/>
+    <MAP cc="0x02" lsb="0x42" target="mixer.high" when="shift=on"/>
+    <MAP cc="0x03" lsb="0x43" target="mixer.mid" when="shift=on"/>
+    <MAP cc="0x04" lsb="0x44" target="mixer.low" when="shift=on"/>
+    <MAP note="0x10" target="deck.fx" when="shift=off"/>
+    <MAP note="0x10" target="deck.fxNext" when="shift=on"/>
+    <MAP note="0x11" target="deck.headphoneCue"/>
+    <MAP note="0x12" target="deck.loopHalve" when="shift=off"/>
+    <MAP note="0x12" target="deck.jumpBack" when="shift=on"/>
+    <MAP note="0x13" target="deck.loopDouble" when="shift=off"/>
+    <MAP note="0x13" target="deck.jumpForward" when="shift=on"/>
+    <MAP note="0x14" target="set.pad{deck}.hotcue"/>
+    <MAP note="0x15" target="set.pad{deck}.sampler"/>
+    <MAP note="0x16" target="library.load" when="shift=off"/>
+    <MAP note="0x16" target="global.albumWallToggle" when="shift=on"/>
+    <MAP cc="0x05" mode="relative" ticks="64" target="deck.jog"/>
+    <MAP note="0x17" target="deck.loop"/>
+    <PADS note="0x18" count="4" target="deck.hotcue{n}" when="pad{deck}=hotcue,shift=off"/>
+    <PADS note="0x18" count="4" target="deck.deleteHotcue{n}" when="pad{deck}=hotcue,shift=on"/>
+    <PADS note="0x18" count="4" target="global.sampler{n}" first="1 5" when="pad{deck}=sampler"/>
+    <MAP note="0x1C" target="deck.keyLock"/>
+    <MAP note="0x1D" target="deck.sync" when="shift=off"/>
+    <MAP note="0x1D" target="deck.master" when="shift=on"/>
+    <MAP note="0x1E" target="deck.cue"/>
+    <MAP note="0x1F" target="deck.play"/>
+  </DECKS>
+</CONTROLLER>

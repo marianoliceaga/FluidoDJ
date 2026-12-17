@@ -131,7 +131,7 @@ The file format is described in `src/control/HidReport.h`.
 | Hercules P32 DJ | `p32dj` | Numbers from the Mixxx mapping; pad modes switched in the hardware; encoders left to MIDI Learn | No |
 | Numark N4 | `numarkn4` | Numbers from the Mixxx mapping; four decks | No |
 | Allen & Heath Xone:K1 / K2 / K3 | `xonek1`, `xonek2`, `xonek3` | Numbers from the Mixxx mapping; FluidoDJ's own layout; channel 15 | No |
-| Native Instruments Traktor Kontrol X1 | `kontrolx1`, `traktorx1` | Numbers from the Mixxx mapping; MIDI mode | No |
+| Native Instruments Traktor Kontrol X1 (MK1) | `kontrolx1`, `traktorx1` | Numbers from the Mixxx mapping; MIDI mode; the MK2 has its own HID preset | No |
 | Behringer CMD MM-1 | `cmdmm1` | Numbers from the Mixxx mapping; FluidoDJ's own layout; channel 5 | No |
 | Reloop Digital Jockey 2 Interface Edition | `digitaljockey2interface` | Numbers from the Mixxx mapping; no hot cues | No |
 | Behringer DDM4000 | `ddm4000` | Numbers from the Mixxx mapping; faders, headphone buttons and crossfader only | No |
@@ -152,6 +152,7 @@ The file format is described in `src/control/HidReport.h`.
 | Native Instruments Traktor Kontrol S2 Mk1 | USB 17cc:1101 | Numbers from the Mixxx mapping; HID; byte positions | No |
 | Native Instruments Traktor Kontrol S2 MK2 | USB 17cc:1320 | Numbers from the Mixxx mapping; HID; byte positions; USB id from a VirtualDJ forum answer | No |
 | Native Instruments Traktor Kontrol Z1 | USB 17cc:1210 | Numbers from the Mixxx mapping; HID; byte positions; mixer only | No |
+| Native Instruments Traktor Kontrol X1 MK2 | USB 17cc:1220 | Numbers from a community Mixxx HID script; HID (its normal mode, not MIDI mode); byte positions; SHIFT handled by FluidoDJ; touch strip and displays not used | No |
 | Native Instruments Traktor Kontrol S2 MK3 | USB 17cc:1710 | Numbers from the Mixxx mapping; HID; byte positions; pads 5-8 = sampler | No |
 | Native Instruments Traktor Kontrol S3 | USB 17cc:1900 | Numbers from the Mixxx mapping; HID; byte positions; decks C/D and mixer channels 3/4 unused | No |
 | Native Instruments Traktor Kontrol S4 MK2 | USB 17cc:1310 | Numbers from the Mixxx mapping; HID; byte positions; REMIX buttons = sampler; decks C/D unused | No |
@@ -236,6 +237,14 @@ the user picks an audio file in **Preferences > Sampler** (up to 30 seconds). Th
   channel 2 = deck B. Transport, jog, hotcues and loops; no mixer.
 - **Party Mix II**: CUE, LOOP, SAMPLER and EFFECT pick the pad mode (kept by FluidoDJ).
   No SHIFT, so no AlbumWall button. Its light show stays in its automatic mode.
+- **Traktor Kontrol X1 MK2** (left half = deck A, right half = deck B): FX knobs = dry/wet,
+  FX parameter, filter, volume; with SHIFT: gain, high, mid, low. FX buttons: FX on/off (SHIFT:
+  next effect), headphone cue, loop halve and double (SHIFT: beat jump back and forward). FX
+  assign 1 / 2: pads play hot cues / sampler slots (deck A 1-4, deck B 5-8); SHIFT + hot cue
+  pad deletes it. Deck encoders nudge (playing) or move (stopped) the track, push = loop on/off.
+  Browse knob scrolls, push = library mode (SHIFT: quantize). SHIFT + LOAD: AlbumWall Take
+  Over / Back. FLUX = key lock; SHIFT + SYNC: make master. No tempo fader or crossfader (use
+  SYNC and the volume knobs). Keep it in its normal mode, not MIDI mode.
 
 ## LEDs
 

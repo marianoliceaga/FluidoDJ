@@ -99,6 +99,7 @@ JavaScript, so its message numbers alone say little; these need more reading). N
 | Native Instruments Traktor Kontrol S2 Mk1 | HID | done |
 | Native Instruments Traktor Kontrol S2 MK2 | HID | done |
 | Native Instruments Traktor Kontrol X1 | MIDI | done |
+| Native Instruments Traktor Kontrol X1 MK2 (not in Mixxx's list; a community Mixxx HID script) | HID | done |
 | Native Instruments Traktor Kontrol Z1 | HID | done |
 | Nintendo Wii Remote | HID | done |
 | Novation Dicer | MIDI | done |

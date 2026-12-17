@@ -558,9 +558,9 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
         return true;
     }
 
-    if (down)
+    if (down || id.startsWith (MidiSpecial::holdPrefix))
         if (auto* state = stateFor (device))
-            if (state->applyVariableTarget (id))
+            if (state->applyVariableTarget (id, down))
                 ledsSent.clear(); // pads now show another mode
 
     return true;
