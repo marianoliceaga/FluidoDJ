@@ -50,7 +50,8 @@ namespace
             return info->scope == ActionScope::global;
 
         return id.startsWith ("master.") || id == MidiSpecial::scroll || id == MidiSpecial::none
-            || id.startsWith (MidiSpecial::setPrefix) || id.startsWith (MidiSpecial::cyclePrefix);
+            || id.startsWith (MidiSpecial::setPrefix) || id.startsWith (MidiSpecial::cyclePrefix)
+            || id.startsWith (MidiSpecial::holdPrefix);
     }
 
     bool isKnownTarget (const juce::String& id)
@@ -249,17 +250,42 @@ ControllerState::ControllerState (const ControllerPreset* p)
 
 bool ControllerState::conditionHolds (const juce::String& when) const
 {
-    if (when.isEmpty())
-        return true;
+    // "padA=hotcue,shift=off": every condition must hold.
+    for (const auto& condition : juce::StringArray::fromTokens (when, ",", ""))
+    {
+        if (condition.isEmpty())
+            continue;
 
-    const auto name = when.upToFirstOccurrenceOf ("=", false, false);
-    const auto value = when.fromFirstOccurrenceOf ("=", false, false);
-    const auto it = variables.find (name);
-    return it != variables.end() && it->second == value;
+        const auto name = condition.upToFirstOccurrenceOf ("=", false, false);
+        const auto value = condition.fromFirstOccurrenceOf ("=", false, false);
+        const auto it = variables.find (name);
+        if (it == variables.end() || it->second != value)
+            return false;
+    }
+
+    return true;
 }
 
-bool ControllerState::applyVariableTarget (const juce::String& id)
+bool ControllerState::applyVariableTarget (const juce::String& id, bool down)
 {
+    if (id.startsWith (MidiSpecial::holdPrefix))
+    {
+        // A SHIFT-style button: the value while held, the variable's first value once released.
+        const auto rest = id.substring ((int) strlen (MidiSpecial::holdPrefix));
+        const auto name = rest.upToFirstOccurrenceOf (".", false, false);
+
+        if (down)
+            variables[name] = rest.fromFirstOccurrenceOf (".", false, false);
+        else if (preset != nullptr)
+            for (const auto& v : preset->variables)
+                if (v.name == name)
+                    variables[name] = v.values[0];
+        return true;
+    }
+
+    if (! down)
+        return id.startsWith (MidiSpecial::setPrefix) || id.startsWith (MidiSpecial::cyclePrefix);
+
     if (id.startsWith (MidiSpecial::setPrefix))
     {
         const auto rest = id.substring ((int) strlen (MidiSpecial::setPrefix));
