@@ -3,9 +3,12 @@
      It has no browser, LOAD, trim or master volume: tracks load from the app.
      The 8 pads of each deck are hotcues; SHIFT + pad plays the sampler.
      AlbumWall's Take Over / Back stays on the app's buttons and keys.
-     SHIFT + either jog wheel moves through the Collection; SHIFT + CUE loads the selected
-     track on that deck (SHIFT + CUE sends note 0x48). SHIFT is also kept by the app, so a
-     jog turned while SHIFT is held never scratches or nudges. -->
+     As in Traktor's browser: SHIFT + the left jog wheel moves through the library tree
+     (Collection, Playlists, Explorer...), SHIFT + PLAY on the left deck opens or closes the
+     selected folder, and SHIFT + the right jog wheel moves through the tracks. SHIFT + CUE
+     loads the selected track on that deck (SHIFT + CUE sends note 0x48, SHIFT + PLAY 0x47).
+     SHIFT is also kept by the app, so a jog turned while SHIFT is held never scratches or
+     nudges. -->
 <CONTROLLER id="pioneer-ddj-200" lacks="albumwall" name="Pioneer DDJ-200" match="ddj200"
             source="Pioneer DJ, DDJ-200 List of MIDI messages E2" verified="no">
   <VAR name="shift" values="off on"/>
@@ -31,17 +34,27 @@
     <MAP cc="0x22" mode="relative64" target="deck.jog" when="shift=off"/>
     <MAP cc="0x23" mode="relative64" target="deck.jog" when="shift=off"/>
     <MAP cc="0x21" mode="relative64" target="deck.jog" when="shift=off"/>
-    <!-- SHIFT + jog: one Collection row every 24 wheel steps (0x29 is what SHIFT + jog sends) -->
-    <MAP cc="0x29" mode="relative64" ticks="24" target="library.scroll"/>
-    <MAP cc="0x22" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
-    <MAP cc="0x23" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
-    <MAP cc="0x21" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
     <MAP note="0x54" target="deck.headphoneCue"/>
     <MAP cc="0x13" target="mixer.volume"/>
     <MAP cc="0x07" target="mixer.high"/>
     <MAP cc="0x0B" target="mixer.mid"/>
     <MAP cc="0x0F" target="mixer.low"/>
   </DECKS>
+  <!-- SHIFT + jog: one row every 24 wheel steps (0x29 is what SHIFT + jog sends).
+       Left deck: the library tree; right deck: the track list. -->
+  <GLOBAL ch="1">
+    <MAP cc="0x29" mode="relative64" ticks="24" target="library.treeScroll"/>
+    <MAP cc="0x22" mode="relative64" ticks="24" target="library.treeScroll" when="shift=on"/>
+    <MAP cc="0x23" mode="relative64" ticks="24" target="library.treeScroll" when="shift=on"/>
+    <MAP cc="0x21" mode="relative64" ticks="24" target="library.treeScroll" when="shift=on"/>
+    <MAP note="0x47" target="library.treeToggle"/>  <!-- SHIFT + PLAY: open / close the folder -->
+  </GLOBAL>
+  <GLOBAL ch="2">
+    <MAP cc="0x29" mode="relative64" ticks="24" target="library.scroll"/>
+    <MAP cc="0x22" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
+    <MAP cc="0x23" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
+    <MAP cc="0x21" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
+  </GLOBAL>
   <DECKS ch="8 10">
     <PADS note="0x00" count="8" target="deck.hotcue{n}"/>
   </DECKS>

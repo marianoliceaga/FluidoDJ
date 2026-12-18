@@ -27,6 +27,7 @@ namespace
         t.genre    = row.getString (9);
         t.genreSource = row.getString (10);
         t.genreUrl = row.getString (11);
+        t.album    = row.getString (12);
         return t;
     }
 }
@@ -211,6 +212,8 @@ Library::Library (Database& database)
     db.execute ("ALTER TABLE tracks ADD COLUMN genre_url TEXT DEFAULT '';");
     // Tracks the user took out of the collection: kept so scans and imports skip them.
     db.execute ("ALTER TABLE tracks ADD COLUMN removed INTEGER DEFAULT 0;");
+    // Added with the Traktor-style browser (Album column).
+    db.execute ("ALTER TABLE tracks ADD COLUMN album TEXT DEFAULT '';");
 
     // Beat grids stored before the kick-based detection (schema version < 2) could sit
     // on the bass line instead of the kick: forget them once, they are recomputed when
@@ -246,6 +249,17 @@ Library::Library (Database& database)
             db.execute ("PRAGMA user_version = 4;");
         }
     }
+
+    // Libraries stored before the album column (version < 5): read every file's tags
+    // again on the next scan to fill it in.
+    {
+        Database::Statement version (db, "PRAGMA user_version;");
+        if (version.step() && version.getInt (0) < 5)
+        {
+            db.execute ("UPDATE tracks SET modified = 0;");
+            db.execute ("PRAGMA user_version = 5;");
+        }
+    }
     loadFromDatabase();
 }
 
@@ -262,11 +276,11 @@ void Library::loadFromDatabase()
     removedPaths.clear();
 
     Database::Statement query (db, "SELECT path, modified, size, artist, title, bpm, musical_key, duration, first_beat,"
-                                   " genre, genre_source, genre_url, removed FROM tracks;");
+                                   " genre, genre_source, genre_url, album, removed FROM tracks;");
 
     while (query.step())
     {
-        if (query.getInt (12) != 0)
+        if (query.getInt (13) != 0)
         {
             removedPaths.insert (query.getString (0));
             continue;
@@ -389,15 +403,16 @@ void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders,
 
     // A rescan reads tags, which never contain the beat grid: keep the stored one
     // unless the BPM changed.
-    Database::Statement (db, "INSERT INTO tracks (path, folder, modified, size, artist, title, bpm, musical_key, duration, first_beat, genre, genre_source, genre_url)"
-                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    Database::Statement (db, "INSERT INTO tracks (path, folder, modified, size, artist, title, bpm, musical_key, duration, first_beat, genre, genre_source, genre_url, album)"
+                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                              " ON CONFLICT (path) DO UPDATE SET folder = excluded.folder, modified = excluded.modified,"
                              " size = excluded.size, artist = excluded.artist, title = excluded.title,"
                              " first_beat = CASE WHEN excluded.first_beat >= 0 THEN excluded.first_beat"
                              "                   WHEN abs (excluded.bpm - tracks.bpm) < 0.005 THEN tracks.first_beat"
                              "                   ELSE -1 END,"
                              " bpm = excluded.bpm, musical_key = excluded.musical_key, duration = excluded.duration,"
-                             " genre = excluded.genre, genre_source = excluded.genre_source, genre_url = excluded.genre_url;")
+                             " genre = excluded.genre, genre_source = excluded.genre_source, genre_url = excluded.genre_url,"
+                             " album = excluded.album;")
         .bind (1, t.file.getFullPathName())
         .bind (2, folder)
         .bind (3, t.modified)
@@ -411,6 +426,7 @@ void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders,
         .bind (11, t.genre)
         .bind (12, t.genreSource)
         .bind (13, t.genreUrl)
+        .bind (14, t.album)
         .run();
 }
 

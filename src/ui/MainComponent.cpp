@@ -95,6 +95,8 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
 
     keyboard.onOpenPreferences   = [this] { openPreferences(); };
     keyboard.onLibraryMove       = [this] (int delta) { libraryPanel.moveSelection (delta); };
+    keyboard.onLibraryTreeMove   = [this] (int delta) { libraryPanel.moveTreeSelection (delta); };
+    keyboard.onLibraryTreeOpen   = [this] (int open) { libraryPanel.openTreeNode (open); };
     keyboard.onLibraryLoad       = [this] (int deck) { libraryPanel.loadSelected (deck); };
     keyboard.onLibrarySearch     = [this] { libraryPanel.focusSearch(); };
     keyboard.onToggleLibraryMode = [this] { toggleLibraryMode(); };
@@ -285,17 +287,25 @@ void MainComponent::resized()
 
     //== Waveforms
     const auto fullHeight = getHeight();
-    const auto waveHeight = compact ? juce::jlimit (100, 150, juce::roundToInt ((float) fullHeight * 0.17f))
+    // Browser mode (Traktor's Browser layout): short waveforms, small decks side by side,
+    // no mixer, and the library takes the rest.
+    const auto waveHeight = libraryExpanded ? juce::jlimit (80, 130, juce::roundToInt ((float) fullHeight * 0.11f))
+                          : compact ? juce::jlimit (100, 150, juce::roundToInt ((float) fullHeight * 0.17f))
                                     : juce::jlimit (160, 300, juce::roundToInt ((float) fullHeight * 0.21f));
     waveforms.setBounds (area.removeFromTop (waveHeight));
     area.removeFromTop (gap);
 
-    // Library mode: the library takes the place of the decks and the mixer.
-    for (auto* c : std::initializer_list<juce::Component*> { &deckA, &deckB, &mixer })
-        c->setVisible (! libraryExpanded);
+    mixer.setVisible (! libraryExpanded);
+    deckA.setMicro (libraryExpanded);
+    deckB.setMicro (libraryExpanded);
 
     if (libraryExpanded)
     {
+        auto decksRow = area.removeFromTop (DeckPanel::getMicroHeight());
+        const auto deckWidth = (decksRow.getWidth() - gap) / 2;
+        deckA.setBounds (decksRow.removeFromLeft (deckWidth));
+        deckB.setBounds (decksRow.removeFromRight (deckWidth));
+        area.removeFromTop (gap);
         libraryPanel.setBounds (area);
         learnOverlay.setBounds (getLocalBounds());
         return;
@@ -442,7 +452,7 @@ void MainComponent::retranslate()
     masterMeter.setTooltip (TRANS ("Master output level"));
     quantizeButton.setTooltip (TRANS ("Quantize: hotcues and loops snap to the beat grid"));
     updateRecordState();
-    libraryModeButton.setTooltip (TRANS ("Enlarge the library over the decks and mixer") + " (F5)");
+    libraryModeButton.setTooltip (TRANS ("Browser mode: a large library with small decks") + " (F5)");
 
     aboutButton.setTooltip (TRANS ("About FluidoDJ: version, license and support"));
     manualButton.setTooltip (TRANS ("User manual (PDF)"));

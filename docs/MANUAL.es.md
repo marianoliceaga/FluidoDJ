@@ -78,16 +78,17 @@ De arriba hacia abajo:
 
 | Zona | Qué tiene |
 |---|---|
-| Barra superior | Estado del dispositivo de audio, medidor del master, **Q** (quantize), **REC**, **LEARN** (MIDI), **Librería** (modo librería), **Preferencias**, estado de la prueba o licencia, **Acerca de**, **Manual** |
+| Barra superior | Estado del dispositivo de audio, medidor del master, **Q** (quantize), **REC**, **LEARN** (MIDI), **Librería** (modo Browser), **Preferencias**, estado de la prueba o licencia, **Acerca de**, **Manual** |
 | Formas de onda | Las formas de onda de las dos bandejas, una sobre otra, coloreadas por frecuencia (graves rojo/naranja, medios verde, agudos azul) |
 | Bandejas y mixer | Bandeja A (izquierda, azul), el mixer (centro) y la bandeja B (derecha, naranja) |
-| Librería | Barra lateral (Colección, AlbumWall, Streaming, Historial) y la lista de temas |
+| Librería | Árbol (Colección, Playlists, Explorador, Historial, AlbumWall, Streaming) y la lista de temas |
 
 **Foco.** Una bandeja por vez tiene el foco del teclado (se ilumina su borde). Teclas como
 Espacio o Q/W actúan sobre esa bandeja. Hacé clic en una bandeja o apretá `Tab` para cambiar.
 
-**Modo librería.** Apretá **Librería** o `F5` para agrandar la librería tapando las bandejas y
-el mixer, cómodo para recorrer una colección grande. Apretalo de nuevo para volver.
+**Modo Browser.** Apretá **Librería** o `F5` para tener una librería grande con bandejas chicas
+(título, BPM, Key, CUE, PLAY, SYNC, MASTER, KEY, Cargar y la forma de onda del tema) y sin mixer,
+como el layout Browser de Traktor. Cómodo para preparar un set. Apretalo de nuevo para volver.
 
 La ventana se adapta a pantallas chicas (hasta 1366×768): en una notebook, las filas de
 hotcues, loop y FX de cada bandeja pasan a ser pestañas.
@@ -239,23 +240,34 @@ medidor, y además:
 
 ![La librería](manual/images/es-library.jpg)
 
-### Barra lateral
+### El árbol
 
-| Fila | Qué muestra |
+El lado izquierdo de la librería es un árbol, como en Traktor. Hacé clic en las flechas para
+abrir o cerrar carpetas; la ventana recuerda cuáles quedaron abiertas.
+
+| Nodo | Qué muestra |
 |---|---|
 | **Colección** | Todos los temas de tus carpetas de música (y de colecciones importadas) |
+| **Playlists** | Tus playlists, en carpetas |
+| **Explorador** | Tu disco: las carpetas de música, la carpeta Música y cada unidad. Una carpeta muestra los archivos de audio que tiene (no los de sus subcarpetas) |
+| **Historial** | Los temas tocados en cada sesión (una por cada vez que abrís el programa; si lo volvés a abrir antes de una hora, sigue la misma). *Sesión actual* es la de ahora |
 | **AlbumWall** | El formulario y la sesión del auto-DJ (ver [AlbumWall](#albumwall)) |
 | **Streaming** | *Audius* e *Internet Archive*: tendencias y búsqueda. *Beatport* llega próximamente |
-| **Historial** | Los temas tocados en cada sesión (una por cada vez que abrís el programa; si lo volvés a abrir antes de una hora, sigue la misma). *Sesión actual* es la de ahora |
 
-### Colección
+### La lista de temas
 
-- Columnas: Carpeta, Artista, Título, BPM, Key, Duración y Género. Clic en un encabezado ordena.
-- **Carpeta** es el nombre de la carpeta donde está el archivo (para
-  `D:\Music\Tango\Otros Aires\tema.mp3` muestra *Otros Aires*), útil si ordenás la música por
-  carpetas.
-- **Buscar** (`Ctrl + F`) busca en carpeta, artista, título y género.
-- Lista de **Género**: muestra uno solo.
+- Columnas, por defecto: Título, Artista, Álbum, Género, BPM, Key, Duración y Última
+  reproducción. **Clic derecho en el encabezado** para mostrar u ocultar columnas (ahí están
+  también Carpeta y Nombre de archivo) o **Volver a las columnas por defecto**. Arrastrá un
+  encabezado para mover la columna y su borde para cambiarle el ancho. Clic en un encabezado
+  ordena. FluidoDJ recuerda todo.
+- La primera columna marca los temas que ya sonaron en esta sesión (✓) y los que están en una
+  bandeja (**A** o **B**, con el color de la bandeja).
+- **Buscar** (`Ctrl + F`) busca en el nodo elegido en el árbol: toda la Colección, una playlist
+  o una carpeta del Explorador. La lista a su izquierda elige dónde buscar: **Todos**
+  (artista, título, álbum, género, nombre de archivo y los nombres de las carpetas que contienen
+  al archivo), o solo Título, Artista, Álbum, Género, BPM, Key o Carpeta. Para BPM escribí `128`
+  (de 128.0 a 128.9) o un rango como `120-125`; la Key en cualquier notación (`8A`, `1m`, `Am`).
 - **Sólo compatibles**: muestra sólo los temas cuya Key combina con la bandeja con foco (mezcla
   armónica).
 - `↑` / `↓` recorren la lista, `Enter` carga en la bandeja con foco.
@@ -264,7 +276,35 @@ medidor, y además:
   seleccionan varios.
 - Clic derecho en un tema: **Analizar BPM/Key/Género**, **Analizar todos los temas sin
   BPM/Key/Género/Grilla**, **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis**,
-  **Cargar en bandeja A / B** y **Quitar de la Colección**.
+  **Cargar en bandeja A / B**, **Agregar a playlist**, **Mostrar en el Explorador** y **Quitar de
+  la Colección** (en una playlist: **Quitar de la playlist**).
+
+### Playlists
+
+- Clic derecho en **Playlists** o en una carpeta: **Nueva playlist...** y **Nueva carpeta...**;
+  clic derecho en una playlist o carpeta: **Renombrar...** y **Borrar...** (los temas siguen en la
+  Colección; los archivos nunca se tocan).
+- Para agregar temas, arrastralos desde la lista sobre una playlist del árbol (van todos los
+  seleccionados), o clic derecho > **Agregar a playlist**. Un tema está una sola vez en cada
+  playlist. Los temas que todavía no están en la Colección (desde el Explorador) se agregan a ella.
+- Arrastrá una playlist o carpeta sobre otra carpeta (o sobre **Playlists**) para moverla.
+- En una playlist, la columna **#** es su orden. Mientras la lista está ordenada por **#**,
+  arrastrá temas hacia arriba o abajo para reordenarlos. `Supr` saca los temas seleccionados de
+  la playlist (sin preguntar; la Colección los conserva).
+- **Importar playlists (M3U, Traktor NML)...** (clic derecho en Playlists o en una carpeta) lee
+  archivos M3U / M3U8 y las playlists de un *collection.nml* de Traktor (con sus carpetas; se
+  saltean las listas _LOOPS y _RECORDINGS de Traktor). Sus temas se suman a la Colección, con el
+  BPM, la Key y la grilla que conoce el NML.
+- **Exportar como M3U...** y **Exportar como Traktor NML...** (clic derecho en una playlist o
+  carpeta) las guardan para otros programas. El NML lleva también BPM, Key, grilla y hotcues.
+
+### Teclado y controladores en el árbol
+
+`Shift + ↑` / `Shift + ↓` recorren el árbol y muestran lo que elegís; `Shift + →` abre una
+carpeta (o entra en ella) y `Shift + ←` la cierra (o sube a la carpeta que la contiene). En la
+**DDJ-200**, SHIFT + el jog izquierdo recorre el árbol, SHIFT + PLAY de la bandeja izquierda
+abre o cierra la carpeta, y SHIFT + el jog derecho recorre los temas. Cualquier controlador puede
+usar estas acciones con MIDI Learn.
 
 ### Quitar temas de la Colección
 
@@ -287,7 +327,8 @@ disco suma esa carpeta y sus subcarpetas.
 **Preferencias > Librería > Importar colección...** lee una colección exportada de iTunes
 (*Library.xml*), Traktor (*collection.nml*) o Rekordbox (*Archivo > Exportar colección en
 formato xml*). Agrega los temas y completa BPM, Key y grilla solo donde FluidoDJ todavía no los
-conoce. No se importan hotcues ni listas.
+conoce. No se importan hotcues; las playlists se importan desde el árbol (ver
+[Playlists](#playlists)).
 
 ### Análisis: BPM, Key, género y grilla
 
@@ -516,11 +557,13 @@ tus atajos en un archivo.
 | `F1` / `F2` | Bajar / subir volumen A |
 | `F3` / `F4` | Bajar / subir volumen B |
 | `↑` / `↓` | Librería: tema anterior / siguiente |
+| `Shift + ↑` / `Shift + ↓` | Árbol de la librería: elemento anterior / siguiente |
+| `Shift + →` / `Shift + ←` | Árbol de la librería: abrir / cerrar carpeta |
 | `Enter` | Cargar tema seleccionado |
 | `Ctrl + F` | Buscar en la librería |
 | `Ctrl + A` | Seleccionar todos los temas de la lista |
-| `Supr` | Quitar de la Colección los temas seleccionados (pregunta antes) |
-| `F5` | Modo librería |
+| `Supr` | Quitar los temas seleccionados de la Colección (pregunta antes) o de la playlist que se ve |
+| `F5` | Modo Browser |
 | `Ctrl + R` | Grabar activar/desactivar |
 | `Ctrl + =` / `Ctrl + -` | Acercar / alejar las formas de onda |
 | `Ctrl + ,` | Preferencias |

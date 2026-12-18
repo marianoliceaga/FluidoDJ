@@ -12,20 +12,27 @@
 #include "streaming/StreamingService.h"
 
 #include <map>
+#include <unordered_map>
 
 namespace bati
 {
 
-/** The library browser: a sidebar (Collection, Streaming services, History sessions),
-    a search box, the track table, the streaming results and the history table.
+/** The library browser, laid out like Traktor's: a tree on the left (Collection,
+    Playlists with folders, Explorer, History, AlbumWall, Streaming), a search box with a
+    field filter, and the track table of the chosen node.
 
-    Tracks harmonically compatible with the focused deck are highlighted, and can be
-    filtered. Tracks played in this session are marked. Rows can be dragged to a deck,
-    double-clicked or loaded with Enter. Streamed tracks are downloaded when loaded. */
+    The track table's columns can be chosen (right-click its header), moved and resized,
+    and are remembered. Tracks harmonically compatible with the focused deck are
+    highlighted and can be filtered; tracks played in this session are ticked and tracks
+    on a deck carry its letter. Rows can be dragged to a deck or a playlist, double-clicked
+    or loaded with Enter. A playlist's tracks can be reordered by dragging while it is
+    sorted by its # column. Streamed tracks are downloaded when loaded. */
 class LibraryPanel : public juce::Component,
+                     public juce::DragAndDropTarget,
                      private juce::ChangeListener,
                      private juce::TextEditor::Listener,
                      private juce::KeyListener,
+                     private juce::TableHeaderComponent::Listener,
                      private juce::Timer
 {
 public:
@@ -33,6 +40,7 @@ public:
     ~LibraryPanel() override;
 
     void paint (juce::Graphics&) override;
+    void paintOverChildren (juce::Graphics&) override;
     void resized() override;
 
     /** Keyboard actions from the main window. */
@@ -40,49 +48,57 @@ public:
     void moveSelection (int delta);
     void loadSelected (int deck);
 
-    /** Ctrl+A: selects every track the Collection shows (only the search results while
-        searching). False when the Collection is not the view on screen. */
+    /** The tree: moves to the previous / next visible node and shows it (delta rows),
+        opens or closes the selected folder (open: 1 = open, 0 = close, -1 = toggle). */
+    void moveTreeSelection (int delta);
+    void openTreeNode (int open);
+
+    /** Ctrl+A: selects every track the table shows (only the search results while
+        searching). False when no track table is on screen. */
     bool selectAllTracks();
 
-    /** Delete key / context menu: asks, then takes the selected tracks out of the
-        Collection (files are not touched). False when the Collection is not on screen
-        or nothing is selected. */
+    /** Delete key / context menu: in the Collection asks, then takes the selected tracks
+        out of it (files are not touched); in a playlist takes them out of the playlist.
+        False when neither is on screen or nothing is selected. */
     bool removeSelectedTracks();
 
-    /** AlbumWall's tab, shown in place of the tables when its sidebar row is chosen. */
+    /** AlbumWall's tab, shown in place of the tables when its tree node is chosen. */
     void setAlbumWallPanel (juce::Component*);
     void showAlbumWall();
 
     /** Called when the search box gives the keyboard back (Enter / Esc). */
     std::function<void()> onReturnFocus;
 
-    /** Drag description prefix used for tracks dragged from the table. */
+    /** Drag description prefix used for tracks dragged from the tables. */
     static constexpr const char* dragPrefix = "track:";
 
+    // DragAndDropTarget: reordering a playlist, dropping tracks into it.
+    bool isInterestedInDragSource (const SourceDetails&) override;
+    void itemDragMove (const SourceDetails&) override;
+    void itemDragExit (const SourceDetails&) override;
+    void itemDropped (const SourceDetails&) override;
+
 private:
-    class SidebarModel;
+    class TreeNode;
     class CollectionModel;
     class HistoryModel;
     class StreamModel;
-    friend class SidebarModel;
+    class TrackHeader;
+    friend class TreeNode;
     friend class CollectionModel;
     friend class HistoryModel;
     friend class StreamModel;
+    friend class TrackHeader;
 
-    enum Column { colPlayed = 1, colArtist, colTitle, colBpm, colKey, colDuration, colGenre, colLicence, colFolder };
+    enum Column { colPlayed = 1, colArtist, colTitle, colBpm, colKey, colDuration, colGenre, colLicence, colFolder,
+                  colAlbum, colLastPlayed, colIndex, colFileName };
     enum HistoryColumn { hTime = 1, hDeck, hArtist, hTitle };
 
-    /** What the right side shows. */
-    enum class View { collection, streamTrending, streamSearch, streamOffline, session, albumWall };
+    /** Search box field filter (Traktor's search field menu). */
+    enum class Field { all = 1, title, artist, album, genre, bpm, key, folder };
 
-    /** One sidebar row. */
-    struct SidebarRow
-    {
-        enum class Kind { collection, albumWall, heading, account, trending, search, offline, session } kind;
-        juce::String text;                 // headings
-        StreamingProvider* provider = nullptr;
-        juce::int64 session = 0;
-    };
+    /** What the right side shows. */
+    enum class View { collection, playlist, explorer, streamTrending, streamSearch, streamOffline, session, albumWall };
 
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     void timerCallback() override;
@@ -92,29 +108,59 @@ private:
     bool keyPressed (const juce::KeyPress&, juce::Component*) override;
     using juce::Component::keyPressed;
 
+    void tableColumnsChanged (juce::TableHeaderComponent*) override;
+    void tableColumnsResized (juce::TableHeaderComponent*) override;
+    void tableSortOrderChanged (juce::TableHeaderComponent*) override {}
+
     void retranslate();
+    void reloadRows();
     void refilter();
+    bool matchesSearch (const TrackInfo&, const juce::StringArray& words, Field) const;
     void updateReferenceKey();
     void updateStatus();
-    void refreshSessions();
     void showCollection();
+    void showPlaylist (juce::int64 id);
+    void showExplorer (const juce::File& folder);
     void showSession (juce::int64 session);
+    void leaveView();
     void chooseFolder();
     /** Analyses every audio file in a folder and its subfolders, filling in missing BPM and key tags. */
     void chooseFolderToAnalyse();
     void exportSession (bool csv);
     juce::File getSelectedFile() const;
     juce::Array<juce::File> getSelectedFiles() const;
+    /** Positions in the shown playlist of the selected rows. */
+    std::vector<int> getSelectedPositions() const;
     void showTrackMenu (int row);
 
     /** Shows "Data provided by Discogs" under the collection while the selected track's
         genre came from Discogs (their API terms ask for it next to the data). */
     void updateGenreCredit();
-    bool showingCollection() const { return view == View::collection; }
+    bool showingTracks() const     { return view == View::collection || view == View::playlist || view == View::explorer; }
     bool showingStream() const     { return view == View::streamTrending || view == View::streamSearch || view == View::streamOffline; }
+    bool canReorderPlaylist() const;
+    /** The # column and the playlist order in playlists; the user's sorting elsewhere. */
+    void applyViewColumns();
     juce::TableListBox& currentTable();
     void updateView();
-    void rebuildSidebar();
+    void updateDeckFiles();
+
+    // Tree
+    void buildTree();
+    void rebuildPlaylists();
+    void rebuildSessions();
+    void rebuildStreaming();
+    void selectTreeNodeForView();
+    void saveTreeState();
+    void showPlaylistMenu (juce::int64 id, bool folder);
+    void showExplorerMenu (const juce::File&);
+    void askName (const juce::String& title, const juce::String& initial, std::function<void (juce::String)>);
+    void importPlaylists (juce::int64 parent);
+    void exportPlaylist (juce::int64 id, bool m3u);
+    /** Adds files to a playlist, and files not in the Collection to it. */
+    void addToPlaylist (juce::int64 playlist, const juce::Array<juce::File>&, int insertAt = -1);
+    void addPlaylistItems (juce::PopupMenu&, juce::int64 parent, int& nextId, std::map<int, juce::int64>& ids);
+    std::vector<TrackInfo> tracksFor (const juce::Array<juce::File>&) const;
 
     // Streaming
     void showStream (StreamingProvider&, View);
@@ -129,6 +175,7 @@ private:
     static bool needsSignIn (const StreamingProvider&);
 
     Library& library;
+    Playlists& playlists;
     History& history;
     AudioEngine& engine;
     DeckFocus& focus;
@@ -137,13 +184,22 @@ private:
     AnalysisQueue& analysis;
     StreamingService& streaming;
 
-    std::unique_ptr<SidebarModel> sidebarModel;
     std::unique_ptr<CollectionModel> collectionModel;
     std::unique_ptr<HistoryModel> historyModel;
     std::unique_ptr<StreamModel> streamModel;
 
-    juce::ListBox sidebar;
+    juce::TreeView tree;
+    std::unique_ptr<TreeNode> treeRoot;
+    TreeNode* collectionNode = nullptr;
+    TreeNode* playlistsNode = nullptr;
+    TreeNode* explorerNode = nullptr;
+    TreeNode* historyNode = nullptr;
+    TreeNode* albumWallNode = nullptr;
+    TreeNode* streamingNode = nullptr;
+    bool updatingTree = false;               // selection changes made by the code don't show nodes
+
     juce::TextEditor search;
+    juce::ComboBox fieldBox;
     juce::TextButton compatibleButton, exportTextButton, exportCsvButton, addFolderButton, moreButton;
     juce::ComboBox genreBox;
     juce::Label status, emptyMessage, streamNotice;
@@ -152,15 +208,23 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Component* albumWallPanel = nullptr;
 
-    std::vector<SidebarRow> sidebarRows;
-    std::vector<int> visible;                 // indexes into library.getTracks()
+    std::vector<TrackInfo> rows;              // the chosen node's tracks (a playlist: in its order)
+    std::vector<int> visible;                 // indexes into rows
     std::vector<History::Session> sessions;
     std::vector<History::Play> plays;
+    std::unordered_map<juce::String, juce::int64> lastPlayed; // path -> ms
+    std::array<juce::String, 2> deckFiles;    // paths of the tracks on decks A and B
     View view = View::collection;
     juce::int64 selectedSession = 0;          // the session shown in View::session
+    juce::int64 selectedPlaylist = 0;         // the playlist shown in View::playlist
+    juce::File explorerFolder;                // the folder shown in View::explorer
+    int explorerGeneration = 0;               // tag reads for older folders are dropped
+    std::unordered_map<juce::String, TrackInfo> explorerCache; // tags of shown files outside the Collection
+    int otherSortColumn = colArtist;          // sorting outside playlists
+    bool otherSortForwards = true;
     MusicalKey referenceKey;
-    int sortColumn = colArtist;
-    bool sortForwards = true;
+    int dropRow = -1;                         // playlist drop position while dragging (row), -1 = none
+    juce::String savedColumns;                // the header state last saved
 
     StreamingProvider* streamProvider = nullptr;
     std::vector<StreamingTrack> streamResults;

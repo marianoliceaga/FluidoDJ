@@ -213,6 +213,11 @@ void KeyboardController::trigger (Action action, int deckIndex)
         case Action::libraryUp:        if (onLibraryMove != nullptr) onLibraryMove (-1); break;
         case Action::libraryDown:      if (onLibraryMove != nullptr) onLibraryMove (1); break;
         case Action::libraryLoad:      if (onLibraryLoad != nullptr) onLibraryLoad (deckIndex); break;
+        case Action::libraryTreeUp:    if (onLibraryTreeMove != nullptr) onLibraryTreeMove (-1); break;
+        case Action::libraryTreeDown:  if (onLibraryTreeMove != nullptr) onLibraryTreeMove (1); break;
+        case Action::libraryTreeOpen:  if (onLibraryTreeOpen != nullptr) onLibraryTreeOpen (1); break;
+        case Action::libraryTreeClose: if (onLibraryTreeOpen != nullptr) onLibraryTreeOpen (0); break;
+        case Action::libraryTreeToggle: if (onLibraryTreeOpen != nullptr) onLibraryTreeOpen (-1); break;
         case Action::librarySearch:    if (onLibrarySearch != nullptr) onLibrarySearch(); break;
         case Action::recordToggle:     if (onToggleRecording != nullptr) onToggleRecording(); break;
         case Action::albumWallTakeOver: if (onAlbumWallTakeOver != nullptr) onAlbumWallTakeOver(); break;

@@ -292,6 +292,57 @@ void DeckPanel::selectTab (Tab newTab)
     resized();
 }
 
+void DeckPanel::setMicro (bool shouldBeMicro)
+{
+    if (micro != shouldBeMicro)
+    {
+        micro = shouldBeMicro;
+        resized();
+        repaint();
+    }
+}
+
+int DeckPanel::getMicroHeight()
+{
+    return 2 * padding + compactSizes.header + 2 + compactSizes.info + 6 + compactSizes.buttons + 4;
+}
+
+void DeckPanel::layoutMicro()
+{
+    const auto& s = compactSizes;
+    auto area = getLocalBounds().reduced (padding);
+
+    auto header = area.removeFromTop (s.header);
+    header.removeFromLeft (badgeSize + 8);
+    timeLabel.setBounds (header.removeFromRight (112));
+    trackTitle.setBounds (header);
+
+    area.removeFromTop (2);
+    auto info = area.removeFromTop (s.info);
+    info.removeFromLeft (badgeSize + 8);
+    keyUpButton.setBounds (info.removeFromRight (24));
+    info.removeFromRight (2);
+    keyChip.setBounds (info.removeFromRight (50));
+    info.removeFromRight (2);
+    keyDownButton.setBounds (info.removeFromRight (24));
+    keyShiftLabel.setBounds (info.removeFromRight (28));
+    bpmLabel.setBounds (info.removeFromRight (104));
+    artistLabel.setBounds (info);
+
+    // CUE, PLAY, Sync, Master, Key Lock, Load, then the whole-track waveform.
+    area.removeFromTop (6);
+    auto row = area.removeFromTop (s.buttons);
+    const std::pair<juce::Component*, int> buttons[] { { &cueButton, 64 }, { &playButton, 64 }, { &syncButton, 62 },
+                                                       { &masterButton, 76 }, { &keyLockButton, 64 }, { &loadButton, 84 } };
+    for (const auto& [button, width] : buttons)
+    {
+        button->setBounds (row.removeFromLeft (width));
+        row.removeFromLeft (6);
+    }
+
+    overview.setBounds (row);
+}
+
 int DeckPanel::getPreferredHeight() const
 {
     const auto& s = compact ? compactSizes : expandedSizes;
@@ -360,7 +411,8 @@ void DeckPanel::paint (juce::Graphics& g)
 
     // Deck letter on a badge in the deck's colour, next to the title.
     auto inner = getLocalBounds().reduced (padding);
-    (index == 0 ? inner.removeFromLeft (faderWidth + 10) : inner.removeFromRight (faderWidth + 10));
+    if (! micro)
+        (index == 0 ? inner.removeFromLeft (faderWidth + 10) : inner.removeFromRight (faderWidth + 10));
     const auto badge = juce::Rectangle<int> (inner.getX(), inner.getY() + 1, badgeSize, badgeSize).toFloat();
 
     g.setColour (accent);
@@ -450,6 +502,25 @@ void DeckPanel::layoutGridRow (juce::Rectangle<int> row)
 
 void DeckPanel::resized()
 {
+    for (auto* c : std::initializer_list<juce::Component*> { &tempoFader, &tempoLabel, &rangeButton, &phaseMeter, &foldButton })
+        c->setVisible (! micro);
+
+    if (micro)
+    {
+        for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabFx, &tabGrid, &loopInButton, &loopOutButton,
+                                                                 &loopHalveButton, &loopSizeButton, &loopDoubleButton, &jumpBackButton,
+                                                                 &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel,
+                                                                 &fxButton, &fxType, &fxWet, &fxAmount })
+            c->setVisible (false);
+
+        for (auto& b : hotcueButtons)
+            b.setVisible (false);
+
+        layoutMicro();
+        timerCallback();
+        return;
+    }
+
     const auto& s = compact ? compactSizes : expandedSizes;
     auto area = getLocalBounds().reduced (padding);
 

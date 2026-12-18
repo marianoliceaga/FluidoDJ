@@ -131,6 +131,17 @@ std::vector<History::Play> History::getPlays (juce::int64 session) const
     return plays;
 }
 
+std::unordered_map<juce::String, juce::int64> History::getLastPlayed() const
+{
+    std::unordered_map<juce::String, juce::int64> result;
+    Database::Statement query (db, "SELECT path, MAX(played_at) FROM plays WHERE source = '' OR source IS NULL GROUP BY path;");
+
+    while (query.step())
+        result[query.getString (0)] = query.getInt (1);
+
+    return result;
+}
+
 bool History::wasPlayedThisSession (const juce::File& file) const
 {
     return wasPlayedThisSession (file.getFullPathName());

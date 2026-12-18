@@ -109,6 +109,7 @@ TrackInfo TagReader::read (const juce::File& file)
         {
             info.artist = toJuce (tag->artist());
             info.title  = toJuce (tag->title());
+            info.album  = toJuce (tag->album());
         }
 
         const auto properties = ref.properties();

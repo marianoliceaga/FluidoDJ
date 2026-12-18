@@ -56,6 +56,7 @@ namespace MidiSpecial
     inline constexpr const char* vu        = "deck.vu";        // output only: the deck's level meter
     inline constexpr const char* masterVu  = "master.vu";      // output only: the master level meter
     inline constexpr const char* scroll    = "library.scroll"; // relative: moves in the track list
+    inline constexpr const char* treeScroll = "library.treeScroll"; // relative: moves in the library tree
     inline constexpr const char* fxRoute   = "fx.route";       // held = FX on that deck, released = off
     inline constexpr const char* fxRouteOnly = "fx.routeOnly"; // pressed = FX on that deck only (-1: both)
     inline constexpr const char* none      = "none";           // a user's "do nothing" over a built-in control
@@ -86,7 +87,7 @@ struct MidiMapping
     // Built-in mappings only.
     int lsb = -1;          // CC carrying the low 7 bits of a 14-bit fader (MSB = number)
     int ticksPerTurn = 0;  // jog: steps per wheel revolution (scratch speed); 0 = default;
-                           // library.scroll: steps per list row (0 = one row per step)
+                           // library.scroll / treeScroll: steps per row (0 = one row per step)
     bool outputOnly = false; // LED element: drives a light, never read
     int ledNumber = -1;    // LED on another note/CC than the control (-1 = same)
     int ledChannel = -1;   // LED on another channel (-1 = same)

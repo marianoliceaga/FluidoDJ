@@ -49,7 +49,7 @@ namespace
         if (const auto* info = findActionById (id))
             return info->scope == ActionScope::global;
 
-        return id.startsWith ("master.") || id == MidiSpecial::scroll || id == MidiSpecial::none
+        return id.startsWith ("master.") || id == MidiSpecial::scroll || id == MidiSpecial::treeScroll || id == MidiSpecial::none
             || id.startsWith (MidiSpecial::setPrefix) || id.startsWith (MidiSpecial::cyclePrefix)
             || id.startsWith (MidiSpecial::holdPrefix);
     }
@@ -112,7 +112,8 @@ namespace
             errors.add (where + " - level meters are LED elements");
         else if (! isKnownTarget (target.id))
             errors.add (where + " - unknown target " + target.id);
-        else if ((target.id == MidiSpecial::jog || target.id == MidiSpecial::scroll) && ! m.isRelative() && ! m.outputOnly)
+        else if ((target.id == MidiSpecial::jog || target.id == MidiSpecial::scroll || target.id == MidiSpecial::treeScroll)
+                 && ! m.isRelative() && ! m.outputOnly)
             errors.add (where + " - needs a relative mode");
         else
             preset.mappings.push_back (m);

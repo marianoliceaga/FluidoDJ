@@ -279,6 +279,8 @@ target_sources(FluidoDJ PRIVATE
     src/library/Database.cpp
     src/library/History.cpp
     src/library/Library.cpp
+    src/library/Playlists.cpp
+    src/library/PlaylistIO.cpp
     src/library/MusicalKey.cpp
     src/library/PlayTracker.cpp
     src/library/TagReader.cpp
@@ -369,6 +371,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/MarkdownTextTests.cpp
     tests/KeyMapTests.cpp
     tests/LibraryTests.cpp
+    tests/PlaylistTests.cpp
     tests/AnalysisTests.cpp
     tests/SyncTests.cpp
     tests/EngineSyncTests.cpp
@@ -435,6 +438,8 @@ target_sources(FluidoDJTests PRIVATE
     src/library/Database.cpp
     src/library/History.cpp
     src/library/Library.cpp
+    src/library/Playlists.cpp
+    src/library/PlaylistIO.cpp
     src/library/MusicalKey.cpp
     src/library/TagReader.cpp
     src/ui/BatiLookAndFeel.cpp

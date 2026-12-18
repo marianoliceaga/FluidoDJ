@@ -79,16 +79,17 @@ From top to bottom:
 
 | Area | What it holds |
 |---|---|
-| Top bar | Audio device status, master level meter, **Q** (quantize), **REC**, **LEARN** (MIDI), **Library** (library mode), **Preferences**, trial/licence status, **About**, **Manual** |
+| Top bar | Audio device status, master level meter, **Q** (quantize), **REC**, **LEARN** (MIDI), **Library** (Browser mode), **Preferences**, trial/licence status, **About**, **Manual** |
 | Waveforms | The two decks' scrolling waveforms, one over the other, coloured by frequency (red/orange lows, green mids, blue highs) |
 | Decks and mixer | Deck A (left, blue), the mixer (centre) and deck B (right, orange) |
-| Library | Sidebar (Collection, AlbumWall, Streaming, History) and the track list |
+| Library | Tree (Collection, Playlists, Explorer, History, AlbumWall, Streaming) and the track list |
 
 **Focus.** One deck at a time has the keyboard focus (its border lights up). Keys like Space
 or Q/W act on that deck. Click a deck or press `Tab` to switch.
 
-**Library mode.** Press **Library** or `F5` to enlarge the library over the decks and mixer,
-handy for browsing a big collection. Press it again to go back.
+**Browser mode.** Press **Library** or `F5` for a large library with small decks (title,
+BPM, key, CUE, PLAY, SYNC, MASTER, KEY, Load and the track's waveform) and no mixer, as in
+Traktor's Browser layout. Handy for preparing a set. Press it again to go back.
 
 The window adapts to small screens (down to 1366×768): on a laptop the hotcue, loop and FX
 rows of each deck become tabs.
@@ -238,22 +239,33 @@ and meter, plus:
 
 ![The library](manual/images/en-library.jpg)
 
-### Sidebar
+### The tree
 
-| Row | What it shows |
+The left side of the library is a tree, as in Traktor. Click the arrows to open or close
+folders; the window remembers which ones are open.
+
+| Node | What it shows |
 |---|---|
 | **Collection** | All the tracks in your music folders (and imported collections) |
+| **Playlists** | Your playlists, in folders |
+| **Explorer** | Your disk: the music folders, the Music folder and every drive. A folder shows the audio files in it (not in its subfolders) |
+| **History** | The tracks played in each session (one per time you open the app; reopening within an hour continues the same one). *Current session* is the one now |
 | **AlbumWall** | The auto-DJ's form and session (see [AlbumWall](#albumwall)) |
 | **Streaming** | *Audius* and *Internet Archive*: trending tracks and search. *Beatport* is coming soon |
-| **History** | The tracks played in each session (one per time you open the app; reopening within an hour continues the same one). *Current session* is the one now |
 
-### Collection
+### The track list
 
-- Columns: Folder, Artist, Title, BPM, Key, Length and Genre. Click a header to sort.
-- **Folder** is the name of the folder the file is in (for `D:\Music\Tango\Otros Aires\track.mp3`
-  it shows *Otros Aires*), handy when your folders are your crates.
-- **Search** (`Ctrl + F`) looks in folder, artist, title and genre.
-- **Genre** list: shows only one genre.
+- Columns, by default: Title, Artist, Album, Genre, BPM, Key, Length and Last played. **Right-click
+  the header** to show or hide columns (Folder and File name are there too) or to **Restore
+  default columns**. Drag a header to move a column and its edge to resize it. Click a header to
+  sort. FluidoDJ remembers all of it.
+- The first column marks the tracks played in this session (✓) and the tracks on a deck (**A**
+  or **B**, in the deck's colour).
+- **Search** (`Ctrl + F`) looks in the node chosen in the tree: the whole Collection, a
+  playlist or an Explorer folder. The list on its left chooses where to look: **All fields**
+  (artist, title, album, genre, file name and the names of the folders above the file), or only
+  Title, Artist, Album, Genre, BPM, Key or Folder. For BPM type `128` (128.0 to 128.9) or a range
+  such as `120-125`; for Key type it in any notation (`8A`, `1m`, `Am`).
 - **Compatible only**: shows only the tracks whose key mixes well with the focused deck
   (harmonic mixing).
 - `↑` / `↓` move through the list, `Enter` loads on the focused deck.
@@ -261,7 +273,35 @@ and meter, plus:
   example to analyse them all at once. `Ctrl`-click and `Shift`-click select several.
 - Right-click a track for **Analyse BPM/Key/Genre**, **Analyse all tracks without
   BPM/Key/Genre/Grid**, **Analyse a folder and its subfolders...**, **Cancel analysis**,
-  **Load on deck A / B** and **Remove from Collection**.
+  **Load on deck A / B**, **Add to playlist**, **Show in Explorer** and **Remove from
+  Collection** (in a playlist: **Remove from playlist**).
+
+### Playlists
+
+- Right-click **Playlists** or a folder for **New playlist...** and **New folder...**;
+  right-click a playlist or folder for **Rename...** and **Delete...** (the tracks stay in the
+  Collection; the files are never touched).
+- To add tracks, drag them from the list onto a playlist in the tree (all the selected ones
+  go), or right-click > **Add to playlist**. A track is in a playlist only once. Tracks that are
+  not in the Collection yet (from the Explorer) are added to it.
+- Drag a playlist or folder onto another folder (or onto **Playlists**) to move it.
+- In a playlist, the **#** column is its order. While the list is sorted by **#**, drag tracks
+  up or down to reorder them. `Delete` takes the selected tracks out of the playlist (without
+  asking; the Collection keeps them).
+- **Import playlists (M3U, Traktor NML)...** (right-click Playlists or a folder) reads M3U / M3U8
+  files and the playlists of a Traktor *collection.nml* (with its folders; Traktor's _LOOPS and
+  _RECORDINGS lists are skipped). Their tracks join the Collection, with the BPM, key and grid
+  the NML knows.
+- **Export as M3U...** and **Export as Traktor NML...** (right-click a playlist or folder) save
+  them for other programs. The NML carries the tracks' BPM, key, grid and hotcues too.
+
+### Keyboard and controllers in the tree
+
+`Shift + ↑` / `Shift + ↓` move through the tree and show what you land on; `Shift + →` opens a
+folder (or goes into it) and `Shift + ←` closes it (or goes up to its folder). On the
+**DDJ-200**, SHIFT + the left jog wheel moves through the tree, SHIFT + PLAY on the left deck
+opens or closes the folder, and SHIFT + the right jog wheel moves through the tracks. Any
+controller can use these as MIDI Learn targets.
 
 ### Removing tracks from the Collection
 
@@ -283,7 +323,8 @@ folder on another drive brings in that folder and its subfolders.
 **Preferences > Library > Import collection...** reads a collection exported from iTunes
 (*Library.xml*), Traktor (*collection.nml*) or Rekordbox (*File > Export Collection in xml
 format*). It adds the tracks and fills in BPM, key and beat grid only where FluidoDJ does not
-know them yet. Hotcues and playlists are not imported.
+know them yet. Hotcues are not imported; playlists are imported from the tree (see
+[Playlists](#playlists)).
 
 ### Analysis: BPM, key, genre and beat grid
 
@@ -503,11 +544,13 @@ these. **Export...** and **Import...** save and load your shortcuts to a file.
 | `F1` / `F2` | Volume A down / up |
 | `F3` / `F4` | Volume B down / up |
 | `↑` / `↓` | Library: previous / next track |
+| `Shift + ↑` / `Shift + ↓` | Library tree: previous / next item |
+| `Shift + →` / `Shift + ←` | Library tree: open / close folder |
 | `Enter` | Load selected track |
 | `Ctrl + F` | Search the library |
 | `Ctrl + A` | Select all the tracks in the list |
-| `Delete` | Remove the selected tracks from the Collection (asks first) |
-| `F5` | Library mode |
+| `Delete` | Remove the selected tracks from the Collection (asks first) or from the playlist shown |
+| `F5` | Browser mode |
 | `Ctrl + R` | Record on/off |
 | `Ctrl + =` / `Ctrl + -` | Zoom waveforms in / out |
 | `Ctrl + ,` | Preferences |

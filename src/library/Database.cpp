@@ -49,9 +49,14 @@ juce::int64 Database::lastInsertId() const
 
 void Database::transaction (const std::function<void()>& fn)
 {
-    execute ("BEGIN;");
+    // Nested calls run inside the outer transaction.
+    if (transactionDepth++ == 0)
+        execute ("BEGIN;");
+
     fn();
-    execute ("COMMIT;");
+
+    if (--transactionDepth == 0)
+        execute ("COMMIT;");
 }
 
 //== Statement ===================================================================

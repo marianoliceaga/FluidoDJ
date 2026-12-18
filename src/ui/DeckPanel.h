@@ -33,6 +33,11 @@ public:
     /** Compact: tabs instead of the three rows. Set by the main layout. */
     void setCompact (bool);
 
+    /** Micro: one line of title and info and one of transport buttons and waveform, as
+        Traktor's small decks in its Browser layout. Set by the main layout. */
+    void setMicro (bool);
+    static int getMicroHeight();
+
     /** Height the deck needs for everything it shows (rows folded or not). */
     int getPreferredHeight() const;
 
@@ -65,6 +70,7 @@ private:
     void layoutLoopRow (juce::Rectangle<int>, bool withGridButton);
     void layoutFxRow (juce::Rectangle<int>);
     void layoutGridRow (juce::Rectangle<int>);
+    void layoutMicro();
     bool hasFocus() const { return focus.get() == index; }
 
     AudioEngine& engine;
@@ -77,6 +83,7 @@ private:
     const juce::Colour accent;
 
     bool compact = false;
+    bool micro = false;
     bool rowsFolded = false;
     Tab tab = Tab::cues;
 

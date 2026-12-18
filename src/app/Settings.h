@@ -71,6 +71,14 @@ public:
     juce::StringArray getMidiPresetsOff() const;
     void setMidiPresetsOff (const juce::StringArray&);
 
+    /** Library browser: the track table's columns (juce::TableHeaderComponent state:
+        which are shown, their order, widths and sorting) and which tree folders are open
+        (XML). Empty = the defaults. */
+    juce::String getLibraryColumns() const;
+    void setLibraryColumns (const juce::String&);
+    juce::String getLibraryTree() const;
+    void setLibraryTree (const juce::String&);
+
     KeyNotation getKeyNotation() const;
     void setKeyNotation (KeyNotation);
 

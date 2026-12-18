@@ -5,7 +5,7 @@
 namespace bati
 {
 
-/** Reads artist, title, BPM, key, genre and duration from an audio file's tags
+/** Reads artist, title, album, BPM, key, genre and duration from an audio file's tags
     (ID3v2 in MP3/WAV/AIFF, Vorbis comments in FLAC). Never throws: missing or
     unreadable tags just leave the fields empty. */
 namespace TagReader

@@ -28,6 +28,8 @@ public:
 
     std::function<void()> onOpenPreferences;
     std::function<void (int delta)> onLibraryMove;
+    std::function<void (int delta)> onLibraryTreeMove;   // rows in the library tree
+    std::function<void (int open)> onLibraryTreeOpen;    // 1 = open, 0 = close, -1 = toggle
     std::function<void (int deck)> onLibraryLoad;
     std::function<void()> onLibrarySearch, onToggleLibraryMode, onToggleRecording;
     std::function<void()> onAlbumWallTakeOver, onAlbumWallBack, onAlbumWallToggle;

@@ -50,11 +50,12 @@ public:
     bool execute (const char* sql);
     juce::int64 lastInsertId() const;
 
-    /** Runs fn inside a transaction (much faster for many writes). */
+    /** Runs fn inside a transaction (much faster for many writes). Calls can nest. */
     void transaction (const std::function<void()>& fn);
 
 private:
     sqlite3* db = nullptr;
+    int transactionDepth = 0;
 
     JUCE_DECLARE_NON_COPYABLE (Database)
 };
