@@ -38,7 +38,7 @@ namespace
         { Action::libraryDown,      "library.down",       "Library: next track",       S::global,      K::trigger,    false },
         { Action::libraryLoad,      "library.load",       "Load selected track",       S::focusedDeck, K::trigger,    false },
         { Action::librarySearch,    "library.search",     "Search the library",        S::global,      K::trigger,    false },
-        { Action::libraryMode,      "library.mode",       "Library mode (enlarge)",    S::global,      K::trigger,    false },
+        { Action::libraryMode,      "library.mode",       "Browser mode (large library)", S::global,      K::trigger,    false },
         { Action::syncToggle,       "deck.sync",          "Sync on/off",               S::focusedDeck, K::trigger,    false },
         { Action::setMaster,        "deck.master",        "Make master",               S::focusedDeck, K::trigger,    false },
         { Action::keyLockToggle,    "deck.keyLock",       "Key Lock on/off",           S::focusedDeck, K::trigger,    false },
@@ -89,6 +89,11 @@ namespace
         { Action::samplerPad6,      "global.sampler6",    "Sampler 6",                 S::global,      K::trigger,    false },
         { Action::samplerPad7,      "global.sampler7",    "Sampler 7",                 S::global,      K::trigger,    false },
         { Action::samplerPad8,      "global.sampler8",    "Sampler 8",                 S::global,      K::trigger,    false },
+        { Action::libraryTreeUp,    "library.treeUp",     "Library tree: previous item", S::global,    K::trigger,    false },
+        { Action::libraryTreeDown,  "library.treeDown",   "Library tree: next item",   S::global,      K::trigger,    false },
+        { Action::libraryTreeOpen,  "library.treeOpen",   "Library tree: open folder", S::global,      K::trigger,    false },
+        { Action::libraryTreeClose, "library.treeClose",  "Library tree: close folder", S::global,     K::trigger,    false },
+        { Action::libraryTreeToggle, "library.treeToggle", "Library tree: open / close folder", S::global, K::trigger, false },
     } };
 }
 

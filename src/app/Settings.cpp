@@ -170,6 +170,21 @@ void Settings::setMidiPresetsOff (const juce::StringArray& names)
     file().saveIfNeeded();
 }
 
+juce::String Settings::getLibraryColumns() const { return file().getValue ("libraryColumns"); }
+juce::String Settings::getLibraryTree() const    { return file().getValue ("libraryTree"); }
+
+void Settings::setLibraryColumns (const juce::String& state)
+{
+    file().setValue ("libraryColumns", state);
+    file().saveIfNeeded();
+}
+
+void Settings::setLibraryTree (const juce::String& state)
+{
+    file().setValue ("libraryTree", state);
+    file().saveIfNeeded();
+}
+
 bool Settings::getDeckRowsFolded (int deck) const
 {
     return file().getBoolValue ("deckRowsFolded" + juce::String (deck), false);

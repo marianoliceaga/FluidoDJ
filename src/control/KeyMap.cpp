@@ -114,6 +114,10 @@ std::array<KeyBinding, numActions> KeyMap::getDefaultBindings()
     set (Action::fxAmountUp,       key ('u'));
     set (Action::recordToggle,     key ('r', true));
     set (Action::libraryMode,      key (juce::KeyPress::F5Key));
+    set (Action::libraryTreeUp,    key (juce::KeyPress::upKey, false, false, true));
+    set (Action::libraryTreeDown,  key (juce::KeyPress::downKey, false, false, true));
+    set (Action::libraryTreeOpen,  key (juce::KeyPress::rightKey, false, false, true));
+    set (Action::libraryTreeClose, key (juce::KeyPress::leftKey, false, false, true));
     set (Action::syncToggle,       key ('s'));
     set (Action::setMaster,        key ('t'));
     set (Action::keyLockToggle,    key ('k'));

@@ -4,6 +4,7 @@
 
 #include "library/CollectionImporter.h"
 #include "library/Database.h"
+#include "library/Playlists.h"
 #include "library/TrackInfo.h"
 
 #include <array>
@@ -85,6 +86,9 @@ public:
 
     bool isImporting() const { return importing; }
 
+    /** The user's playlists (kept in the same database). */
+    Playlists& getPlaylists() { return playlists; }
+
 private:
     class Scanner;
 
@@ -96,6 +100,7 @@ private:
     void finishScan (juce::StringArray seenPaths, bool completed);
 
     Database& db;
+    Playlists playlists { db };
     std::vector<TrackInfo> tracks;
     std::unordered_map<juce::String, size_t> indexByPath;
     std::unordered_set<juce::String> removedPaths; // taken out by the user (rows kept with removed = 1)

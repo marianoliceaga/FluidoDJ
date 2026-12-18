@@ -22,7 +22,7 @@ bool MidiParams::isParameter (const juce::String& id)
 
 bool MidiSpecial::isSpecial (const juce::String& id)
 {
-    return id == jog || id == jogTouch || id == vinyl || id == vu || id == masterVu || id == scroll || id == fxRoute || id == fxRouteOnly || id == none
+    return id == jog || id == jogTouch || id == vinyl || id == vu || id == masterVu || id == scroll || id == treeScroll || id == fxRoute || id == fxRouteOnly || id == none
         || id.startsWith (setPrefix) || id.startsWith (cyclePrefix) || id.startsWith (holdPrefix);
 }
 

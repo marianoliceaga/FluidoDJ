@@ -5,6 +5,7 @@
 #include "library/Database.h"
 #include "library/TrackInfo.h"
 
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -49,6 +50,9 @@ public:
     /** Sessions with at least one play, plus the current one; newest first. */
     std::vector<Session> getSessions() const;
     std::vector<Play> getPlays (juce::int64 session) const;
+
+    /** When each local file was last played (ms since epoch), by full path. */
+    std::unordered_map<juce::String, juce::int64> getLastPlayed() const;
 
     bool wasPlayedThisSession (const juce::File&) const;
     /** By file path, or by page URL for streamed tracks. */

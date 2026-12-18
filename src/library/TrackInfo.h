@@ -11,7 +11,7 @@ namespace bati
 struct TrackInfo
 {
     juce::File file;
-    juce::String artist, title;
+    juce::String artist, title, album;
     double bpm = 0.0;        // 0 = unknown
     double firstBeat = -1.0; // beat grid anchor in seconds, -1 = unknown (analysis only)
     MusicalKey key;

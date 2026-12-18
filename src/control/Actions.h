@@ -69,6 +69,11 @@ enum class Action
     albumWallToggle,
     samplerPad1, samplerPad2, samplerPad3, samplerPad4,
     samplerPad5, samplerPad6, samplerPad7, samplerPad8,
+    libraryTreeUp,
+    libraryTreeDown,
+    libraryTreeOpen,
+    libraryTreeClose,
+    libraryTreeToggle,
 
     numActions
 };

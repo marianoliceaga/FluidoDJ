@@ -527,9 +527,10 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
     if (id == MidiSpecial::vu || id == MidiSpecial::masterVu)
         return true; // output only
 
-    if (id == MidiSpecial::scroll)
+    if (id == MidiSpecial::scroll || id == MidiSpecial::treeScroll)
     {
-        if (! message.isController() || ! m.isRelative() || keyboard.onLibraryMove == nullptr)
+        const auto& move = id == MidiSpecial::scroll ? keyboard.onLibraryMove : keyboard.onLibraryTreeMove;
+        if (! message.isController() || ! m.isRelative() || move == nullptr)
             return true;
 
         auto rows = m.stepsFor (value);
@@ -546,7 +547,7 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
         }
 
         if (rows != 0)
-            keyboard.onLibraryMove (rows);
+            move (rows);
         return true;
     }
 
