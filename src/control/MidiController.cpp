@@ -456,18 +456,12 @@ void MidiController::apply (const juce::String& device, const MidiMapping& m, co
                 v = 1.0f - v;
 
             auto& t = takeover[key + juce::String (d)];
-
-            // Moved by something else since (AlbumWall, the mouse): the knob must catch it again.
-            if (t.caught && t.sent >= 0.0f && std::abs (current - t.sent) > 0.002f)
-                t.caught = false;
-
             const auto crossed = t.last >= 0.0f && (t.last - current) * (v - current) <= 0.0f;
 
             if (t.caught || crossed || std::abs (v - current) < takeoverWindow)
             {
                 setParameter (target, v);
                 t.caught = true;
-                t.sent = getParameter (target).value_or (v);
             }
 
             t.last = v;

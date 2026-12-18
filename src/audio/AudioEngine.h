@@ -3,7 +3,7 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_formats/juce_audio_formats.h>
 
-#include "audio/AlbumWallAutomation.h"
+#include "audio/AlbumWallChannel.h"
 #include "audio/ChannelStrip.h"
 #include "audio/Deck.h"
 #include "audio/DeckFx.h"
@@ -36,7 +36,10 @@ public:
     static constexpr int numDecks = 2;
     static constexpr int noOutput = -1;
 
-    enum Meter { meterDeckA = 0, meterDeckB, meterMaster, numMeters };
+    enum Meter { meterDeckA = 0, meterDeckB, meterMaster, meterAlbumWall, numMeters };
+
+    /** Where AlbumWall's channel goes: straight to the master, or through a crossfader side. */
+    enum class Assign { none = 0, a, b };
 
     explicit AudioEngine (Settings&);
     ~AudioEngine() override;
@@ -50,19 +53,33 @@ public:
     MasterParams& getMaster()                        { return master; }
     DeckFx::Params& getFx (int index)                { return fx[(size_t) index].params; }
 
-    //== AlbumWall ===================================================================
-    /** How AlbumWall moves decks A and B's mixer controls, plus its riser and Normalizar
-        on the master. */
-    AlbumWallAutomation& getAlbumWall()              { return albumWall; }
+    //== AlbumWall's channel ========================================================
+    AlbumWallChannel& getAlbumWall()                 { return albumWall; }
+    ChannelStrip::Params& getAlbumWallStrip()        { return albumWallStrip.params; }
+    Assign getAlbumWallAssign() const                { return (Assign) albumWallAssign.load(); }
+    void setAlbumWallAssign (Assign a)               { albumWallAssign = (int) a; }
     juce::AudioFormatManager& getFormatManager()     { return formatManager; }
 
-    /** Puts an already decoded track on a deck at once (AlbumWall's own loads, which go
-        to a silent deck), then calls onTrackLoaded like a normal load. Message thread. */
-    void putTrack (int deckIndex, LoadedTrack::Ptr);
+    //== Handover (Take Over / Back to AlbumWall) ===================================
+    enum class Handover { toDeck = 0, toAlbumWall = 1 };
 
-    /** Asked before a load onto a deck (any load path that the DJ starts): false refuses
-        it. AlbumWall uses it to take over (Take Over) before the DJ's load lands. */
-    std::function<bool (int deckIndex)> beforeLoad;
+    /** Crossfade between the two copies of the track. They are aligned to the sample, so
+        it only hides the small differences in level. */
+    static constexpr double handoverFadeSec = 0.05;
+
+    /** Message thread. Moves the sound of a track from one side to the same track loaded
+        on the other, at the same tempo: at the start of the next block the receiving side
+        is put at the giving side's position (allowing for Normalizar's lookahead), then
+        the two crossfade. toDeck: the deck starts playing then (set its handover gain to 0
+        before); toAlbumWall: the voice already plays, silenced with setHandoverGain (0). */
+    void startHandover (Handover, int deckIndex, int voice);
+
+    /** True from startHandover() until the crossfade is over. */
+    bool isHandingOver() const { return handoverState.load() != 0; }
+
+    /** A multiplier on a deck's sound: 0 after handing its track to AlbumWall, until set back. */
+    void setDeckHandoverGain (int deckIndex, float gain) { deckHandover[(size_t) deckIndex] = gain; }
+    float getDeckHandoverGain (int deckIndex) const      { return deckHandover[(size_t) deckIndex].load(); }
 
     /** Whether anything plays right now: a deck (cue preview too), AlbumWall or a
         sampler pad. Counts the trial's playback time. */
@@ -87,7 +104,8 @@ public:
 
     /** A deck that is playing never takes a new track (load button, drag and drop,
         keys, MIDI, streaming, "Open with"); only a paused or empty deck does.
-        AlbumWall puts its tracks on the silent deck with putTrack and is not affected. */
+        AlbumWall's own deck and the Take Over handover put tracks on silent decks
+        directly and are not affected. */
     bool canLoadOnto (int deckIndex) const;
 
     /** canLoadOnto, and when it is false, onLoadRefused is called. */
@@ -187,7 +205,8 @@ private:
     void updateSync() noexcept;
     bool startLoad (int deckIndex, const juce::File&, std::optional<TrackInfo> info);
     void updatePeak (Meter, const float* left, const float* right, int numSamples) noexcept;
-    void delayCue (int numSamples) noexcept;
+    void beginHandover() noexcept;
+    float handoverGainAt (int sample) const noexcept;
 
     Settings& settings;
     juce::AudioDeviceManager deviceManager;
@@ -203,7 +222,9 @@ private:
     std::array<Deck, numDecks> decks;
     std::array<ChannelStrip, numDecks> strips;
     std::array<DeckFx, numDecks> fx;
-    AlbumWallAutomation albumWall;
+    AlbumWallChannel albumWall;
+    ChannelStrip albumWallStrip;
+    std::atomic<int> albumWallAssign { 0 };
     Recorder recorder;
     Sampler sampler;
     std::atomic<double> currentSampleRate { 44100.0 };
@@ -218,10 +239,17 @@ private:
     std::array<std::atomic<float>, numMeters> peaks {};
     std::array<std::atomic<float>, numMeters> controllerPeaks {};
 
+    std::atomic<int> handoverState { 0 }; // 0 idle, 1 asked for, 2 crossfading
+    std::atomic<int> handoverDirection { 0 }, handoverDeck { 0 }, handoverVoice { 0 };
+    std::array<std::atomic<float>, numDecks> deckHandover {};
+    // Audio thread: samples since the handover began, Normalizar's delay, the fade's length.
+    juce::int64 handoverElapsed = 0;
+    int handoverLatency = 0, handoverFade = 1;
+    bool handoverCurved = false;
+
     // Audio thread state
-    juce::AudioBuffer<float> deckBuffers[numDecks], masterBus, cueBus, cueDelay;
-    int cueDelayPos = 0;
-    juce::SmoothedValue<float> deckOutGain[numDecks], masterGain, cueMixValue, phonesGain;
+    juce::AudioBuffer<float> deckBuffers[numDecks], albumWallBuffer, masterBus, cueBus;
+    juce::SmoothedValue<float> deckOutGain[numDecks], albumWallOutGain, masterGain, cueMixValue, phonesGain;
 
     JUCE_DECLARE_WEAK_REFERENCEABLE (AudioEngine)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioEngine)

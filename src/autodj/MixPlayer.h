@@ -77,14 +77,6 @@ public:
     /** Jumps to `atSec` without stopping. */
     virtual void seek (double atSec) = 0;
 
-    /** Back to AlbumWall on decks A/B: the player already plays this track (the DJ
-        played it); take it as loaded and playing, without touching it. False when it
-        cannot (the default). */
-    virtual bool adopt (const CandidateTrack&) { return false; }
-
-    /** Take Over: lets go of the player without touching it (it keeps playing). */
-    virtual void forget() {}
-
     /** Called (on the message thread) when the track fails to load or play. */
     std::function<void()> onError;
 };
@@ -187,15 +179,8 @@ public:
 
     /** Back to AlbumWall: plays entry `index` from `atSec` at `rate` (the tempo a deck had
         it at, kept until the next transition) and, when given, at a fixed levelling gain
-        instead of the normalised one (the level it had on the deck). With `adoptDeck`,
-        that player already plays the track and is taken as it is (MixDeck::adopt);
-        the other one is left alone until the next track needs it. */
-    void resumeAt (int index, double atSec, double rate, std::optional<double> fixedLevel = {},
-                   std::optional<int> adoptDeck = {});
-
-    /** Take Over: lets go of the players without touching them (what plays goes on
-        playing) and becomes idle; the plan stays loaded. */
-    void detach();
+        instead of the normalised one (the level it had on the deck). */
+    void resumeAt (int index, double atSec, double rate, std::optional<double> fixedLevel = {});
 
     /** Next track now, with a short fade. A next track that was getting ready (silent) is
         brought in instead of skipped. */
@@ -208,14 +193,6 @@ public:
     /** A drop from the next beat: build-up, a beat of silence, then the next track (next) or
         this one again (here) in full. False when that drop is not possible now. */
     bool drop (DropMode);
-
-    /** The player of the entry in charge (0 or 1), or -1 when none. */
-    int currentDeck() const
-    {
-        if (! current)
-            return -1;
-        return current->deck == decks[0].get() ? 0 : 1;
-    }
 
     /** The players, for the panel and the tests. */
     MixDeck& getDeck (int i) { return *decks[(size_t) i]; }
@@ -231,7 +208,6 @@ private:
     {
         double sec = 0.0, rate = 1.0;
         bool lowCut = false;
-        bool adopt = false;
     };
 
     struct Mix
@@ -291,7 +267,6 @@ private:
     void finish();
     std::optional<int> nextPlayable (int from) const;
     void stopDecks();
-    void clearActive();
     void emit (const std::function<void (PlayerState&)>& change, const juce::String& notice = {});
 
     std::vector<MixItem> items;

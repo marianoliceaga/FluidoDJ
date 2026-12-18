@@ -104,6 +104,9 @@ MixerPanel::~MixerPanel()
 
 void MixerPanel::setupAlbumWall()
 {
+    albumWallChannel = std::make_unique<Channel> ([this] { return engine.takePeak (AudioEngine::meterAlbumWall); });
+    setupChannel (*albumWallChannel, engine.getAlbumWallStrip(), Palette::albumWall);
+
     albumWallPlay.setColour (juce::TextButton::buttonOnColourId, Palette::albumWall.darker (0.3f));
     albumWallPlay.onClick = [this] { albumWall.playPause(); showAlbumWallState (albumWall.getState()); };
     albumWallSkip.onClick = [this] { albumWall.skip(); };
@@ -134,6 +137,16 @@ void MixerPanel::setupAlbumWall()
     albumWallNormalize.onClick = [this] { albumWall.setNormalize (albumWallNormalize.getToggleState()); };
     addAndMakeVisible (albumWallNormalize);
 
+    albumWallAssign.addItem (juce::String (juce::CharPointer_UTF8 ("\xe2\x80\x94")), 1); // em dash: straight to the master
+    albumWallAssign.addItem ("A", 2);
+    albumWallAssign.addItem ("B", 3);
+    albumWallAssign.setSelectedId ((int) engine.getAlbumWallAssign() + 1, juce::dontSendNotification);
+    albumWallAssign.onChange = [this]
+    {
+        engine.setAlbumWallAssign ((AudioEngine::Assign) (albumWallAssign.getSelectedId() - 1));
+    };
+    addAndMakeVisible (albumWallAssign);
+
     albumWall.onChange = [this] (const autodj::PlayerState& state) { showAlbumWallState (state); };
 }
 
@@ -156,7 +169,7 @@ void MixerPanel::showAlbumWallState (const autodj::PlayerState& state)
     const auto playing = albumWall.isPlaying();
     albumWallPlay.setButtonText (playing ? TRANS ("Pause") : TRANS ("Play"));
     albumWallPlay.setToggleState (playing, juce::dontSendNotification);
-    albumWallPlay.setEnabled (! albumWall.isSearching());
+    albumWallPlay.setEnabled (! albumWall.isSearching() && ! albumWall.isHandingOver());
     albumWallSkip.setEnabled (albumWall.isRunning());
     albumWallDrop.setEnabled (state.canDrop.next || state.canDrop.here);
     updateHandoverButtons();
@@ -195,7 +208,7 @@ void MixerPanel::updateHandoverButtons()
 {
     albumWallTakeOver.setEnabled (albumWall.canTakeOver());
     albumWallBack.setEnabled (albumWall.canGoBack());
-    albumWallPlay.setEnabled (! albumWall.isSearching());
+    albumWallPlay.setEnabled (! albumWall.isSearching() && ! albumWall.isHandingOver());
 }
 
 void MixerPanel::timerCallback()
@@ -274,7 +287,7 @@ void MixerPanel::retranslate()
 {
     using R = Channel::Row;
 
-    for (auto* channel : { channels[0].get(), channels[1].get() })
+    for (auto* channel : { channels[0].get(), channels[1].get(), albumWallChannel.get() })
     {
         channel->rows[R::gain].label.setText (TRANS ("Gain"), juce::dontSendNotification);
         channel->rows[R::high].label.setText (TRANS ("High"), juce::dontSendNotification);
@@ -301,11 +314,12 @@ void MixerPanel::retranslate()
     albumWallSkip.setTooltip (TRANS ("Mixes into the next track now"));
     albumWallTakeOver.setButtonText (TRANS ("Take Over"));
     albumWallBack.setButtonText (TRANS ("Back to AlbumWall"));
-    albumWallTakeOver.setTooltip (TRANS ("The deck playing goes on as it is and the silent deck is yours; AlbumWall stops and keeps its plan"));
-    albumWallBack.setTooltip (TRANS ("AlbumWall takes the deck playing as it is, puts a track that suits it on the other deck and mixes into it at its end"));
+    albumWallTakeOver.setTooltip (TRANS ("Moves the track playing to a free deck, at the same point and without a cut; AlbumWall stops and keeps its plan"));
+    albumWallBack.setTooltip (TRANS ("AlbumWall takes the track playing on the deck, picks one that suits it and mixes into it at its end"));
     albumWallDrop.setTooltip (TRANS ("A drop on the next beat: build-up, a beat of silence, then the next track or this one again"));
     albumWallNormalize.setButtonText (TRANS ("Normalize"));
     albumWallNormalize.setTooltip (TRANS ("Levels every track to the same loudness and keeps the peaks under -3 dB"));
+    albumWallAssign.setTooltip (TRANS ("Crossfader side of the AlbumWall channel (none: straight to the master)"));
     showAlbumWallState (albumWall.getState());
     repaint();
 }
@@ -313,12 +327,12 @@ void MixerPanel::retranslate()
 int MixerPanel::getPreferredHeight (bool compact)
 {
     const auto rowHeight = compact ? 38 : 46;
-    return 2 * padding + albumWallBarHeight + Channel::numRows * rowHeight + 4 + cueHeight + 6 + bottomHeight;
+    return 2 * padding + Channel::numRows * rowHeight + 4 + cueHeight + 6 + bottomHeight;
 }
 
 int MixerPanel::getMinimumHeight()
 {
-    return 2 * padding + albumWallBarHeight + Channel::numRows * 32 + 4 + cueHeight + 6 + bottomHeight;
+    return 2 * padding + Channel::numRows * 32 + 4 + cueHeight + 6 + bottomHeight;
 }
 
 void MixerPanel::paint (juce::Graphics& g)
@@ -333,15 +347,16 @@ void MixerPanel::paint (juce::Graphics& g)
     g.setColour (Palette::deckB);
     g.drawText ("B", row.withX (row.getRight() + 4.0f).withWidth (20.0f), juce::Justification::centred);
 
-    // AlbumWall's bar: its colour on top and a separator under it.
-    g.setColour (Palette::albumWall);
-    g.fillRect ((float) padding, (float) padding, (float) (getWidth() - 2 * padding), 2.0f);
+    // AlbumWall's column: a separator and its colour on top.
+    const auto albumWallX = (float) (getWidth() - padding - albumWallWidth);
     g.setColour (Palette::outline.withAlpha (0.7f));
-    g.fillRect ((float) padding + 4.0f, (float) (padding + albumWallBarHeight) - 4.0f, (float) (getWidth() - 2 * padding) - 8.0f, 1.0f);
+    g.fillRect (albumWallX - 6.0f, (float) padding + 4.0f, 1.0f, (float) (getHeight() - 2 * padding) - 8.0f);
+    g.setColour (Palette::albumWall);
+    g.fillRect (albumWallX, (float) padding, (float) albumWallWidth, 2.0f);
 
     // Thin separators around the master column.
-    const auto centreX = (float) getWidth() * 0.5f;
-    const auto top = (float) (padding + albumWallBarHeight) + 4.0f, bottom = (float) crossfader.getY() - 8.0f;
+    const auto centreX = (float) (getWidth() - albumWallWidth - 12) * 0.5f;
+    const auto top = (float) padding + 4.0f, bottom = (float) crossfader.getY() - 8.0f;
     g.setColour (Palette::outline.withAlpha (0.7f));
     g.fillRect (centreX - (float) centreWidth * 0.5f - 1.0f, top, 1.0f, bottom - top);
     g.fillRect (centreX + (float) centreWidth * 0.5f, top, 1.0f, bottom - top);
@@ -384,36 +399,45 @@ void MixerPanel::layoutChannel (Channel& channel, juce::Rectangle<int> area, boo
     }
 }
 
-void MixerPanel::layoutAlbumWall (juce::Rectangle<int> area)
+void MixerPanel::layoutAlbumWall (juce::Rectangle<int> area, juce::Rectangle<int> bottom)
 {
-    area.removeFromTop (5);
+    area.removeFromTop (4);
     {
-        auto buttons = area.removeFromTop (26);
-        const auto w = (buttons.getWidth() - 12) / 4;
+        auto buttons = area.removeFromTop (26).reduced (2, 0);
+        const auto w = (buttons.getWidth() - 8) / 3;
         albumWallPlay.setBounds (buttons.removeFromLeft (w));
         buttons.removeFromLeft (4);
         albumWallSkip.setBounds (buttons.removeFromLeft (w));
         buttons.removeFromLeft (4);
-        albumWallDrop.setBounds (buttons.removeFromLeft (w));
-        buttons.removeFromLeft (4);
-        albumWallNormalize.setBounds (buttons);
+        albumWallDrop.setBounds (buttons);
     }
     area.removeFromTop (3);
     {
-        auto buttons = area.removeFromTop (handoverRowHeight);
+        auto buttons = area.removeFromTop (handoverRowHeight).reduced (2, 0);
         const auto w = (buttons.getWidth() - 4) / 2;
         albumWallTakeOver.setBounds (buttons.removeFromLeft (w));
         buttons.removeFromLeft (4);
         albumWallBack.setBounds (buttons);
     }
     albumWallNow.setBounds (area.removeFromTop (18));
+    area.removeFromTop (2);
+    layoutChannel (*albumWallChannel, area, true);
+
+    auto row = bottom.withSizeKeepingCentre (bottom.getWidth(), juce::jmin (28, bottom.getHeight()));
+    albumWallAssign.setBounds (row.removeFromLeft (54));
+    row.removeFromLeft (6);
+    albumWallNormalize.setBounds (row);
 }
 
 void MixerPanel::resized()
 {
     auto area = getLocalBounds().reduced (padding);
 
-    layoutAlbumWall (area.removeFromTop (albumWallBarHeight).reduced (2, 0));
+    auto albumWallArea = area.removeFromRight (albumWallWidth);
+    area.removeFromRight (12);
+    auto albumWallBottom = albumWallArea.removeFromBottom (bottomHeight);
+    albumWallArea.removeFromBottom (6);
+    layoutAlbumWall (albumWallArea, albumWallBottom);
 
     auto bottom = area.removeFromBottom (bottomHeight);
     crossfader.setBounds (bottom.withSizeKeepingCentre (juce::jmin (bottom.getWidth() - 60, 260), juce::jmin (30, bottom.getHeight())));

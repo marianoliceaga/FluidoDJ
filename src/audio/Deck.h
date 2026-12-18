@@ -77,13 +77,8 @@ public:
     void setDownloadProgress (float progress);
     float getDownloadProgress() const { return downloadProgress; }
 
-    /** The DJ's Play/Pause (button, key, MIDI). */
     void togglePlay();
     void setPlaying (bool shouldPlay);
-
-    /** Asked before the DJ's Play/Pause or Cue acts (message thread): false ignores it.
-        AlbumWall uses it to take over (Take Over) while it plays on the decks. */
-    std::function<bool()> beforeTransport;
     bool isPlaying() const { return playing.load(); }
 
     /** CDJ-style cue: when paused, sets the cue point (if moved) and previews while held;

@@ -1,7 +1,6 @@
 #include <juce_core/juce_core.h>
 
-#include "audio/AlbumWallAutomation.h"
-#include "audio/Deck.h"
+#include "audio/AlbumWallChannel.h"
 #include "autodj/AlbumWallController.h"
 #include "autodj/Planner.h"
 #include "genre/StyleCatalog.h"
@@ -9,9 +8,8 @@
 #include "library/Database.h"
 #include "library/Library.h"
 
-/** AlbumWall on decks A and B: the transitions' moves land on the audio clock as moves of
-    the decks' own mixer controls and sound as they should, and the library becomes
-    AlbumWall's tracks. */
+/** AlbumWall's mixer channel: the transitions' moves land on the audio clock and sound as
+    they should, and the library becomes AlbumWall's tracks. */
 namespace bati
 {
 
@@ -39,66 +37,15 @@ namespace
         return track;
     }
 
-    /** Two decks through their mixer channels into a master, as the engine does, with
-        AlbumWall moving the channels' controls. */
-    struct Rig
-    {
-        std::array<Deck, 2> decks;
-        std::array<ChannelStrip, 2> strips;
-        AlbumWallAutomation automation;
-        juce::AudioBuffer<float> scratch { 2, block };
-
-        Rig()
-        {
-            automation.attach (strips[0].params, strips[1].params);
-            automation.prepare (rate, block);
-            automation.setNormalize (false);
-            automation.setDriving (true);
-            for (int d = 0; d < 2; ++d)
-            {
-                decks[(size_t) d].prepare (rate, block);
-                strips[(size_t) d].prepare (rate, block);
-            }
-        }
-
-        void start (int d, LoadedTrack::Ptr track)
-        {
-            decks[(size_t) d].setTrack (track);
-            decks[(size_t) d].setPlaying (true);
-        }
-
-        ChannelStrip::Params& channel (int d) { return strips[(size_t) d].params; }
-
-        void render (float* left, float* right, int n)
-        {
-            automation.apply (n);
-            juce::FloatVectorOperations::clear (left, n);
-            juce::FloatVectorOperations::clear (right, n);
-
-            for (size_t d = 0; d < 2; ++d)
-            {
-                auto* l = scratch.getWritePointer (0);
-                auto* r = scratch.getWritePointer (1);
-                decks[d].render (l, r, n);
-                strips[d].process (l, r, n);
-                const auto g = ChannelStrip::faderToGain (strips[d].params.volume);
-                juce::FloatVectorOperations::addWithMultiply (left, l, g, n);
-                juce::FloatVectorOperations::addWithMultiply (right, r, g, n);
-            }
-
-            automation.processMaster (left, right, n);
-        }
-    };
-
     /** Renders `seconds` and returns the RMS level of each block. */
-    std::vector<double> renderLevels (Rig& rig, double seconds)
+    std::vector<double> renderLevels (AlbumWallChannel& channel, double seconds)
     {
         std::vector<double> levels;
         juce::AudioBuffer<float> buffer (2, block);
 
         for (int done = 0; done < (int) (seconds * rate); done += block)
         {
-            rig.render (buffer.getWritePointer (0), buffer.getWritePointer (1), block);
+            channel.render (buffer.getWritePointer (0), buffer.getWritePointer (1), block);
             levels.push_back (buffer.getRMSLevel (0, 0, block));
         }
 
@@ -118,135 +65,107 @@ namespace
     }
 
     double db (double gain) { return 20.0 * std::log10 (std::max (gain, 1e-9)); }
+
+    void start (AlbumWallChannel& channel, int voice, LoadedTrack::Ptr track)
+    {
+        auto& deck = channel.getDeck (voice);
+        deck.setTrack (track);
+        deck.setPlaying (true);
+    }
 }
 
-class AlbumWallAutomationTests final : public juce::UnitTest
+class AlbumWallChannelTests final : public juce::UnitTest
 {
 public:
-    AlbumWallAutomationTests() : juce::UnitTest ("AlbumWall on the decks", "FluidoDJ") {}
+    AlbumWallChannelTests() : juce::UnitTest ("AlbumWall channel", "FluidoDJ") {}
 
     void runTest() override
     {
-        beginTest ("the controls' conversions go both ways");
+        beginTest ("a scheduled ramp lands on the audio clock");
         {
-            for (const auto g : { 0.0, 0.25, 0.5, 1.0 })
-                expectWithinAbsoluteError (AlbumWallAutomation::gainOfFader (AlbumWallAutomation::faderFor (g)), g, 1e-6);
-            for (const auto hz : { 40.0, 300.0, 1200.0, 6000.0 })
-                expectWithinAbsoluteError (AlbumWallAutomation::hzOfFilter (AlbumWallAutomation::filterFor (hz)), hz, hz * 1e-4);
-            expectEquals (AlbumWallAutomation::filterFor (autodj::filterOpenHz), 0.0f, "open: the filter off");
-        }
-
-        beginTest ("a scheduled ramp lands on the audio clock and moves the fader");
-        {
-            Rig rig;
-            rig.start (0, sineTrack (440, 0.25, 10));
-            rig.automation.ramp (0, 0.0, 0.5, 1.0, autodj::GainCurve::linear);
-            const auto levels = renderLevels (rig, 3);
+            AlbumWallChannel channel;
+            channel.prepare (rate, block);
+            channel.setNormalize (false);
+            start (channel, 0, sineTrack (440, 0.25, 10));
+            channel.ramp (0, 0.0, 0.5, 1.0, autodj::GainCurve::linear);
+            const auto levels = renderLevels (channel, 3);
             expectGreaterThan (levelAt (levels, 0.8), 0.15);
             expectLessThan (levelAt (levels, 1.25), levelAt (levels, 0.8) * 0.75);
             expectLessThan (levelAt (levels, 2.0), 0.001);
-            expectEquals (rig.channel (0).volume.load(), 0.0f, "the fader is down");
-            expectEquals (rig.channel (1).volume.load(), 1.0f, "the other deck untouched");
         }
 
         beginTest ("an equal-power fade out reaches silence and a fade in comes back");
         {
-            Rig rig;
-            rig.start (0, sineTrack (440, 0.25, 10));
-            renderLevels (rig, 0.5);
-            rig.automation.fade (0, false, 1.0);
-            auto levels = renderLevels (rig, 1.5);
+            AlbumWallChannel channel;
+            channel.prepare (rate, block);
+            channel.setNormalize (false);
+            start (channel, 0, sineTrack (440, 0.25, 10));
+            renderLevels (channel, 0.5);
+            channel.fade (0, false, 1.0);
+            auto levels = renderLevels (channel, 1.5);
             expectLessThan (levelAt (levels, 1.3), 0.001);
             // Halfway through an equal-power fade the level is down about 3 dB.
             expectWithinAbsoluteError (db (levelAt (levels, 0.6) / 0.1768), -3.0, 1.0);
-            rig.automation.fade (0, true, 0.5);
-            levels = renderLevels (rig, 1.0);
+            channel.fade (0, true, 0.5);
+            levels = renderLevels (channel, 1.0);
             expectGreaterThan (levelAt (levels, 0.9), 0.15);
-            expectEquals (rig.channel (0).volume.load(), 1.0f);
         }
 
-        beginTest ("the low cut turns the Low knob down, takes the bass out and brings back the DJ's setting");
+        beginTest ("the low cut takes the bass out and leaves the highs");
         {
             for (const auto hz : { 60.0, 3000.0 })
             {
-                Rig rig;
-                rig.channel (0).lowDb = 2.0f; // the DJ's
-                rig.start (0, sineTrack (hz, 0.25, 10));
-                const auto before = levelAt (renderLevels (rig, 0.5), 0.45);
-                rig.automation.setLowCut (0, true, 0.0);
-                const auto after = levelAt (renderLevels (rig, 0.5), 0.45);
-                expectEquals (rig.channel (0).lowDb.load(), AlbumWallAutomation::lowCutDb);
+                AlbumWallChannel channel;
+                channel.prepare (rate, block);
+                channel.setNormalize (false);
+                start (channel, 0, sineTrack (hz, 0.25, 10));
+                const auto before = levelAt (renderLevels (channel, 0.5), 0.45);
+                channel.setLowCut (0, true, 0.0);
+                const auto after = levelAt (renderLevels (channel, 0.5), 0.45);
                 if (hz < 100.0)
                     expectLessThan (db (after / before), -20.0);
                 else
                     expectGreaterThan (db (after / before), -1.0);
-                rig.automation.setLowCut (0, false, 0.0);
-                const auto back = levelAt (renderLevels (rig, 0.5), 0.45);
-                expectEquals (rig.channel (0).lowDb.load(), 2.0f);
+                channel.setLowCut (0, false, 0.0);
+                const auto back = levelAt (renderLevels (channel, 0.5), 0.45);
                 expectWithinAbsoluteError (db (back / before), 0.0, 0.5);
             }
         }
 
-        beginTest ("the build-up turns the Filter knob to HP, sweeps the bass away and opens again");
+        beginTest ("the build-up's high-pass sweeps the bass away and opens again");
         {
-            Rig rig;
-            rig.start (0, sineTrack (100, 0.25, 10));
-            const auto before = levelAt (renderLevels (rig, 0.5), 0.45);
-            rig.automation.sweepHighPass (0, 1200, 1.0, 0.0);
-            const auto swept = levelAt (renderLevels (rig, 1.5), 1.4);
-            expectGreaterThan (rig.channel (0).filter.load(), 0.6f);
+            AlbumWallChannel channel;
+            channel.prepare (rate, block);
+            channel.setNormalize (false);
+            start (channel, 0, sineTrack (100, 0.25, 10));
+            const auto before = levelAt (renderLevels (channel, 0.5), 0.45);
+            channel.sweepHighPass (0, 1200, 1.0, 0.0);
+            const auto swept = levelAt (renderLevels (channel, 1.5), 1.4);
             expectLessThan (db (swept / before), -30.0);
-            rig.automation.sweepHighPass (0, autodj::filterOpenHz, 0, 0);
-            const auto open = levelAt (renderLevels (rig, 0.5), 0.45);
-            expectEquals (rig.channel (0).filter.load(), 0.0f);
+            channel.sweepHighPass (0, autodj::filterOpenHz, 0, 0);
+            const auto open = levelAt (renderLevels (channel, 0.5), 0.45);
             expectWithinAbsoluteError (db (open / before), 0.0, 0.5);
         }
 
-        beginTest ("the levelling sets the Gain knob");
+        beginTest ("the levelling trim moves to its gain");
         {
-            Rig rig;
-            rig.start (0, sineTrack (440, 0.25, 10));
-            const auto before = levelAt (renderLevels (rig, 0.5), 0.45);
-            rig.automation.setLevel (0, 0.5, 0.0);
-            const auto after = levelAt (renderLevels (rig, 0.5), 0.45);
-            expectWithinAbsoluteError ((double) rig.channel (0).gainDb.load(), -6.02, 0.01);
+            AlbumWallChannel channel;
+            channel.prepare (rate, block);
+            channel.setNormalize (false);
+            start (channel, 0, sineTrack (440, 0.25, 10));
+            const auto before = levelAt (renderLevels (channel, 0.5), 0.45);
+            channel.setLevel (0, 0.5, 0.0);
+            const auto after = levelAt (renderLevels (channel, 0.5), 0.45);
             expectWithinAbsoluteError (db (after / before), -6.02, 0.2);
-            expectWithinAbsoluteError (rig.automation.getLevel (0), 0.5, 1e-3);
         }
 
-        beginTest ("a control the DJ moves stays, and AlbumWall's next move starts from it");
+        beginTest ("the riser swells, then stops dead at its end");
         {
-            Rig rig;
-            rig.start (0, sineTrack (440, 0.25, 10));
-            renderLevels (rig, 0.3);
-            rig.channel (0).volume = 0.5f;
-            renderLevels (rig, 0.3);
-            expectEquals (rig.channel (0).volume.load(), 0.5f, "not written back while nothing moves");
-            rig.automation.ramp (0, 1.0, 1.0, 0.0, autodj::GainCurve::linear);
-            rig.automation.apply (64);
-            expectWithinAbsoluteError ((double) rig.channel (0).volume.load(), 0.5, 0.02, "the ramp starts where the DJ left it");
-            renderLevels (rig, 1.2);
-            expectEquals (rig.channel (0).volume.load(), 1.0f);
-        }
-
-        beginTest ("cancel drops what was to come and gives back a cut bass");
-        {
-            Rig rig;
-            rig.start (0, sineTrack (440, 0.25, 10));
-            rig.automation.setLowCut (0, true, 0.0);
-            rig.automation.ramp (0, 0.0, 0.5, 1.0, autodj::GainCurve::linear);
-            renderLevels (rig, 0.3);
-            rig.automation.cancel (0);
-            renderLevels (rig, 2.0);
-            expectEquals (rig.channel (0).volume.load(), 1.0f, "the fade never came");
-            expectEquals (rig.channel (0).lowDb.load(), 0.0f, "the bass is back");
-        }
-
-        beginTest ("the riser swells on the master, then stops dead at its end");
-        {
-            Rig rig;
-            rig.automation.riser (2.0, 0.5);
-            const auto levels = renderLevels (rig, 3.0);
+            AlbumWallChannel channel;
+            channel.prepare (rate, block);
+            channel.setNormalize (false);
+            channel.riser (2.0, 0.5);
+            const auto levels = renderLevels (channel, 3.0);
             expectLessThan (levelAt (levels, 0.3), 1e-6);
             expectGreaterThan (levelAt (levels, 2.4), levelAt (levels, 1.0) * 4.0);
             expectLessThan (levelAt (levels, 2.7), 1e-6);
@@ -254,35 +173,37 @@ public:
 
         beginTest ("a cancelled riser goes quiet at once");
         {
-            Rig rig;
-            rig.automation.riser (4.0, 0.0);
-            renderLevels (rig, 3.0);
-            rig.automation.cancelRiser();
-            const auto levels = renderLevels (rig, 0.5);
+            AlbumWallChannel channel;
+            channel.prepare (rate, block);
+            channel.setNormalize (false);
+            channel.riser (4.0, 0.0);
+            renderLevels (channel, 3.0);
+            channel.cancelRiser();
+            const auto levels = renderLevels (channel, 0.5);
             expectLessThan (levelAt (levels, 0.45), 1e-6);
         }
 
-        beginTest ("Normalizar holds the master under -3 dBFS, only when on and while AlbumWall drives");
+        beginTest ("Normalizar holds a loud track under -3 dBFS, and only when on");
         {
-            for (const auto [on, driving] : { std::pair { true, true }, std::pair { false, true }, std::pair { true, false } })
+            for (const auto on : { true, false })
             {
-                Rig rig;
-                rig.automation.setNormalize (on);
-                rig.automation.setDriving (driving);
-                rig.start (0, sineTrack (440, 0.7, 4));
-                rig.start (1, sineTrack (440, 0.7, 4));
+                AlbumWallChannel channel;
+                channel.prepare (rate, block);
+                channel.setNormalize (on);
+                start (channel, 0, sineTrack (440, 0.7, 4));
+                start (channel, 1, sineTrack (440, 0.7, 4));
                 juce::AudioBuffer<float> buffer (2, block);
                 float peak = 0.0f;
                 for (int done = 0; done < (int) (2 * rate); done += block)
                 {
-                    rig.render (buffer.getWritePointer (0), buffer.getWritePointer (1), block);
+                    channel.render (buffer.getWritePointer (0), buffer.getWritePointer (1), block);
                     if (done > (int) rate)
                         peak = std::max (peak, buffer.getMagnitude (0, block));
                 }
-                if (on && driving)
+                if (on)
                     expectLessOrEqual ((double) peak, std::pow (10.0, -3.0 / 20.0) + 1e-4);
                 else
-                    expectGreaterThan ((double) peak, 1.2); // both decks, in phase
+                    expectGreaterThan ((double) peak, 1.2); // both voices, in phase
             }
         }
 
@@ -344,7 +265,7 @@ public:
     }
 };
 
-static AlbumWallAutomationTests albumWallAutomationTests;
+static AlbumWallChannelTests albumWallChannelTests;
 
 } // namespace bati
 
@@ -354,34 +275,8 @@ namespace bati
 
 namespace
 {
-    /** Just enough of a device for audioDeviceAboutToStart(). */
-    struct FakeDevice : juce::AudioIODevice
-    {
-        FakeDevice() : juce::AudioIODevice ("Fake", "Fake") {}
-        juce::StringArray getOutputChannelNames() override { return { "1", "2" }; }
-        juce::StringArray getInputChannelNames() override { return {}; }
-        juce::Array<double> getAvailableSampleRates() override { return { rate }; }
-        juce::Array<int> getAvailableBufferSizes() override { return { block }; }
-        int getDefaultBufferSize() override { return block; }
-        juce::String open (const juce::BigInteger&, const juce::BigInteger&, double, int) override { return {}; }
-        void close() override {}
-        bool isOpen() override { return true; }
-        void start (juce::AudioIODeviceCallback*) override {}
-        void stop() override {}
-        bool isPlaying() override { return true; }
-        juce::String getLastError() override { return {}; }
-        int getCurrentBufferSizeSamples() override { return block; }
-        double getCurrentSampleRate() override { return rate; }
-        int getCurrentBitDepth() override { return 32; }
-        juce::BigInteger getActiveOutputChannels() const override { return 3; }
-        juce::BigInteger getActiveInputChannels() const override { return 0; }
-        int getOutputLatencyInSamples() override { return 0; }
-        int getInputLatencyInSamples() override { return 0; }
-    };
-
-    /** A stereo WAV of kicks on every beat over a quiet pad, `seconds` long. Tracks get pads
-        of different pitches: two equal sines can cancel out in a mix. */
-    juce::File writeKickWav (const juce::File& file, double bpm, double seconds, double padHz = 220.0)
+    /** A stereo WAV of kicks on every beat over a quiet pad, `seconds` long. */
+    juce::File writeKickWav (const juce::File& file, double bpm, double seconds)
     {
         const auto n = (int) (seconds * rate);
         juce::AudioBuffer<float> audio (2, n);
@@ -406,7 +301,7 @@ namespace
 
         for (int i = 0; i < n; ++i)
         {
-            const auto pad = (float) (0.05 * std::sin (2.0 * juce::MathConstants<double>::pi * padHz * i / rate));
+            const auto pad = (float) (0.05 * std::sin (2.0 * juce::MathConstants<double>::pi * 220.0 * i / rate));
             audio.addSample (0, i, pad);
             audio.addSample (1, i, pad);
         }
@@ -441,7 +336,7 @@ public:
         const double bpms[] { 128, 126, 127, 125 };
         for (int i = 0; i < 4; ++i)
         {
-            const auto file = writeKickWav (dir.getChildFile ("kick" + juce::String (i) + ".wav"), bpms[i], 75, 220.0 + 37.0 * i);
+            const auto file = writeKickWav (dir.getChildFile ("kick" + juce::String (i) + ".wav"), bpms[i], 75);
             auto t = std::make_shared<autodj::CandidateTrack>();
             t->id = "local:" + file.getFullPathName();
             t->provider = "library";
@@ -458,10 +353,6 @@ public:
 
         Settings settings;
         AudioEngine engine (settings);
-        FakeDevice device;
-        engine.setRouting (0, AudioEngine::noOutput);
-        engine.getMaster().crossfader = -1.0f; // AlbumWall puts it in the middle
-        engine.audioDeviceAboutToStart (&device);
         const auto dbFile = dir.getChildFile ("library.db");
         Database db (dbFile.getFullPathName());
         Library library (db);
@@ -474,43 +365,32 @@ public:
         spec.bpmRange = autodj::BpmBand { 120, 132 };
         expect (controller.startSession (spec, pool), controller.getLastError());
 
-        expectEquals (engine.getMaster().crossfader.load(), 0.0f, "the crossfader goes to the middle");
-        expect (engine.getAlbumWall().isDriving());
+        auto& channel = engine.getAlbumWall();
+        channel.prepare (rate, block);
         const auto pump = [] (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); };
 
         // Let the first track load and the first two get analysed.
-        for (int i = 0; i < 100 && ! engine.getDeck (0).isPlaying() && ! engine.getDeck (1).isPlaying(); ++i)
+        for (int i = 0; i < 100 && ! channel.getDeck (0).isPlaying() && ! channel.getDeck (1).isPlaying(); ++i)
             pump (50);
         pump (6000);
-        expect (engine.getDeck (0).isPlaying(), "AlbumWall plays on deck A");
-        expect (engine.getDeck (0).getTrack() != nullptr && engine.getDeck (0).getTrack()->info.title.startsWith ("Kick"),
-                "the deck shows the track: " + (engine.getDeck (0).getTrack() != nullptr ? engine.getDeck (0).getTrack()->info.getDisplayName() : juce::String()));
 
         juce::AudioBuffer<float> buffer (2, block);
         float peak = 0.0f;
         int silentBlocks = 0, bothPlaying = 0;
-        bool faderMoved = false;
         const auto blocksPerTick = (int) (0.1 * rate / block);
 
         for (int tick = 0; tick < 10 * 100; ++tick)
         {
             for (int b = 0; b < blocksPerTick; ++b)
             {
-                buffer.clear();
-                engine.audioDeviceIOCallbackWithContext (nullptr, 0, buffer.getArrayOfWritePointers(), 2, block, {});
+                channel.render (buffer.getWritePointer (0), buffer.getWritePointer (1), block);
                 peak = std::max (peak, buffer.getMagnitude (0, block));
                 if (tick > 10 && buffer.getMagnitude (0, block) < 1e-4f)
                     ++silentBlocks;
             }
 
-            if (engine.getDeck (0).isPlaying() && engine.getDeck (1).isPlaying())
+            if (channel.getDeck (0).isPlaying() && channel.getDeck (1).isPlaying())
                 ++bothPlaying;
-
-            for (int d = 0; d < 2; ++d)
-            {
-                const auto v = engine.getChannel (d).volume.load();
-                faderMoved = faderMoved || (v > 0.05f && v < 0.95f);
-            }
 
             controller.tick();
             pump (1);
@@ -529,11 +409,8 @@ public:
                 "a beatmix");
         expect (std::none_of (states.begin(), states.end(), [] (const autodj::PlayerState& s) { return s.notice.isNotEmpty(); }),
                 "no notices");
-        expect (faderMoved, "the transitions move the channel faders");
 
         controller.stop();
-        expect (! engine.getDeck (0).isPlaying() && ! engine.getDeck (1).isPlaying(), "Stop stops the decks");
-        expect (! engine.getAlbumWall().isDriving());
         dir.deleteRecursively();
 
         panelActions();
@@ -571,8 +448,6 @@ public:
 
         AlbumWallController controller (engine, library);
         engine.getAlbumWall().prepare (rate, block);
-        engine.getDeck (0).prepare (rate, block);
-        engine.getDeck (1).prepare (rate, block);
 
         autodj::SessionSpec spec;
         spec.shape = autodj::CurveShape::flat;
