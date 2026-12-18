@@ -146,6 +146,7 @@ private:
     struct Takeover { float last = -1.0f; bool caught = false; };
     std::map<juce::String, Takeover> takeover;
     std::map<juce::String, bool> pressed;   // buttons held down
+    std::map<juce::String, int> scrollRest; // library.scroll with ticks: steps not yet a whole row
     std::map<juce::String, int> ledsSent;   // -1 unknown, 0 off, 1 on
 
     // Connected devices with a known model (by input name).

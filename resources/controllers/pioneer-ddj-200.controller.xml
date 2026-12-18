@@ -2,9 +2,13 @@
 <!-- Pioneer DJ DDJ-200. Source: "DDJ-200 List of MIDI messages" E2 (Pioneer DJ).
      It has no browser, LOAD, trim or master volume: tracks load from the app.
      The 8 pads of each deck are hotcues; SHIFT + pad plays the sampler.
-     AlbumWall's Take Over / Back stays on the app's buttons and keys. -->
+     AlbumWall's Take Over / Back stays on the app's buttons and keys.
+     SHIFT + either jog wheel moves through the Collection; SHIFT + CUE loads the selected
+     track on that deck (SHIFT + CUE sends note 0x48). SHIFT is also kept by the app, so a
+     jog turned while SHIFT is held never scratches or nudges. -->
 <CONTROLLER id="pioneer-ddj-200" lacks="albumwall" name="Pioneer DDJ-200" match="ddj200"
             source="Pioneer DJ, DDJ-200 List of MIDI messages E2" verified="no">
+  <VAR name="shift" values="off on"/>
   <GLOBAL ch="7">
     <MAP cc="0x1F" target="master.crossfader"/>
     <MAP cc="0x17" target="mixer.filter@0"/>
@@ -15,16 +19,23 @@
     <MAP note="0x5A" target="deck.fxNext" deck="fx"/>
   </GLOBAL>
   <DECKS ch="1 2">
+    <MAP note="0x3F" target="hold.shift.on"/>      <!-- SHIFT (either one) -->
     <MAP note="0x0B" target="deck.play"/>
-    <MAP note="0x0C" target="deck.cue"/>
+    <MAP note="0x0C" target="deck.cue" when="shift=off"/>
+    <MAP note="0x0C" target="library.load" when="shift=on"/>
+    <MAP note="0x48" target="library.load"/>       <!-- SHIFT + CUE: load the selected track here -->
     <MAP note="0x58" target="deck.sync"/>
     <MAP note="0x60" target="deck.master"/>
     <MAP cc="0x00" target="deck.tempo" invert="yes"/>
-    <MAP note="0x36" target="deck.jogTouch"/>      <!-- touching the top: scratch (vinyl mode) -->
-    <MAP cc="0x22" mode="relative64" target="deck.jog"/>
-    <MAP cc="0x23" mode="relative64" target="deck.jog"/>
-    <MAP cc="0x21" mode="relative64" target="deck.jog"/>
-    <MAP cc="0x29" mode="relative64" target="deck.jog"/>
+    <MAP note="0x36" target="deck.jogTouch" when="shift=off"/>  <!-- touching the top: scratch (vinyl mode) -->
+    <MAP cc="0x22" mode="relative64" target="deck.jog" when="shift=off"/>
+    <MAP cc="0x23" mode="relative64" target="deck.jog" when="shift=off"/>
+    <MAP cc="0x21" mode="relative64" target="deck.jog" when="shift=off"/>
+    <!-- SHIFT + jog: one Collection row every 24 wheel steps (0x29 is what SHIFT + jog sends) -->
+    <MAP cc="0x29" mode="relative64" ticks="24" target="library.scroll"/>
+    <MAP cc="0x22" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
+    <MAP cc="0x23" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
+    <MAP cc="0x21" mode="relative64" ticks="24" target="library.scroll" when="shift=on"/>
     <MAP note="0x54" target="deck.headphoneCue"/>
     <MAP cc="0x13" target="mixer.volume"/>
     <MAP cc="0x07" target="mixer.high"/>

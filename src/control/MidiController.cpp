@@ -529,8 +529,24 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
 
     if (id == MidiSpecial::scroll)
     {
-        if (message.isController() && m.isRelative() && keyboard.onLibraryMove != nullptr && m.stepsFor (value) != 0)
-            keyboard.onLibraryMove (m.stepsFor (value));
+        if (! message.isController() || ! m.isRelative() || keyboard.onLibraryMove == nullptr)
+            return true;
+
+        auto rows = m.stepsFor (value);
+
+        // ticks on a scroll: wheel steps per row (a jog wheel sends many small steps).
+        if (m.ticksPerTurn > 1)
+        {
+            auto& rest = scrollRest[controlKey (m) + "|" + device];
+            if ((rest > 0 && rows < 0) || (rest < 0 && rows > 0))
+                rest = 0; // turned back: start counting again
+            rest += rows;
+            rows = rest / m.ticksPerTurn;
+            rest -= rows * m.ticksPerTurn;
+        }
+
+        if (rows != 0)
+            keyboard.onLibraryMove (rows);
         return true;
     }
 

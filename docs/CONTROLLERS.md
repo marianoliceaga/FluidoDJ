@@ -214,9 +214,10 @@ the user picks an audio file in **Preferences > Sampler** (up to 30 seconds). Th
   deck 2's FX. SHIFT + LOOP IN: loop on/off; SHIFT + LOOP OUT: double.
 - **DDJ-400**: BEAT FX is one unit; the CH SELECT switch picks deck 1, deck 2 or both (MASTER).
 - **DDJ-FLX4**: as the DDJ-400; the FX CH SELECT switch turns the FX on deck 1, deck 2 or both.
-- **DDJ-200**: no browser, LOAD, trim or master knob (load tracks from the app). Pads are
-  hotcues; SHIFT + pad plays the sampler. TRANSITION FX switches the FX on both decks.
-  No free button for AlbumWall.
+- **DDJ-200**: no browser, LOAD, trim or master knob. SHIFT + either jog wheel moves through
+  the Collection (one row every 24 wheel steps; a jog turned with SHIFT held never scratches);
+  SHIFT + CUE loads the selected track on that deck. Pads are hotcues; SHIFT + pad plays the
+  sampler. TRANSITION FX switches the FX on both decks. No free button for AlbumWall.
 - **DDJ-FLX2**: no browser or LOAD. Pad modes 1-4 (SHIFT + BEAT SYNC, then a pad): hotcues,
   FX, loops, sampler. **SMART FADER** is AlbumWall Take Over / Back.
 - **Inpulse 200 MK3**: **ASSIST./PREP.** is AlbumWall Take Over / Back. SHIFT + HIGH: gain.

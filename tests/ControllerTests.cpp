@@ -349,6 +349,36 @@ public:
             expect (shift && play);
         }
 
+        beginTest ("DDJ-200: SHIFT + jog moves through the Collection, SHIFT + CUE loads");
+        {
+            ControllerState ddj (ControllerPresets::findFor ("DDJ-200"));
+            expect (ddj.preset != nullptr && ddj.preset->id == "pioneer-ddj-200");
+
+            const auto list = [&] (const juce::MidiMessage& m) { return targets (ddj, m).joinIntoString (","); };
+
+            expectEquals (list (note (1, 0x0C)), juce::String ("deck.cue@0"));
+            expectEquals (list (cc (2, 0x21, 65)), juce::String ("deck.jog@1"));
+            expectEquals (list (note (1, 0x36)), juce::String ("deck.jogTouch@0"));
+            expectEquals (list (cc (1, 0x29, 65)), juce::String ("library.scroll"));
+            expectEquals (list (note (1, 0x48)), juce::String ("library.load@0"));
+            expectEquals (list (note (2, 0x48)), juce::String ("library.load@1"));
+            expectEquals (list (note (2, 0x3F)), juce::String ("hold.shift.on"));
+
+            expect (ddj.applyVariableTarget ("hold.shift.on", true));
+            expectEquals (list (cc (1, 0x22, 63)), juce::String ("library.scroll"));
+            expectEquals (list (cc (2, 0x21, 65)), juce::String ("library.scroll"));
+            expectEquals (list (note (2, 0x0C)), juce::String ("library.load@1"));
+            expect (list (note (1, 0x36)).isEmpty());          // no scratch while browsing
+            expectEquals (list (note (1, 0x36, false)), juce::String ("deck.jogTouch@0")); // letting go always counts
+
+            expect (ddj.applyVariableTarget ("hold.shift.on", false));
+            expectEquals (list (cc (1, 0x22, 63)), juce::String ("deck.jog@0"));
+
+            for (const auto& m : ddj.preset->mappings)
+                if (m.target.id == "library.scroll")
+                    expectEquals (m.ticksPerTurn, 24);
+        }
+
         beginTest ("Mapping options are saved");
         {
             MidiMapping m;

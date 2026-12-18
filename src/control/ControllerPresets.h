@@ -40,6 +40,7 @@ namespace bati
                                                      is "on" while held, its first value once released)
         <MAP note="0x36" target="deck.jogTouch"/>   (top of the jog touched: scratch in vinyl mode)
         <MAP cc="0x21" mode="relative64" ticks="2048" target="deck.jog"/>  (ticks: steps per turn)
+        <MAP cc="0x29" mode="relative64" ticks="24" target="library.scroll"/>  (ticks: steps per row)
         <MAP pitch="yes" target="deck.tempo"/>      (the channel's 14-bit pitch bend)
         <MAP cc="0x13" lsb="0x33" target="mixer.volume"/>  (14-bit fader: low 7 bits on CC 0x33)
         <MAP note="0x0B" target="deck.play" led="0x4B" ledch="3" on="0x15" off="0x01"/>
