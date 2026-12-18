@@ -394,8 +394,13 @@ std::vector<const MidiMapping*> ControllerPresets::resolve (const MidiMap& user,
         return found;
 
     // Built-in mappings have no device name: they belong to the device they were found for.
+    // Letting go of a jog wheel always counts, even if a condition (SHIFT) changed while it
+    // was touched: a scratch must never stay on.
+    const auto release = message.isNoteOff() || (message.isNoteOn() && message.getVelocity() == 0);
+
     for (const auto& m : builtIn->preset->mappings)
-        if (m.matches ({}, message) && builtIn->conditionHolds (m.when))
+        if (m.matches ({}, message)
+            && (builtIn->conditionHolds (m.when) || (release && m.target.id == MidiSpecial::jogTouch)))
             found.push_back (&m);
 
     return found;

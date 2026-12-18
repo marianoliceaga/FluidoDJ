@@ -456,18 +456,12 @@ void MidiController::apply (const juce::String& device, const MidiMapping& m, co
                 v = 1.0f - v;
 
             auto& t = takeover[key + juce::String (d)];
-
-            // Moved by something else since (AlbumWall, the mouse): the knob must catch it again.
-            if (t.caught && t.sent >= 0.0f && std::abs (current - t.sent) > 0.002f)
-                t.caught = false;
-
             const auto crossed = t.last >= 0.0f && (t.last - current) * (v - current) <= 0.0f;
 
             if (t.caught || crossed || std::abs (v - current) < takeoverWindow)
             {
                 setParameter (target, v);
                 t.caught = true;
-                t.sent = getParameter (target).value_or (v);
             }
 
             t.last = v;
@@ -535,8 +529,24 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
 
     if (id == MidiSpecial::scroll)
     {
-        if (message.isController() && m.isRelative() && keyboard.onLibraryMove != nullptr && m.stepsFor (value) != 0)
-            keyboard.onLibraryMove (m.stepsFor (value));
+        if (! message.isController() || ! m.isRelative() || keyboard.onLibraryMove == nullptr)
+            return true;
+
+        auto rows = m.stepsFor (value);
+
+        // ticks on a scroll: wheel steps per row (a jog wheel sends many small steps).
+        if (m.ticksPerTurn > 1)
+        {
+            auto& rest = scrollRest[controlKey (m) + "|" + device];
+            if ((rest > 0 && rows < 0) || (rest < 0 && rows > 0))
+                rest = 0; // turned back: start counting again
+            rest += rows;
+            rows = rest / m.ticksPerTurn;
+            rest -= rows * m.ticksPerTurn;
+        }
+
+        if (rows != 0)
+            keyboard.onLibraryMove (rows);
         return true;
     }
 

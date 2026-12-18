@@ -42,9 +42,33 @@ namespace
         int getInputLatencyInSamples() override { return 0; }
     };
 
-    /** Kicks over a quiet pad; tracks get pads of different pitches, as two equal sines can
-        cancel out in a mix. */
-    juce::File writeKickWav (const juce::File& file, double bpm, double seconds, double padHz = 220.0)
+    /** Music-like test audio: a chord with a slow tremolo and a little noise. */
+    LoadedTrack::Ptr musicTrack (double seconds)
+    {
+        LoadedTrack::Ptr track = new LoadedTrack();
+        const auto n = (int) (seconds * rate);
+        track->sampleRate = rate;
+        track->length = n;
+        track->audio.setSize (2, n + LoadedTrack::padding);
+        track->audio.clear();
+        juce::Random random (7);
+
+        for (int i = 0; i < n; ++i)
+        {
+            const auto t = i / rate;
+            const auto twoPi = juce::MathConstants<double>::twoPi;
+            const auto v = 0.15 * (std::sin (twoPi * 220.0 * t) + std::sin (twoPi * 277.2 * t) + std::sin (twoPi * 329.6 * t))
+                             * (0.8 + 0.2 * std::sin (twoPi * 0.5 * t))
+                         + 0.03 * (random.nextFloat() * 2.0f - 1.0f);
+            track->audio.setSample (0, i, (float) v);
+            track->audio.setSample (1, i, (float) v);
+        }
+
+        track->buildWaveform();
+        return track;
+    }
+
+    juce::File writeKickWav (const juce::File& file, double bpm, double seconds)
     {
         const auto n = (int) (seconds * rate);
         juce::AudioBuffer<float> audio (2, n);
@@ -65,7 +89,7 @@ namespace
 
         for (int i = 0; i < n; ++i)
         {
-            const auto pad = (float) (0.05 * std::sin (juce::MathConstants<double>::twoPi * padHz * i / rate));
+            const auto pad = (float) (0.05 * std::sin (juce::MathConstants<double>::twoPi * 220.0 * i / rate));
             audio.addSample (0, i, pad);
             audio.addSample (1, i, pad);
         }
@@ -111,17 +135,28 @@ public:
         follower();
         resume();
         wholeRound();
+
+        for (const auto tempo : { 0.0, 0.03 })
+        {
+            engineHandover (AudioEngine::Handover::toDeck, tempo);
+            engineHandover (AudioEngine::Handover::toAlbumWall, tempo);
+        }
     }
 
     void decks()
     {
-        beginTest ("which deck AlbumWall takes back");
+        beginTest ("which deck gets the track, and which one AlbumWall takes back");
+        using autodj::takeOverDeck;
+        expectEquals (takeOverDeck (false, false, 1), 1, "both free: the focused one");
+        expectEquals (takeOverDeck (true, false, 0), 1, "the one not playing");
+        expectEquals (takeOverDeck (false, true, 1), 0);
+        expectEquals (takeOverDeck (true, true, 0), -1, "both playing: none");
+
         using autodj::backSourceDeck;
-        expectEquals (backSourceDeck (false, false, 0.0f, 1.0f, 1.0f), -1);
-        expectEquals (backSourceDeck (false, true, -1.0f, 1.0f, 1.0f), 1, "the only one playing");
-        expectEquals (backSourceDeck (true, true, 0.6f, 1.0f, 0.2f), 1, "both: the crossfader's side");
-        expectEquals (backSourceDeck (true, true, -0.6f, 0.2f, 1.0f), 0);
-        expectEquals (backSourceDeck (true, true, 0.0f, 0.3f, 0.9f), 1, "crossfader in the middle: the one heard louder");
+        expectEquals (backSourceDeck (false, false, 0, 1.0f, 1.0f), -1);
+        expectEquals (backSourceDeck (false, true, 0, 1.0f, 1.0f), 1, "the only one playing");
+        expectEquals (backSourceDeck (true, true, 1, 1.0f, 0.2f), 1, "both: the sync master");
+        expectEquals (backSourceDeck (true, true, -1, 0.3f, 0.9f), 1, "no master: the one heard louder");
     }
 
     void follower()
@@ -249,9 +284,8 @@ public:
         }
     }
 
-    /** The controller: AlbumWall plays on the decks, Take Over leaves the deck playing
-        alone and gives the DJ the other, the DJ plays a while, and Back to AlbumWall takes
-        the deck as it is, with the sound never stopping. */
+    /** The controller: AlbumWall plays, Take Over gives the track to deck A, the DJ plays a
+        while, and Back to AlbumWall takes it back, with the sound never stopping. */
     void wholeRound()
     {
         beginTest ("Take Over and Back to AlbumWall on a running session");
@@ -264,7 +298,7 @@ public:
         const double bpms[] { 126, 125, 127, 126, 125, 127 };
         for (int i = 0; i < 6; ++i)
         {
-            const auto file = writeKickWav (dir.getChildFile ("kick" + juce::String (i) + ".wav"), bpms[i], 70, 220.0 + 37.0 * i);
+            const auto file = writeKickWav (dir.getChildFile ("kick" + juce::String (i) + ".wav"), bpms[i], 70);
             auto t = std::make_shared<autodj::CandidateTrack>();
             t->id = "local:" + file.getFullPathName();
             t->provider = "library";
@@ -288,6 +322,7 @@ public:
         Database database (dir.getChildFile ("library.db").getFullPathName());
         Library library (database);
         AlbumWallController controller (engine, library);
+        controller.focusedDeck = [] { return 0; };
 
         auto spec = AlbumWallController::fixedSpec (pool);
         spec.bpmRange = autodj::BpmBand { 120, 132 };
@@ -318,6 +353,37 @@ public:
                     return;
             }
         };
+
+        // Started and analysed, then wait for a moment without a transition.
+        for (int i = 0; i < 100 && ! engine.getAlbumWall().getDeck (0).isPlaying(); ++i)
+            pump (50);
+        pump (4000);
+        play (3.0);
+        play (60.0, [&] { return controller.canTakeOver(); });
+        expect (controller.canTakeOver(), "Take Over is possible while a track plays alone");
+        expectEquals (controller.takeOverTarget(), 0);
+        expect (! controller.canGoBack(), "no going back while AlbumWall plays");
+
+        silentBlocks = 0;
+        levels.clear();
+        play (1.0);
+        const auto before = levels;
+        const auto playingTrack = engine.getAlbumWall().getDeck (0).isPlaying() ? engine.getAlbumWall().getDeck (0).getTrack()
+                                                                                 : engine.getAlbumWall().getDeck (1).getTrack();
+        const auto keep = controller.getState().index;
+
+        levels.clear();
+        expect (controller.takeOver());
+        expect (controller.isTakenOver());
+        play (3.0);
+        expect (! controller.isHandingOver());
+        expect (engine.getDeck (0).isPlaying(), "deck A plays the track");
+        expect (engine.getDeck (0).getTrack() == playingTrack, "the very same track");
+        expect (! controller.isPlaying(), "AlbumWall stopped");
+        expect (! engine.getAlbumWall().getDeck (0).isPlaying() && ! engine.getAlbumWall().getDeck (1).isPlaying());
+        expectEquals (controller.keepIndex(), keep, "the plan stays");
+        expectEquals (silentBlocks, 0);
+
         const auto average = [] (const std::vector<double>& l, size_t from, size_t to)
         {
             double sum = 0.0;
@@ -325,51 +391,12 @@ public:
                 sum += l[i] * l[i];
             return std::sqrt (sum / (double) (to - from));
         };
-
-        // Started and analysed; past the first transition, then a moment without one.
-        for (int i = 0; i < 100 && ! engine.getDeck (0).isPlaying(); ++i)
-            pump (50);
-        pump (4000);
-        play (3.0);
-        play (90.0, [&] { return engine.getDeck (1).isPlaying(); });
-        expect (engine.getDeck (1).isPlaying(), "the next track plays on deck B");
-        play (60.0, [&] { return controller.canTakeOver(); });
-        expect (controller.canTakeOver(), "Take Over is possible while a track plays alone");
-        expect (! controller.canGoBack(), "no going back while AlbumWall plays");
-
-        const auto playing = engine.getDeck (0).isPlaying() ? 0 : 1;
-        const auto silent = 1 - playing;
-        expect (! engine.getDeck (silent).isPlaying());
-        expectEquals (controller.takeOverTarget(), silent, "the DJ gets the silent deck");
-        expectEquals (engine.getChannel (silent).volume.load(), 0.0f, "faded out by AlbumWall: its fader is down");
-
-        silentBlocks = 0;
-        levels.clear();
-        play (1.0);
-        const auto before = levels;
-        const auto playingTrack = engine.getDeck (playing).getTrack();
-        const auto keep = controller.getState().index;
-
-        levels.clear();
-        expect (controller.takeOver());
-        expect (controller.isTakenOver());
-        expect (! engine.getAlbumWall().isDriving());
-        play (3.0);
-        expect (engine.getDeck (playing).isPlaying(), "the deck playing goes on");
-        expect (engine.getDeck (playing).getTrack() == playingTrack, "with the very same track");
-        expect (! engine.getDeck (silent).isPlaying());
-        expect (! controller.isPlaying(), "AlbumWall stopped");
-        expectEquals (controller.keepIndex(), keep, "the plan stays");
-        expectEquals (silentBlocks, 0);
-
         const auto change = db (average (levels, 0, levels.size()) / average (before, 0, before.size()));
         logMessage ("level after Take Over: " + juce::String (change, 2) + " dB");
         expectLessThan (std::abs (change), 1.5);
 
-        // The DJ mixes by hand a while: the deck plays on, and moving its fader is theirs.
-        engine.getChannel (playing).volume = 0.9f;
+        // The DJ mixes by hand a while: the deck plays on.
         play (2.0);
-        expectEquals (engine.getChannel (playing).volume.load(), 0.9f);
         expect (controller.canGoBack());
         expect (! controller.canTakeOver());
 
@@ -378,10 +405,9 @@ public:
         expect (controller.backToAlbumWall());
         play (3.0);
         expect (! controller.isTakenOver());
+        expect (! controller.isHandingOver());
         expect (controller.isPlaying(), "AlbumWall plays again");
-        expect (engine.getAlbumWall().isDriving());
-        expect (engine.getDeck (playing).isPlaying() && engine.getDeck (playing).getTrack() == playingTrack,
-                "AlbumWall took the deck as it was");
+        expect (! engine.getDeck (0).hasTrack(), "the deck is free again");
         expectEquals (silentBlocks, 0);
 
         const auto& plan = controller.getSession().getPlan();
@@ -395,28 +421,117 @@ public:
         logMessage ("level after Back to AlbumWall: " + juce::String (backChange, 2) + " dB");
         expectLessThan (std::abs (backChange), 1.5);
 
-        // The DJ's Play on a deck while AlbumWall plays is a Take Over.
-        play (2.0, [&] { return controller.canTakeOver(); });
-        expect (controller.canTakeOver());
-        engine.getDeck (silent).seekToSeconds (5.0);
-        engine.getDeck (silent).togglePlay();
-        expect (controller.isTakenOver(), "Play on the silent deck took over");
-        expect (engine.getDeck (playing).isPlaying(), "the deck playing goes on");
-        expect (engine.getDeck (silent).isPlaying(), "and the DJ's Play happened");
-
-        // Back with both decks playing: AlbumWall takes the one on the crossfader's side,
-        // the other fades out and stops.
-        engine.getMaster().crossfader = playing == 0 ? -0.5f : 0.5f;
-        expectEquals (controller.backSource(), playing);
-        expect (controller.backToAlbumWall());
-        expectEquals (engine.getMaster().crossfader.load(), 0.0f, "crossfader to the middle");
-        play (AlbumWallController::otherFadeSec + 1.0);
-        expect (! engine.getDeck (silent).isPlaying(), "the other deck faded out and stopped");
-        expect (engine.getDeck (playing).isPlaying());
-        expect (controller.isPlaying());
-
         controller.stop();
         dir.deleteRecursively();
+    }
+
+    /** Two engines play the same; one hands the track over, the other does not. The
+        handover cannot be heard when the two outputs match. */
+    void engineHandover (AudioEngine::Handover direction, double tempo)
+    {
+        const auto toDeck = direction == AudioEngine::Handover::toDeck;
+        beginTest (juce::String (toDeck ? "a track moves from AlbumWall to a deck without being heard"
+                                        : "a track moves from a deck to AlbumWall without being heard")
+                   + (juce::exactlyEqual (tempo, 0.0) ? ", at its own speed" : ", time-stretched"));
+
+        const auto track = musicTrack (12.0);
+        Settings settings;
+        FakeDevice device;
+        std::array<std::unique_ptr<AudioEngine>, 2> engines;
+
+        for (auto& engine : engines)
+        {
+            engine = std::make_unique<AudioEngine> (settings);
+            engine->setRouting (0, AudioEngine::noOutput);
+            engine->audioDeviceAboutToStart (&device);
+            engine->getMaster().crossfader = -1.0f;   // deck A full, as AlbumWall's channel
+            engine->getMaster().masterVolume = 1.0f;
+            engine->getAlbumWall().setNormalize (false);
+
+            auto& voice = engine->getAlbumWall().getDeck (0);
+            auto& deck = engine->getDeck (0);
+            voice.setTrack (track);
+            voice.setSyncTempo (tempo);
+            deck.setTrack (track);
+            deck.setTempo (tempo);
+
+            if (toDeck)
+            {
+                voice.setPlaying (true);
+            }
+            else
+            {
+                engine->getAlbumWall().setHandoverGain (0, 0.0);
+                deck.setPlaying (true);
+            }
+        }
+
+        const auto render = [&engines] (int which, double seconds)
+        {
+            std::vector<float> samples;
+            juce::AudioBuffer<float> out (2, block);
+            for (int done = 0; done < (int) (seconds * rate); done += block)
+            {
+                out.clear();
+                engines[(size_t) which]->audioDeviceIOCallbackWithContext (nullptr, 0, out.getArrayOfWritePointers(), 2, block, {});
+                samples.insert (samples.end(), out.getReadPointer (0), out.getReadPointer (0) + block);
+            }
+            return samples;
+        };
+
+        for (int e = 0; e < 2; ++e)
+            render (e, 2.0);
+
+        auto& handing = *engines[0];
+        if (toDeck)
+        {
+            handing.setDeckHandoverGain (0, 0.0f);
+        }
+        else
+        {
+            // AlbumWall's player starts the voice anywhere, silent; the handover lines it up.
+            handing.getAlbumWall().getDeck (0).setPlaying (true);
+            handing.getAlbumWall().getDeck (0).seekToSeconds (5.0);
+        }
+
+        handing.startHandover (direction, 0, 0);
+        const auto got = render (0, 1.0);
+        const auto want = render (1, 1.0);
+        expect (! handing.isHandingOver());
+
+        // Over windows of 1024: the level, and what differs from the untouched engine.
+        double worstLevel = 0.0, worstDiff = -200.0;
+        for (size_t from = 0; from + 1024 <= got.size(); from += 1024)
+        {
+            double a = 0.0, b = 0.0, d = 0.0;
+            for (auto i = from; i < from + 1024; ++i)
+            {
+                a += got[i] * got[i];
+                b += want[i] * want[i];
+                d += (got[i] - want[i]) * (got[i] - want[i]);
+            }
+
+            worstLevel = std::max (worstLevel, std::abs (db (std::sqrt (a / b))));
+            worstDiff = std::max (worstDiff, db (std::sqrt (d / b)));
+        }
+
+        logMessage ("level off by up to " + juce::String (worstLevel, 2) + " dB; difference at most "
+                    + juce::String (worstDiff, 1) + " dB under the music");
+        if (juce::exactlyEqual (tempo, 0.0))
+        {
+            // The same audio: it lines up to the sample.
+            expectLessThan (worstLevel, 0.5);
+            expectLessThan (worstDiff, -20.0);
+        }
+        else
+        {
+            // Two time-stretchers give the same music with other phases: the level holds.
+            expectLessThan (worstLevel, 2.0);
+        }
+
+        // The giving side is silent afterwards, the receiving side is the one heard.
+        expectEquals ((double) handing.getDeckHandoverGain (0), toDeck ? 1.0 : 0.0);
+        expect (handing.getDeck (0).isPlaying(), "the deck plays (and is muted after going back)");
     }
 };
 

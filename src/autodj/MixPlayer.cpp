@@ -150,23 +150,12 @@ void MixPlayer::play (std::optional<int> index)
     begin (*start, 1.0, 0.0);
 }
 
-void MixPlayer::resumeAt (int index, double atSec, double rate, std::optional<double> fixedLevel, std::optional<int> adoptDeck)
+void MixPlayer::resumeAt (int index, double atSec, double rate, std::optional<double> fixedLevel)
 {
     if (index < 0 || index >= (int) items.size())
         return;
 
-    if (adoptDeck)
-    {
-        // The track plays already: nothing may stop it.
-        for (auto& deck : decks)
-            deck->forget();
-        clearActive();
-        freeDeck = juce::jlimit (0, 1, *adoptDeck);
-    }
-    else
-    {
-        stopDecks();
-    }
+    stopDecks();
 
     if (fixedLevel)
         fixedLevels[index] = *fixedLevel;
@@ -174,27 +163,7 @@ void MixPlayer::resumeAt (int index, double atSec, double rate, std::optional<do
         fixedLevels.erase (index);
 
     emit ([] (PlayerState& s) { s.status = PlayerState::Status::playing; });
-    begin (index, 1.0, 0.0, StartAt { atSec, rate, false, adoptDeck.has_value() });
-}
-
-void MixPlayer::detach()
-{
-    for (auto& deck : decks)
-        deck->forget();
-
-    clearActive();
-
-    if (state.status != PlayerState::Status::idle)
-        emit ([] (PlayerState& s)
-        {
-            s.status = PlayerState::Status::idle;
-            s.beatMatched = false;
-            s.tempoPct = 0.0;
-            s.transition.reset();
-            s.nextTransition.reset();
-            s.canDrop = noDrop;
-            s.drop.reset();
-        });
+    begin (index, 1.0, 0.0, StartAt { atSec, rate, false });
 }
 
 void MixPlayer::pause()
@@ -680,19 +649,6 @@ void MixPlayer::begin (int index, double gain, double fadeInSec, std::optional<S
     auto* deck = decks[(size_t) freeDeck].get();
     freeDeck = 1 - freeDeck;
 
-    if (start && start->adopt && deck->adopt (item.track()))
-    {
-        // Taken as it plays: its controls, tempo and level stay as the DJ left them.
-        const auto lvl = levelFor (item);
-        levels[deck] = lvl;
-        current = Active { item, deck };
-        prepareAfter (item);
-        const auto played = deck->position() - item.entry.cueInSec;
-        const auto sessionSec = item.timing.startSec + played;
-        emit ([index, sessionSec] (PlayerState& s) { s.index = index; s.sessionSec = sessionSec; });
-        return;
-    }
-
     deck->stop();
     deck->load (item.track());
     deck->setGain (gain);
@@ -1006,11 +962,6 @@ void MixPlayer::stopDecks()
     for (auto& deck : decks)
         deck->stop();
 
-    clearActive();
-}
-
-void MixPlayer::clearActive()
-{
     if (effects != nullptr)
         effects->cancel();
 

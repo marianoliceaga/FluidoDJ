@@ -85,7 +85,8 @@ struct MidiMapping
 
     // Built-in mappings only.
     int lsb = -1;          // CC carrying the low 7 bits of a 14-bit fader (MSB = number)
-    int ticksPerTurn = 0;  // jog: steps per wheel revolution (scratch speed); 0 = default
+    int ticksPerTurn = 0;  // jog: steps per wheel revolution (scratch speed); 0 = default;
+                           // library.scroll: steps per list row (0 = one row per step)
     bool outputOnly = false; // LED element: drives a light, never read
     int ledNumber = -1;    // LED on another note/CC than the control (-1 = same)
     int ledChannel = -1;   // LED on another channel (-1 = same)
