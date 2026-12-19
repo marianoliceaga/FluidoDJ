@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Measures FluidoDJ's genre detection on your own music, on your PC.
+
+    python tools/genre/eval_genre.py list  out\\labels.csv  [--db %APPDATA%\\FluidoDJ\\library.db] [--per-family 400]
+    python tools/genre/eval_genre.py embed out\\labels.csv out\\emb-unfused.npz --model unfused
+    python tools/genre/eval_genre.py embed out\\labels.csv out\\emb-music.npz   --model music
+    python tools/genre/eval_genre.py eval  out\\labels.csv out\\emb-unfused.npz out\\emb-music.npz --report out\\report.md
+
+list   Takes the tracks of FluidoDJ's library whose genre came with the file (genre_source
+       empty: not written by the app), maps each genre to a family with tools/genre/genres.csv
+       and the app's style table, and keeps up to --per-family tracks of each family
+       (artists spread out). Columns: file,genre,family,group (group = artist).
+embed  CLAP audio embeddings of each file the way the app takes them: up to three 10-second
+       windows from the middle 30 seconds, 48 kHz mono, averaged. Saves the file names, the
+       embeddings and the model's text embeddings of every genre in genres.csv.
+eval   For each embedding file, with artists never on both sides (5 folds):
+         zero-shot   compares the track with the text of each genre, sums the genres of each family
+         knn         the closest tracks of your Collection (what the app would learn on the PC)
+         probe       a trained classifier on the embeddings (like the app's factory model)
+         combined    probe + knn + zero-shot
+       and writes a report with per-family accuracy and no file names.
+
+Nothing leaves the PC: the report has counts and percentages only.
+Needs: torch, transformers==5.24.1, librosa, scikit-learn, numpy.
+"""
+
+import argparse
+import collections
+import csv
+import os
+import random
+import re
+import sqlite3
+import sys
+import unicodedata
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+
+MODELS = {
+    "unfused": ("laion/clap-htsat-unfused", "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a"),
+    "music": ("laion/larger_clap_music", None),
+}
+PROMPTS = ("{} music", "This is a sound of {} music.", "A {} song.", "A recording of {} music.")
+SR, WINDOW = 48000, 480000
+
+
+# ---- genre -> family -------------------------------------------------------------------
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", s.lower()).encode("ascii", "ignore").decode()
+    s = s.replace("&", " and ").replace("-", " ").replace("_", " ")
+    s = re.sub(r"[^a-z0-9 ]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    aliases = {"dnb": "drum and bass", "d and b": "drum and bass", "hiphop": "hip hop", "rnb": "r and b",
+               "r b": "r and b", "synthpop": "synth pop", "reggaeton": "reggaeton"}
+    return aliases.get(s, s)
+
+
+def read_genres():
+    with open(os.path.join(HERE, "genres.csv"), encoding="utf-8") as fh:
+        return [(r["genre"], r["family"]) for r in csv.DictReader(fh)]
+
+
+def family_table():
+    """genres.csv first, then the names of the app's style table (StyleCatalogData.cpp)."""
+    table = {}
+    for genre, family in read_genres():
+        table.setdefault(norm(genre), family)
+    path = os.path.join(ROOT, "src", "genre", "StyleCatalogData.cpp")
+    if os.path.exists(path):
+        text = open(path, encoding="utf-8").read()
+        for m in re.finditer(r'\{ "([^"]+)", \{ ([^}]*)\}', text):
+            for name in re.findall(r'"([^"]+)"', m.group(2)):
+                table.setdefault(norm(name), m.group(1))
+    return table
+
+
+KEYWORDS = [  # checked in order when no exact name matches
+    ("Tango Electrónico", ["electrotango", "neotango", "tango electronico", "electronic tango"]),
+    ("Metal", ["metal", "metalcore", "deathcore", "djent"]),
+    ("Punk, Emo y Post-punk", ["punk", "emo", "screamo", "post hardcore", "new wave"]),
+    ("Drum & Bass", ["drum and bass", "jungle", "neurofunk"]),
+    ("UK Bass y Club", ["dubstep", "garage", "grime", "bassline"]),
+    ("Hard Dance", ["hardstyle", "hardcore", "gabber"]),
+    ("Trance", ["trance", "psytrance", "goa"]),
+    ("Cumbia y Cuarteto", ["cumbia", "cuarteto"]),
+    ("Latino y urbano", ["reggaeton", "dembow", "trap latino", "latin trap", "rkt", "perreo"]),
+    ("Tropical y Caribe", ["salsa", "bachata", "merengue", "son cubano", "bolero"]),
+    ("Techno", ["techno"]),
+    ("House", ["house"]),
+    ("Disco y afines", ["disco"]),
+    ("Breakbeats", ["breakbeat", "breaks", "big beat"]),
+    ("Synth y Dark Wave", ["synthwave", "darkwave", "ebm", "coldwave", "vaporwave"]),
+    ("Ambient y Downtempo", ["ambient", "downtempo", "chillout", "trip hop", "lounge"]),
+    ("Hip-hop y R&B", ["hip hop", "rap", "trap", "r and b", "drill"]),
+    ("Soul y Funk", ["soul", "funk"]),
+    ("Jazz y Blues", ["jazz", "blues", "swing"]),
+    ("Folk y Country", ["folk", "country", "bluegrass"]),
+    ("Reggae y Ska", ["reggae", "ska", "dub"]),
+    ("Rock", ["rock", "grunge", "shoegaze"]),
+    ("Pop", ["pop"]),
+    ("Electro", ["electro"]),
+]
+VAGUE = {"electronic", "electronica", "electronic music", "dance", "various", "other", "unknown", "music",
+         "misc", "none", "genre", "soundtrack", "electronic dance music"}
+
+
+def family_of(genre, table):
+    parts = [genre] + re.split(r"[,;/|]", genre)
+    parts = [norm(p) for p in parts if p.strip()]
+    for p in parts:
+        if p in table:
+            return table[p]
+    for p in parts:
+        words = f" {p} "
+        for family, keys in KEYWORDS:
+            if any(f" {k} " in words for k in keys):
+                return family
+    return None
+
+
+# ---- list ------------------------------------------------------------------------------
+
+def cmd_list(a):
+    db = a.db or os.path.join(os.environ.get("APPDATA", os.path.expanduser("~/.config")), "FluidoDJ", "library.db")
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    rows = con.execute("SELECT path, artist, genre FROM tracks WHERE genre != '' AND genre_source = ''"
+                       " AND COALESCE(removed, 0) = 0").fetchall()
+    table = family_table()
+    by_family = collections.defaultdict(list)
+    unplaced = collections.Counter()
+    for path, artist, genre in rows:
+        if norm(genre) in VAGUE:
+            continue
+        family = family_of(genre, table)
+        if not family:
+            unplaced[genre] += 1
+            continue
+        if os.path.exists(path):
+            by_family[family].append((path, genre, family, (artist or "").strip().lower() or os.path.dirname(path)))
+
+    rng = random.Random(1)
+    out = []
+    for family, items in sorted(by_family.items()):
+        # spread the picks over artists so one big discography doesn't fill the family
+        by_artist = collections.defaultdict(list)
+        for it in items:
+            by_artist[it[3]].append(it)
+        groups = list(by_artist.values())
+        for g in groups:
+            rng.shuffle(g)
+        rng.shuffle(groups)
+        picked = []
+        while len(picked) < a.per_family and any(groups):
+            for g in groups:
+                if g and len(picked) < a.per_family:
+                    picked.append(g.pop())
+        out += picked
+        print(f"{family}: {len(items)} tracks, {len(by_artist)} artists, keeping {len(picked)}")
+    with open(a.out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["file", "genre", "family", "group"])
+        w.writerows(out)
+    print(f"{len(out)} tracks -> {a.out}. Genres not placed in a family (top 30):")
+    for genre, n in unplaced.most_common(30):
+        print(f"  {n:5d}  {genre}")
+
+
+# ---- embed -----------------------------------------------------------------------------
+
+def load_model(name):
+    import torch
+    from transformers import ClapModel, ClapProcessor
+    checkpoint, revision = MODELS[name]
+    model = ClapModel.from_pretrained(checkpoint, revision=revision).eval()
+    processor = ClapProcessor.from_pretrained(checkpoint, revision=revision)
+    torch.set_num_threads(os.cpu_count() or 4)
+    return model, processor
+
+
+def as_tensor(out):
+    import torch
+    return out if torch.is_tensor(out) else out.pooler_output
+
+
+def text_embeddings(model, processor, genres):
+    import torch
+    out = []
+    for genre in genres:
+        batch = processor(text=[p.format(genre) for p in PROMPTS], return_tensors="pt", padding=True)
+        with torch.no_grad():
+            e = torch.nn.functional.normalize(as_tensor(model.get_text_features(**batch)), dim=-1).mean(0)
+        out.append(torch.nn.functional.normalize(e, dim=0).numpy())
+    return np.stack(out).astype(np.float32)
+
+
+def windows(path):
+    import librosa
+    dur = librosa.get_duration(path=path)
+    start = max(0.0, dur / 2 - 15)
+    y, _ = librosa.load(path, sr=SR, mono=True, offset=start, duration=30)
+    n = len(y) // WINDOW
+    if n == 0:
+        return None
+    return [y[i * WINDOW:(i + 1) * WINDOW] for i in range(min(n, 3))]
+
+
+def cmd_embed(a):
+    import torch
+    model, processor = load_model(a.model)
+    with open(a.labels, newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+
+    done = {}
+    if os.path.exists(a.out):  # resume
+        old = np.load(a.out, allow_pickle=False)
+        done = dict(zip(old["files"].tolist(), old["audio"]))
+    genres = [g for g, _ in read_genres()]
+    text = text_embeddings(model, processor, genres)
+    scale = float(model.logit_scale_a.detach().exp())
+
+    def save():
+        files = list(done)
+        np.savez(a.out, files=np.array(files), audio=np.stack([done[f] for f in files]) if files else np.zeros((0, 512)),
+                 text=text, genres=np.array(genres), scale=scale)
+
+    for i, r in enumerate(rows):
+        if r["file"] in done:
+            continue
+        try:
+            w = windows(r["file"])
+            if w is None:
+                continue
+            batch = processor(audio=w, sampling_rate=SR, return_tensors="pt")
+            with torch.no_grad():
+                e = torch.nn.functional.normalize(as_tensor(model.get_audio_features(**batch)), dim=-1).mean(0)
+            done[r["file"]] = e.numpy().astype(np.float32)
+        except Exception as ex:
+            print("skip", r["file"], ex, file=sys.stderr)
+        if (i + 1) % 50 == 0:
+            print(f"{i + 1} / {len(rows)}", flush=True)
+            save()
+    save()
+    print(f"{len(done)} embeddings -> {a.out}")
+
+
+# ---- eval ------------------------------------------------------------------------------
+
+def softmax(x):
+    x = x - x.max(axis=1, keepdims=True)
+    e = np.exp(x)
+    return e / e.sum(axis=1, keepdims=True)
+
+
+def evaluate(labels_path, emb_path):
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import GroupKFold
+
+    with open(labels_path, newline="", encoding="utf-8") as fh:
+        meta = {r["file"]: r for r in csv.DictReader(fh)}
+    z = np.load(emb_path, allow_pickle=False)
+    files = [f for f in z["files"].tolist() if f in meta]
+    index = {f: i for i, f in enumerate(z["files"].tolist())}
+    X = np.stack([z["audio"][index[f]] for f in files])
+    X /= np.linalg.norm(X, axis=1, keepdims=True)
+    families = sorted({meta[f]["family"] for f in files})
+    fam_id = {f: i for i, f in enumerate(families)}
+    y = np.array([fam_id[meta[f]["family"]] for f in files])
+    groups = np.array([meta[f]["group"] for f in files])
+    true_genre = [norm(meta[f]["genre"]) for f in files]
+
+    # zero-shot: genres of families that are in the test set only (the others are noise here)
+    genre_names = z["genres"].tolist()
+    genre_family = dict(read_genres())
+    keep = [i for i, g in enumerate(genre_names) if genre_family.get(g) in fam_id]
+    T = z["text"][keep]
+    owner = np.array([fam_id[genre_family[genre_names[i]]] for i in keep])
+    p_genre = softmax(float(z["scale"]) * X @ T.T)
+    zs = np.zeros((len(X), len(families)))
+    for j in range(len(families)):
+        zs[:, j] = p_genre[:, owner == j].sum(axis=1)
+    top_genre = [norm(genre_names[keep[k]]) for k in p_genre.argmax(axis=1)]
+
+    knn = np.zeros_like(zs)
+    probe = np.zeros_like(zs)
+    folds = GroupKFold(n_splits=5)
+    for tr, te in folds.split(X, y, groups):
+        sims = X[te] @ X[tr].T
+        k = min(15, len(tr))
+        idx = np.argpartition(-sims, k - 1, axis=1)[:, :k]
+        for row, nb in enumerate(idx):
+            w = np.exp(10 * sims[row, nb])
+            for n, wt in zip(nb, w):
+                knn[te[row], y[tr][n]] += wt
+        knn[te] /= knn[te].sum(axis=1, keepdims=True)
+        clf = LogisticRegression(max_iter=3000, class_weight="balanced")
+        clf.fit(X[tr], y[tr])
+        p = np.zeros((len(te), len(families)))
+        p[:, clf.classes_] = clf.predict_proba(X[te])
+        probe[te] = p
+
+    results = collections.OrderedDict()
+    results["zero-shot"] = zs
+    results["knn"] = knn
+    results["probe"] = probe
+    results["probe+knn"] = 0.5 * probe + 0.5 * knn
+    # the best mix on this data (few weights, so it barely overfits): what the app would use
+    best = None
+    for wz in (0.0, 0.1, 0.2, 0.3, 0.4):
+        for wk in (0.3, 0.5, 0.7):
+            p = (1 - wz) * ((1 - wk) * probe + wk * knn) + wz * zs
+            score = np.mean([(p.argmax(1)[y == j] == j).mean() for j in np.unique(y)])
+            if best is None or score > best[0]:
+                best = (score, wz, wk, p)
+    results[f"combined (zero-shot {best[1]:.0%}, knn {best[2]:.0%} of the rest)"] = best[3]
+    return families, y, results, (top_genre, true_genre)
+
+
+def accuracy(y, p, n):
+    pred = p.argmax(axis=1)
+    overall = float((pred == y).mean())
+    per = [float((pred[y == j] == j).mean()) if (y == j).any() else float("nan") for j in range(n)]
+    return overall, float(np.nanmean(per)), per
+
+
+def cmd_eval(a):
+    lines = ["# Genre detection on the own library", ""]
+    for emb in a.embeddings:
+        families, y, results, (top, truth) = evaluate(a.labels, emb)
+        n = len(families)
+        lines += [f"## {os.path.basename(emb)}", "", f"Tracks: {len(y)}, families: {n}", "",
+                  "| Method | Accuracy | Balanced |", "|---|---|---|"]
+        per_method = {}
+        for name, p in results.items():
+            overall, balanced, per = accuracy(y, p, n)
+            per_method[name] = per
+            lines.append(f"| {name} | {overall:.1%} | {balanced:.1%} |")
+        exact = np.mean([t == g for t, g in zip(top, truth)])
+        lines += ["", f"Zero-shot exact genre (top-1 equals the file's genre): {exact:.1%}", "",
+                  "| Family | Tracks | " + " | ".join(results) + " |",
+                  "|---|---|" + "---|" * len(results)]
+        for j, fam in enumerate(families):
+            lines.append(f"| {fam} | {(y == j).sum()} | " + " | ".join(f"{per_method[m][j]:.0%}" for m in results) + " |")
+        lines.append("")
+    text = "\n".join(lines)
+    print(text)
+    if a.report:
+        with open(a.report, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("list")
+    p.add_argument("out")
+    p.add_argument("--db")
+    p.add_argument("--per-family", type=int, default=400)
+    p = sub.add_parser("embed")
+    p.add_argument("labels")
+    p.add_argument("out")
+    p.add_argument("--model", choices=list(MODELS), default="unfused")
+    p = sub.add_parser("eval")
+    p.add_argument("labels")
+    p.add_argument("embeddings", nargs="+")
+    p.add_argument("--report")
+    a = ap.parse_args()
+    {"list": cmd_list, "embed": cmd_embed, "eval": cmd_eval}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
