@@ -68,6 +68,8 @@ public:
 
     /** Called when the search box gives the keyboard back (Enter / Esc). */
     std::function<void()> onReturnFocus;
+    /** "Play with AlbumWall" on a playlist or playlist folder of the tree. */
+    std::function<void (juce::int64)> onPlayPlaylistWithAlbumWall;
 
     /** Drag description prefix used for tracks dragged from the tables. */
     static constexpr const char* dragPrefix = "track:";

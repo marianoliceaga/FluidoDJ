@@ -68,6 +68,17 @@ Sources:
   BPM is corrected to the style's typical range, as AlbumWall did.
 - **Internet Archive**: a search per style. It has no BPM: up to 16 tracks per search are
   downloaded and analysed in the background and join the plan when done.
+- **Playlist** (playlist only): the tracks of the ticked playlists, and of every playlist
+  inside a ticked folder. It replaces the other three sources, and the form's styles are
+  ignored. AlbumWall still orders the tracks by BPM, key and curve. The playlist's tracks
+  are not held to the BPM range (the curve still is), and without a BPM the curve centres
+  on the playlist's tempos. Every other Collection track is in the pool as a *fallback*:
+  the planner adds a cost (`CostWeights::fallback`) to each one, so they are only planned
+  when no playlist track fits or all of them have played. Back to AlbumWall also follows
+  with a playlist track while one is left. Playlist tracks without a BPM are analysed as
+  usual; playlist files outside the Collection are left out (the panel says how many).
+  Right-click a playlist or folder in the tree > "Play with AlbumWall" chooses it and
+  starts (or, when AlbumWall is already mixing, applies it after the track playing).
 
 Internet tracks are downloaded to a private temporary folder (`FluidoDJ-albumwall`) ahead of
 their turn: the beat analysis of the next track downloads it, and the two tracks after the

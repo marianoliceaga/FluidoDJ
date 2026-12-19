@@ -2,6 +2,7 @@
 
 #include "autodj/Music.h"
 #include "genre/StyleCatalog.h"
+#include "library/Library.h"
 #include "ui/BatiLookAndFeel.h"
 
 namespace bati
@@ -42,13 +43,18 @@ namespace
 //==============================================================================
 /** The form: one control per field, laid out top to bottom; its height follows the length
     mode and the number of segments. */
-class AlbumWallPanel::Form : public juce::Component
+class AlbumWallPanel::Form : public juce::Component,
+                             private juce::ChangeListener
 {
 public:
     std::function<void()> onChange, onGenerate, onApply;
 
-    explicit Form (FormState& s) : state (s)
+    Form (FormState& s, Playlists& p) : state (s), playlists (p)
     {
+        playlists.addChangeListener (this);
+        choosePlaylists.onClick = [this] { showPlaylistMenu(); };
+        addAndMakeVisible (choosePlaylists);
+
         for (auto* e : { &styles, &bpmMin, &bpmMax, &minutes, &crossfade, &tolerance, &trim, &seed })
         {
             styleEditor (*e);
@@ -90,6 +96,21 @@ public:
             t->onClick = [this] { store(); };
             addAndMakeVisible (t);
         }
+
+        playlist.onClick = [this]
+        {
+            // Playlist only replaces the other sources; leaving it brings the library back.
+            if (playlist.getToggleState())
+                for (auto* t : { &library, &audius, &archive })
+                    t->setToggleState (false, juce::dontSendNotification);
+            else if (! audius.getToggleState() && ! archive.getToggleState())
+                library.setToggleState (true, juce::dontSendNotification);
+
+            store();
+            if (playlist.getToggleState() && state.sources.playlists.empty())
+                showPlaylistMenu();
+        };
+        addAndMakeVisible (playlist);
 
         addSegment.onClick = [this]
         {
@@ -136,6 +157,9 @@ public:
         library.setButtonText (TRANS ("Library"));
         audius.setButtonText ("Audius");
         archive.setButtonText ("Internet Archive");
+        playlist.setButtonText (TRANS ("Playlist"));
+        playlist.setTooltip (TRANS ("Only the tracks of the chosen playlists, in AlbumWall's order; Collection tracks follow when they run out"));
+        updatePlaylistButton();
         addSegment.setButtonText (TRANS ("Add segment"));
         generateButton.setButtonText (TRANS ("Generate session"));
 
@@ -188,6 +212,7 @@ public:
     int getIdealHeight() const
     {
         auto rows = 9; // styles x2, BPM, length, curve, sources x2, advanced heading, buttons
+        rows += state.sources.playlist ? 1 : 0; // the playlists' button
         rows += state.bySegments ? (int) state.segments.size() + 1 : 1;
         rows += 4; // advanced fields
         const auto errorLines = errors.getText().isEmpty() ? 0 : juce::StringArray::fromLines (errors.getText()).size();
@@ -252,7 +277,12 @@ public:
             auto r = labelled (sourcesLabel);
             library.setBounds (r.removeFromLeft (r.getWidth() / 2));
             audius.setBounds (r);
-            archive.setBounds (row().withTrimmedLeft (labelWidth));
+            auto r2 = row().withTrimmedLeft (labelWidth);
+            archive.setBounds (r2.removeFromLeft (r2.getWidth() * 3 / 5));
+            playlist.setBounds (r2);
+            choosePlaylists.setVisible (state.sources.playlist);
+            if (state.sources.playlist)
+                choosePlaylists.setBounds (row().withTrimmedLeft (labelWidth));
         }
 
         advancedLabel.setBounds (row().withTrimmedTop (8));
@@ -290,6 +320,9 @@ public:
         library.setToggleState (state.sources.library, juce::dontSendNotification);
         audius.setToggleState (state.sources.audius, juce::dontSendNotification);
         archive.setToggleState (state.sources.archive, juce::dontSendNotification);
+        playlist.setToggleState (state.sources.playlist, juce::dontSendNotification);
+        updateEnabled();
+        updatePlaylistButton();
         crossfade.setText (state.crossfade, false);
         tolerance.setText (state.tolerance, false);
         trim.setText (state.trim, false);
@@ -299,7 +332,95 @@ public:
         rebuildSegments();
     }
 
+    ~Form() override { playlists.removeChangeListener (this); }
+
 private:
+    void changeListenerCallback (juce::ChangeBroadcaster*) override { updatePlaylistButton(); }
+
+    /** Playlist only turns the other sources and the styles off: the playlist decides. */
+    void updateEnabled()
+    {
+        const auto on = state.sources.playlist;
+        for (auto* c : std::initializer_list<juce::Component*> { &library, &audius, &archive, &styles, &addStyle })
+            c->setEnabled (! on);
+        for (auto& row : segmentRows)
+            row->styles.setEnabled (! on);
+        if (getParentComponent() != nullptr)
+            resized();
+    }
+
+    /** The chosen playlists' names, or the invitation to choose. */
+    void updatePlaylistButton()
+    {
+        juce::StringArray names;
+        for (const auto id : state.sources.playlists)
+            if (const auto node = playlists.getNode (id))
+                names.add (node->name);
+
+        choosePlaylists.setButtonText (names.isEmpty() ? TRANS ("Choose playlists...") : names.joinIntoString (", "));
+        choosePlaylists.setTooltip (TRANS ("Tick one or more playlists or playlist folders"));
+    }
+
+    void togglePlaylist (juce::int64 id)
+    {
+        auto& chosen = state.sources.playlists;
+        if (auto it = std::find (chosen.begin(), chosen.end(), id); it != chosen.end())
+            chosen.erase (it);
+        else
+            chosen.push_back (id);
+
+        // Ids of deleted playlists go away with the next choice.
+        chosen.erase (std::remove_if (chosen.begin(), chosen.end(), [this] (juce::int64 n) { return ! playlists.getNode (n); }),
+                      chosen.end());
+        store();
+    }
+
+    /** The playlists tree as ticks; a folder's first item takes every playlist in it. Stays
+        open (shows again) after each tick so that several can be chosen. */
+    void showPlaylistMenu()
+    {
+        const auto& chosen = state.sources.playlists;
+        const auto ticked = [&chosen] (juce::int64 id) { return std::find (chosen.begin(), chosen.end(), id) != chosen.end(); };
+        std::vector<juce::int64> ids;
+
+        std::function<void (juce::PopupMenu&, juce::int64)> fill = [&] (juce::PopupMenu& menu, juce::int64 parent)
+        {
+            for (const auto& n : playlists.getChildren (parent))
+            {
+                ids.push_back (n.id);
+                const auto itemId = (int) ids.size();
+
+                if (n.folder)
+                {
+                    juce::PopupMenu sub;
+                    sub.addItem (itemId, TRANS ("The whole folder"), true, ticked (n.id));
+                    sub.addSeparator();
+                    fill (sub, n.id);
+                    menu.addSubMenu (n.name, sub, true, nullptr, ticked (n.id));
+                }
+                else
+                {
+                    menu.addItem (itemId, n.name + "  (" + juce::String (playlists.getNumTracks (n.id)) + ")", true, ticked (n.id));
+                }
+            }
+        };
+
+        juce::PopupMenu menu;
+        fill (menu, 0);
+        if (ids.empty())
+            menu.addItem (-1, TRANS ("No playlists yet: make one in the Playlists tree"), false);
+
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&choosePlaylists),
+                            [safe = juce::Component::SafePointer<Form> (this), ids] (int result)
+        {
+            if (safe == nullptr || result <= 0 || result > (int) ids.size())
+                return;
+
+            safe->togglePlaylist (ids[(size_t) result - 1]);
+            safe->showPlaylistMenu();
+        });
+    }
+
     struct SegmentRow
     {
         juce::TextEditor minutes, bpm, styles;
@@ -319,7 +440,12 @@ private:
         state.minutes = minutes.getText();
         state.infinite = infinite.getToggleState();
         state.shape = (CurveShape) juce::jlimit (0, 3, shape.getSelectedId() - 1);
-        state.sources = { library.getToggleState(), audius.getToggleState(), archive.getToggleState() };
+        state.sources.library = library.getToggleState();
+        state.sources.audius = audius.getToggleState();
+        state.sources.archive = archive.getToggleState();
+        state.sources.playlist = playlist.getToggleState();
+        updateEnabled();
+        updatePlaylistButton();
         state.crossfade = crossfade.getText();
         state.tolerance = tolerance.getText();
         state.trim = trim.getText();
@@ -352,6 +478,7 @@ private:
                 row->minutes.setText (state.segments[i].minutes, false);
                 row->bpm.setText (state.segments[i].bpm, false);
                 row->styles.setText (state.segments[i].styles, false);
+                row->styles.setEnabled (! state.sources.playlist);
                 row->remove.onClick = [this, i]
                 {
                     if (i < state.segments.size() && state.segments.size() > 1)
@@ -379,14 +506,15 @@ private:
     }
 
     FormState& state;
+    Playlists& playlists;
     bool loading = false;
 
     juce::TextEditor styles, bpmMin, bpmMax, minutes, crossfade, tolerance, trim, seed;
     juce::Label stylesLabel, bpmLabel, lengthLabel, shapeLabel, sourcesLabel, crossfadeLabel, toleranceLabel, trimLabel,
                 seedLabel, advancedLabel, dashLabel, minutesUnit, errors;
     juce::ComboBox addStyle, lengthMode, shape;
-    juce::ToggleButton infinite, library, audius, archive, halfDouble;
-    juce::TextButton addSegment, generateButton, applyButton;
+    juce::ToggleButton infinite, library, audius, archive, playlist, halfDouble;
+    juce::TextButton addSegment, generateButton, applyButton, choosePlaylists;
     std::vector<std::unique_ptr<SegmentRow>> segmentRows;
 
 };
@@ -746,7 +874,7 @@ AlbumWallPanel::AlbumWallPanel (AlbumWallController& c, Settings& s, Localisatio
 {
     formState = FormState::fromJson (settings.getAlbumWallForm());
 
-    form = std::make_unique<Form> (formState);
+    form = std::make_unique<Form> (formState, controller.getLibrary().getPlaylists());
     form->onChange = [this] { formChanged(); };
     form->onGenerate = [this] { generate(); };
     form->onApply = [this] { applyChanges(); };
@@ -956,6 +1084,34 @@ void AlbumWallPanel::generate()
     }
 
     controller.generate (*result.spec, formState.sources, false);
+    refresh();
+}
+
+void AlbumWallPanel::playPlaylist (juce::int64 id)
+{
+    formState.sources.playlist = true;
+    formState.sources.library = formState.sources.audius = formState.sources.archive = false;
+    formState.sources.playlists = { id };
+    form->load();
+    formChanged();
+
+    const auto result = toSpec (formState);
+    if (! result.spec)
+        return;
+
+    // Already mixing: the playlist takes over after the track playing; otherwise it starts.
+    if (controller.isRunning() || controller.isTakenOver())
+    {
+        auto spec = *result.spec;
+        if (formState.seed.trim().isEmpty() && controller.hasSession())
+            spec.seed = controller.getSession().getSpec().seed;
+        controller.apply (spec, formState.sources);
+    }
+    else
+    {
+        controller.generate (*result.spec, formState.sources, true);
+    }
+
     refresh();
 }
 

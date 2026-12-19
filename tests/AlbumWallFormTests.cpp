@@ -162,6 +162,54 @@ public:
             expect (noBpm != nullptr && ! noBpm->bpm.has_value());
         }
 
+        beginTest ("Playlist only: kept in the form, and a playlist must be chosen");
+        {
+            FormState form;
+            form.sources.playlist = true;
+            form.sources.library = false;
+            form.sources.playlists = { 12, 7 };
+            const auto back = FormState::fromJson (form.toJson());
+            expect (back.sources == form.sources);
+
+            expect (toSpec (form).errors.isEmpty(), toSpec (form).errors.joinIntoString ("; "));
+
+            // Neither styles nor a BPM are needed: the playlist's tempos make the curve.
+            form.styles = "techno";
+            form.bpmMin = form.bpmMax = {};
+            const auto r = toSpec (form);
+            expect (r.errors.isEmpty(), r.errors.joinIntoString ("; "));
+            expect (r.spec && r.spec->playlist && r.spec->styles.isEmpty());
+
+            form.sources.playlists.clear();
+            expect (! toSpec (form).errors.isEmpty());
+
+            // Older settings without the fields keep playlist off.
+            expect (! FormState::fromJson ("{\"library\": true}").sources.playlist);
+        }
+
+        beginTest ("Playlist only: no styles, and the Collection stands in");
+        {
+            SessionSpec spec;
+            spec.styles = { "techno" };
+            spec.segments = { { 600.0, BpmSpec::fixed (124.0), { "house" } } };
+            const auto p = AlbumWallController::forPlaylist (spec);
+            expect (p.playlist && p.styles.isEmpty() && p.segments[0].styles.isEmpty());
+
+            std::vector<TrackInfo> tracks (3);
+            for (size_t i = 0; i < tracks.size(); ++i)
+            {
+                tracks[i].file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("pl" + juce::String ((int) i) + ".mp3");
+                tracks[i].bpm = 124.0;
+                tracks[i].duration = 300.0;
+            }
+
+            const std::set<juce::String> ids { "local:" + tracks[1].file.getFullPathName() };
+            const auto pool = AlbumWallController::playlistPool (tracks, ids);
+            expectEquals ((int) pool.size(), 3);
+            for (const auto& t : pool)
+                expect (t->fallback == (ids.count (t->id) == 0));
+        }
+
         beginTest ("Library tracks without BPM that could serve the session");
         {
             std::vector<TrackInfo> tracks (4);

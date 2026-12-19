@@ -1,5 +1,7 @@
 #pragma once
 
+#include <set>
+
 #include "autodj/Handoff.h"
 #include "autodj/Music.h"
 #include "autodj/Planner.h"
@@ -62,6 +64,11 @@ public:
         Returns the new entry's index, or -1 without a session. */
     int resume (const TrackPtr& track, double atSec, double clockSec, const Heard& heard, int keep,
                 const juce::StringArray& playedByHand = {});
+
+    /** Playlist only: every track of the pool whose id is not in `playlistIds` becomes a
+        fallback one, and the others stop being one; with `playlistIds` unset no track is a
+        fallback. Does not plan again (apply() after it does). */
+    void markFallback (const std::set<juce::String>* playlistIds);
 
     /** Continuous sessions: plans another hour when the end of the plan is near
         `positionSec` (session time). True when it did. */
