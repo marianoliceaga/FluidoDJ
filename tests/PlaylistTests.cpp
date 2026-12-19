@@ -4,6 +4,7 @@
 #include "library/History.h"
 #include "library/PlaylistIO.h"
 #include "library/Playlists.h"
+#include "autodj/AlbumWallController.h"
 #include "library/TagReader.h"
 
 #include <id3v2tag.h>
@@ -59,6 +60,26 @@ public:
         expectEquals ((int) top.size(), 2);
         expect (top[0].folder, "folders come first");
         expectEquals ((int) playlists.getChildren (warmup).size(), 2);
+
+        beginTest ("AlbumWall's playlist source: a folder brings every playlist in it, once");
+        {
+            const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory);
+            const auto x = dir.getChildFile ("x.mp3"), y = dir.getChildFile ("y.mp3"), z = dir.getChildFile ("z.mp3");
+            playlists.addTracks (deep, { x, y });
+            playlists.addTracks (deep2, { y, z });
+            playlists.addTracks (peak, { z });
+
+            const auto folderIds = AlbumWallController::playlistTrackIds (playlists, { warmup });
+            expectEquals ((int) folderIds.size(), 3);
+            expect (folderIds.count ("local:" + x.getFullPathName()) == 1);
+
+            expectEquals ((int) AlbumWallController::playlistTrackIds (playlists, { peak }).size(), 1);
+            expectEquals ((int) AlbumWallController::playlistTrackIds (playlists, { peak, deep2 }).size(), 2);
+            expect (AlbumWallController::playlistTrackIds (playlists, { 99999 }).empty());
+
+            for (const auto id : { deep, deep2, peak })
+                playlists.setTracks (id, {});
+        }
 
         beginTest ("Rename and move");
         expect (playlists.rename (deep2, "Deeper"));

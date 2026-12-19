@@ -2173,9 +2173,15 @@ void LibraryPanel::showPlaylistMenu (juce::int64 id, bool folder)
     const auto node = playlists.getNode (id);
     const auto name = node ? node->name : TRANS ("Playlists");
 
-    enum { newPlaylist = 1, newFolder, renameIt, deleteIt, importIt, exportNml, exportM3u };
+    enum { newPlaylist = 1, newFolder, renameIt, deleteIt, importIt, exportNml, exportM3u, playWithAlbumWall };
 
     juce::PopupMenu menu;
+    if (id != 0 && onPlayPlaylistWithAlbumWall != nullptr)
+    {
+        menu.addItem (playWithAlbumWall, TRANS ("Play with AlbumWall"));
+        menu.addSeparator();
+    }
+
     if (folder)
     {
         menu.addItem (newPlaylist, TRANS ("New playlist..."));
@@ -2232,6 +2238,11 @@ void LibraryPanel::showPlaylistMenu (juce::int64 id, bool folder)
 
         switch (result)
         {
+            case playWithAlbumWall:
+                if (self.onPlayPlaylistWithAlbumWall != nullptr)
+                    self.onPlayPlaylistWithAlbumWall (id);
+                break;
+
             case newPlaylist:
                 self.askName (TRANS ("New playlist"), TRANS ("New playlist"), [safeThis, id, openFolder] (juce::String text)
                 {

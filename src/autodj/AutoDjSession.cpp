@@ -167,6 +167,26 @@ bool AutoDjSession::replaceUnplayable (int index)
     return true;
 }
 
+void AutoDjSession::markFallback (const std::set<juce::String>* playlistIds)
+{
+    const auto flag = [playlistIds] (TrackPool& tracks)
+    {
+        for (auto& t : tracks)
+        {
+            const auto fallback = playlistIds != nullptr && playlistIds->count (t->id) == 0;
+            if (t->fallback != fallback)
+            {
+                auto copy = std::make_shared<CandidateTrack> (*t);
+                copy->fallback = fallback;
+                t = copy;
+            }
+        }
+    };
+
+    flag (rawPool);
+    pool = applyOverrides (rawPool, overrides);
+}
+
 bool AutoDjSession::extendIfNeeded (double positionSec)
 {
     if (! started || ! plan.infinite || plan.entries.empty())

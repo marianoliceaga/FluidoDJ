@@ -9,12 +9,14 @@
 
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 
 namespace bati
 {
 
 class Library;
+class Playlists;
 class AnalysisQueue;
 class StreamingService;
 
@@ -69,6 +71,11 @@ private:
 struct AlbumWallSources
 {
     bool library = true, audius = false, archive = false;
+    /** Playlist only: the tracks of these playlists (and of every playlist inside these
+        folders) instead of the other sources. Collection tracks stand in when none of
+        them fits or they have all played. */
+    bool playlist = false;
+    std::vector<juce::int64> playlists;
     bool operator== (const AlbumWallSources&) const = default;
 };
 
@@ -152,6 +159,19 @@ public:
 
     /** The form's current values, for Play on the strip with no session yet. */
     void setFormValues (const autodj::SessionSpec& spec, AlbumWallSources sources) { formSpec = spec; formSources = sources; }
+
+    /** Playlist only: what the playlist sources ask for (no styles, the playlist's flag). */
+    static autodj::SessionSpec forPlaylist (autodj::SessionSpec);
+
+    /** Playlist only: the library's tracks as AlbumWall's, those not in `playlistIds` marked
+        as fallback ones. Exposed for the tests. */
+    static autodj::TrackPool playlistPool (const std::vector<TrackInfo>&, const std::set<juce::String>& playlistIds);
+
+    /** The "local:" ids of every track in these playlists or playlist folders. */
+    static std::set<juce::String> playlistTrackIds (const Playlists&, const std::vector<juce::int64>& nodes);
+
+    bool isPlaylistSession() const { return playlistIds.has_value(); }
+    Library& getLibrary() { return library; }
 
     bool isSearching() const { return searchesLeft > 0; }
     /** What the sources found, or why they failed ("Audius: 120 tracks"). */
@@ -258,6 +278,11 @@ private:
     void searchFinished();
     void received (const juce::String& providerName, const StreamingResults&, const juce::String& style);
     void analyseMissing (const autodj::SessionSpec&);
+    /** Playlist only: the playlists' tracks without a BPM are analysed. */
+    void analysePlaylist();
+    /** Gathers the playlists' tracks for a new search (playlistIds, notes). */
+    void readPlaylists (const AlbumWallSources&);
+    void addPlaylistNotes();
     void analyseStream (const autodj::TrackPtr&);
     void streamAnalysed (const juce::String& id, std::optional<autodj::AnalysisSummary>);
     void libraryChanged();
@@ -301,6 +326,8 @@ private:
     std::set<juce::String> awaitingLibrary;  // "local:" ids queued for analysis
     std::set<juce::String> awaitingStreams;  // stream ids being analysed
     std::set<juce::String> knownLibraryIds;  // library tracks already given to the session
+    std::optional<std::set<juce::String>> playlistIds; // playlist only: the chosen playlists' track ids
+    int playlistOutside = 0;                 // playlist files that are not in the collection
     int lastIndex = -1;                      // the entry playing at the last player change
 
     // Take Over: the session's clock when it happened and the last entry that had started.

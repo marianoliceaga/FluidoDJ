@@ -116,6 +116,10 @@ TrackPtr chooseFollower (const TrackPool& pool, const Heard& heard, const Target
 
         cost += styleDistance (heard.styles, t->styles);
 
+        // Playlist only: a stand-in from outside the playlists only when none of them is left.
+        if (t->fallback)
+            cost += 100.0;
+
         if (best == nullptr || cost < bestCost - 1e-9 || (std::abs (cost - bestCost) <= 1e-9 && t->id < best->id))
         {
             best = t;
