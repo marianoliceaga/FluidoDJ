@@ -2060,7 +2060,7 @@ void LibraryPanel::showTrackMenu (int row)
             missing.add (t.file);
 
     enum { analyseSelected = 1, analyseMissing, analyseFolder, cancel, loadA, loadB, removeSelected, removeFromPlaylist,
-           newPlaylist, showFolder, firstPlaylist = 1000 };
+           newPlaylist, showFolder, otherGenre, firstPlaylist = 1000, firstGenre = 5000 };
 
     const auto countText = selected.size() == 1 ? juce::String()
                                                 : " (" + juce::String (selected.size()) + " " + TRANS ("tracks") + ")";
@@ -2073,6 +2073,29 @@ void LibraryPanel::showTrackMenu (int row)
 
     if (analysis.isBusy())
         menu.addItem (cancel, TRANS ("Cancel analysis"));
+
+    // Genre by hand: a family, then one of its styles. It goes into the files' tags and
+    // teaches the genre detection (genre/GenreMemory.h).
+    std::map<int, juce::String> genreIds;
+    juce::PopupMenu genres;
+    {
+        int id = firstGenre;
+        for (const auto& group : styles::suggestions())
+        {
+            if (group.family == styles::otherFamily)
+                continue;
+            juce::PopupMenu sub;
+            for (const auto& style : group.styles)
+            {
+                genreIds[id] = style;
+                sub.addItem (id++, style);
+            }
+            genres.addSubMenu (group.family, sub);
+        }
+        genres.addSeparator();
+        genres.addItem (otherGenre, TRANS ("Other genre..."));
+    }
+    menu.addSubMenu (TRANS ("Set genre") + countText, genres, ! selected.isEmpty());
 
     menu.addSeparator();
     menu.addItem (loadA, TRANS ("Load on deck A"), selected.size() == 1);
@@ -2099,7 +2122,7 @@ void LibraryPanel::showTrackMenu (int row)
 
     juce::Component::SafePointer<LibraryPanel> safeThis (this);
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(),
-                        [safeThis, selected, missing, playlistIds] (int result)
+                        [safeThis, selected, missing, playlistIds, genreIds] (int result)
     {
         if (safeThis == nullptr)
             return;
@@ -2107,6 +2130,10 @@ void LibraryPanel::showTrackMenu (int row)
         if (const auto it = playlistIds.find (result); it != playlistIds.end())
         {
             safeThis->addToPlaylist (it->second, selected);
+        }
+        else if (const auto g = genreIds.find (result); g != genreIds.end())
+        {
+            safeThis->setGenre (selected, g->second);
         }
         else switch (result)
         {
@@ -2126,6 +2153,13 @@ void LibraryPanel::showTrackMenu (int row)
                     safeThis->showExplorer (selected[0].getParentDirectory());
                 }
                 break;
+            case otherGenre:
+                safeThis->askName (TRANS ("Genre"), {}, [safeThis, selected] (juce::String genre)
+                {
+                    if (safeThis != nullptr)
+                        safeThis->setGenre (selected, genre);
+                });
+                return;
             case newPlaylist:
                 safeThis->askName (TRANS ("New playlist"), TRANS ("New playlist"), [safeThis, selected] (juce::String name)
                 {
@@ -2142,6 +2176,33 @@ void LibraryPanel::showTrackMenu (int row)
 
         if (safeThis->onReturnFocus != nullptr)
             safeThis->onReturnFocus();
+    });
+}
+
+void LibraryPanel::setGenre (const juce::Array<juce::File>& files, const juce::String& genre)
+{
+    // The tags are written in the background (many files can take a while); the library
+    // takes each genre as the file's own, so it counts as an example for the detection.
+    juce::Component::SafePointer<LibraryPanel> safeThis (this);
+    juce::Thread::launch ([safeThis, files, genre]
+    {
+        juce::Array<juce::File> written;
+        for (const auto& f : files)
+            if (f.existsAsFile() && TagReader::writeTags (f, 0.0, {}, genre))
+                written.add (f);
+
+        juce::MessageManager::callAsync ([safeThis, files, written, genre]
+        {
+            if (safeThis == nullptr)
+                return;
+            for (const auto& f : written)
+                safeThis->library.applyGenre (f, genre, {}, {});
+            if (written.size() < files.size())
+                juce::AlertWindow::showAsync (juce::MessageBoxOptions::makeOptionsOk (
+                    juce::MessageBoxIconType::WarningIcon, TRANS ("Set genre"),
+                    TRANS ("The genre could not be written to some files (read-only or in use)."), TRANS ("OK"), safeThis.getComponent()),
+                    nullptr);
+        });
     });
 }
 
