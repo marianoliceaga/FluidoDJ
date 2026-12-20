@@ -99,7 +99,7 @@ public:
         on new tracks, and while the queue is idle the thread embeds tracks with an own
         genre (up to learnPerFamily a family) so the vote has examples. */
     void setGenreMemory (genre::GenreMemory*);
-    static constexpr int learnPerFamily = 300;
+    static constexpr int learnPerFamily = 400;
 
     /** Tracks embedded by the idle learning so far (this session). */
     int getLearned() const { return learned.load(); }

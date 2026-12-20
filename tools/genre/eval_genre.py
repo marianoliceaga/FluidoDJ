@@ -3,8 +3,8 @@
 
     python tools/genre/eval_genre.py list  out\\labels.csv  [--db %APPDATA%\\FluidoDJ\\library.db] [--per-family 400]
     python tools/genre/eval_genre.py embed out\\labels.csv out\\emb-unfused.npz --model unfused
-    python tools/genre/eval_genre.py embed out\\labels.csv out\\emb-music.npz   --model music
-    python tools/genre/eval_genre.py eval  out\\labels.csv out\\emb-unfused.npz out\\emb-music.npz --report out\\report.md
+    python tools/genre/eval_genre.py embed out\\labels.csv out\\emb-general.npz --model general
+    python tools/genre/eval_genre.py eval  out\\labels.csv out\\emb-unfused.npz out\\emb-general.npz --report out\\report.md
 
 list   Takes the tracks of FluidoDJ's library whose genre came with the file (genre_source
        empty: not written by the app), maps each genre to a family with tools/genre/genres.csv
@@ -41,7 +41,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 MODELS = {
     "unfused": ("laion/clap-htsat-unfused", "8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a"),
-    "music": ("laion/larger_clap_music", None),
+    # larger_clap_music as published gives nearly the same embedding for any audio (20/12/2026)
+    "general": ("laion/larger_clap_general", None),
 }
 PROMPTS = ("{} music", "This is a sound of {} music.", "A {} song.", "A recording of {} music.")
 SR, WINDOW = 48000, 480000

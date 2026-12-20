@@ -247,8 +247,9 @@ Prediction predictWithBestModel (const std::vector<float>& input)
 
 const Blend& blend()
 {
-    // Placeholder values until the measurement on the own library (eval_genre.py).
-    static const Blend b { 0.6 };
+    // From the measurement on the own library (20/12/2026, eval_genre.py, "gated"): from
+    // 0.65, 85 % of the guesses were right, on 15 % of the tracks.
+    static const Blend b { 0.65 };
     return b;
 }
 

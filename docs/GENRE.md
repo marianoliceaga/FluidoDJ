@@ -243,13 +243,49 @@ La detección sin conexión ahora junta tres opiniones sobre la huella CLAP del 
    guarda en la biblioteca (tabla `genre_embeddings`, 512 bytes por tema). Los temas cuyo género
    vino con el archivo o se puso a mano votan, con sus 15 vecinos más parecidos, por la familia de
    un tema nuevo. Las adivinanzas de la app y los géneros de Discogs no cuentan. Mientras la cola
-   de análisis está quieta, la app calcula la huella de hasta 300 temas con género propio por
+   de análisis está quieta, la app calcula la huella de hasta 400 temas con género propio por
    familia (repartidos entre artistas), unos 3 segundos cada uno, para tener ejemplos. Con menos
    de 30 ejemplos la Colección no vota.
 
-Se mezclan así: `(1 - zeroShot) × (clasificador × (1 - memoria) + Colección × memoria) +
-zeroShot × texto` (sin Colección, solo el clasificador y el texto). Los pesos y el umbral para
-escribir el género están en `genre::blend()`.
+**Cómo se juntan** (elegido por la medición de abajo). Con la Colección entrenada, ella decide
+cuánto va a las familias del clasificador de fábrica, y el clasificador reparte esa parte entre
+ellas (las conoce mejor); las demás familias quedan con lo que dice la Colección. Sin Colección,
+el clasificador de fábrica con su "Otros" repartido por el texto. El texto solo nunca se escribe.
+La Colección es un clasificador chico (regresión softmax, todas las familias pesan igual) que la
+app entrena en la PC cuando la cola está quieta, como mucho cada diez minutos; hasta que entrena
+votan los 15 vecinos más parecidos. El género se escribe en el archivo desde una confianza de 0,65
+(`genre::blend()`).
+
+**Medición en la biblioteca de TekTek (20/12/2026).** 3.305 temas con género propio, 26 familias
+(20 con 20 temas o más), artistas que nunca están de los dos lados (5 tandas):
+
+| Método | Acierto | Balanceado (familias con 20+) | Se escribe con 85 % de aciertos |
+|---|---|---|---|
+| Clasificador de fábrica (lo de antes) | 42,5 % | 42,3 % | 4,7 % de los temas |
+| Solo texto (zero-shot) | 19,7 % | 13,6 % | 0 % |
+| 15 vecinos de la Colección | 41,2 % | 30,2 % | 9,1 % |
+| Clasificador entrenado en la PC | 40,4 % | 39,4 % | 6,7 % |
+| **Colección decide, fábrica reparte (la app)** | **50,5 %** | **47,5 %** | **15,2 % (desde 0,65)** |
+| Lo mismo con un poco de texto | 48,0-49,6 % | 41,2-43,6 % | 9,9-13,4 % |
+
+Ojo: el clasificador de fábrica se entrenó con parte de estos mismos temas (las carpetas de
+música electrónica), así que en esas familias rinde mejor acá que con música nueva. Por familia
+(la app): Drum & Bass 87 %, Tango Electrónico 81 %, House 74 %, Techno 72 %, Trance 72 %,
+Reggae y Ska 71 %, Disco 69 %, Hard Dance 65 %, Breakbeats 64 %, Electro 56 %, Hip-hop 49 %,
+Jazz y Blues 40 %, Punk y Emo 36 %, Pop 34 %, Minimal 29 %, Rock 18 %, UK Bass 18 %, Soul 9 %,
+Ambient 3 %. Metal da 0 % porque sus 58 temas son de 2 artistas: al dejar afuera a uno no queda
+de dónde aprender (el texto solo acierta el 81 % de Metal, pero sumarlo empeora el resto). Con la
+Colección entera en la app, esos artistas sí son ejemplos.
+
+El texto sirve poco en esta biblioteca: acierta Metal, Rock y Hip-hop, pero confunde la música
+de pista. Queda para repartir el "Otros" del clasificador de fábrica cuando todavía no hay
+Colección.
+
+`laion/larger_clap_music` no sirve tal como está publicado en Hugging Face: da casi la misma
+huella para cualquier audio (coseno medio 0,96; un tono y un ruido, 0,95) y su escala de texto
+no está entrenada (1,03). `laion/larger_clap_general` sí funciona, pero cambiar de codificador
+obliga a entrenar de nuevo el clasificador de fábrica y duplica el tamaño del modelo y el tiempo
+de análisis; queda para más adelante.
 
 **Género a mano.** Clic derecho en la Colección > Poner género: una familia y uno de sus estilos,
 u "Otro género..." para escribirlo. Se escribe en los archivos y la biblioteca lo toma como propio,
