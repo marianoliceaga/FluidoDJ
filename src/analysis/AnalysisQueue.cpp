@@ -114,6 +114,21 @@ void AnalysisQueue::timerCallback()
         m->updateLabels (library.getTracks());
 }
 
+bool AnalysisQueue::trainMemory()
+{
+    genre::GenreMemory* m = nullptr;
+    {
+        const juce::ScopedLock sl (lock);
+        m = memory;
+    }
+    // Training takes seconds: at most every ten minutes, and only when idle.
+    const auto now = juce::Time::getMillisecondCounter();
+    if (m == nullptr || (lastTrained != 0 && now - lastTrained < 600000))
+        return false;
+    lastTrained = now;
+    return m->trainIfChanged();
+}
+
 bool AnalysisQueue::learnOne()
 {
     genre::GenreMemory* m = nullptr;
@@ -487,7 +502,7 @@ void AnalysisQueue::run()
         if (file == juce::File())
         {
             working = false;
-            if (! learnOne())
+            if (! learnOne() && ! trainMemory())
                 wakeUp.wait (500);
             continue;
         }

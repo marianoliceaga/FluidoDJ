@@ -248,7 +248,7 @@ Prediction predictWithBestModel (const std::vector<float>& input)
 const Blend& blend()
 {
     // Placeholder values until the measurement on the own library (eval_genre.py).
-    static const Blend b { 0.2, 0.5, 0.6 };
+    static const Blend b { 1.0, 0.5, 0.25, 0.6 };
     return b;
 }
 
@@ -261,15 +261,17 @@ Prediction predictWithBestModel (const std::vector<float>& input, const GenreMem
     if (m.featureVersion != clap::embeddingVersion)
         return {};
 
-    const auto vote = memory != nullptr ? memory->vote (input, self) : GenreMemory::Vote {};
-    return mixOpinions (runModelProbabilities (input, m), clap::zeroShot (input), vote);
+    // What the Collection says: the classifier trained on it on the PC, or (until that
+    // has run) the closest tracks' vote.
+    auto collection = memory != nullptr ? memory->classify (input) : GenreMemory::Vote {};
+    if (collection.isEmpty() && memory != nullptr)
+        collection = memory->vote (input, self);
+    return mixOpinions (runModelProbabilities (input, m), clap::zeroShot (input), collection);
 }
 
 Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& classifier,
-                        const clap::ZeroShot& zero, const GenreMemory::Vote& vote)
+                        const clap::ZeroShot& zero, const GenreMemory::Vote& collection)
 {
-    std::map<juce::String, double> mix;
-
     // The classifier's "Otros" goes to the families it never learned, as zero-shot sees them.
     double other = 0.0;
     std::map<juce::String, double> base;
@@ -286,24 +288,46 @@ Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& clas
     if (unknownTotal <= 0.0 && other > 0.0)
         base[styles::otherFamily] += other;
 
-    const auto& w = blend();
-    const auto wMemory = vote.isEmpty() ? 0.0 : w.memory;
-    const auto wZero = zero.families.empty() ? 0.0 : w.zeroShot;
-
-    for (const auto& [family, p] : base)
-        mix[family] += (1.0 - wZero) * (1.0 - wMemory) * p;
-    for (const auto& [family, p] : vote.families)
-        mix[family] += (1.0 - wZero) * wMemory * p;
+    // Log-linear: every opinion multiplies in, raised to its weight. A family one opinion
+    // doesn't know gets a tiny probability from it instead of ruling it out.
+    std::map<juce::String, double> zeroMap, collectionMap;
     for (const auto& [family, p] : zero.families)
-        mix[family] += wZero * p;
+        zeroMap[family] = p;
+    for (const auto& [family, p] : collection.families)
+        collectionMap[family] = p;
 
-    if (mix.empty())
+    std::map<juce::String, bool> all;
+    for (const auto* m : { &base, &zeroMap, &collectionMap })
+        for (const auto& [family, p] : *m)
+            all[family] = true;
+    if (all.empty())
         return {};
 
-    const auto best = std::max_element (mix.begin(), mix.end(), [] (const auto& a, const auto& b) { return a.second < b.second; });
+    const auto& w = blend();
+    const auto logOf = [] (const std::map<juce::String, double>& m, const juce::String& family)
+    {
+        const auto it = m.find (family);
+        return std::log (std::max (it != m.end() ? it->second : 0.0, 1e-6));
+    };
+
+    std::vector<std::pair<juce::String, double>> logits;
+    for (const auto& [family, unused] : all)
+    {
+        double l = 0.0;
+        if (! base.empty())          l += w.classifier * logOf (base, family);
+        if (! collectionMap.empty()) l += w.collection * logOf (collectionMap, family);
+        if (! zeroMap.empty())       l += w.zeroShot * logOf (zeroMap, family);
+        logits.emplace_back (family, l);
+    }
+
+    const auto top = std::max_element (logits.begin(), logits.end(), [] (const auto& a, const auto& b) { return a.second < b.second; });
+    double total = 0.0;
+    for (const auto& [family, l] : logits)
+        total += std::exp (l - top->second);
+
     Prediction p;
-    p.family = best->first;
-    p.confidence = best->second;
+    p.family = top->first;
+    p.confidence = 1.0 / total;
     p.sure = p.confidence >= w.writeThreshold;
     return p;
 }

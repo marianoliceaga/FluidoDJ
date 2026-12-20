@@ -437,6 +437,12 @@ public:
             otherEncoder.updateLabels (tracks);
             expect (otherEncoder.vote (around (1)).isEmpty(), "embeddings of another encoder are ignored");
 
+            expect (memory.classify (around (1)).isEmpty(), "not trained yet");
+            expect (memory.trainIfChanged());
+            expect (! memory.trainIfChanged(), "nothing changed since");
+            expectEquals (memory.classify (around (1)).families.front().first, juce::String ("Rock"));
+            expectEquals (memory.classify (around (0)).families.front().first, juce::String ("Techno"));
+
             memory.forget (tracks[0].file);
             expectEquals (memory.counts().learned, 35);
             dir.deleteRecursively();

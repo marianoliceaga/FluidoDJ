@@ -50,16 +50,16 @@ Prediction predict (const std::vector<float>& embedding);
 namespace bati::genre
 {
 
-/** How the three CLAP opinions are mixed (measured on the user's library with
-    tools/genre/eval_genre.py, see docs/GENRE.md):
-      base  = the shipped classifier, its "Otros" share split over the families it doesn't
-              know (Pop, Rock, Metal, ...) as zero-shot ranks them;
-      with a Collection that has learned enough: base * (1 - memory) + its vote * memory;
-      final = that * (1 - zeroShot) + zero-shot * zeroShot.
-    A guess is written to the tags from writeThreshold. */
+/** How the three CLAP opinions are mixed (weights measured on the user's library with
+    tools/genre/eval_genre.py, see docs/GENRE.md). Log-linear: each family's score is
+    classifier^a x Collection^b x zero-shot^c, then normalised. The classifier's "Otros"
+    share is first split over the families it doesn't know (Pop, Rock, Metal, ...) as
+    zero-shot ranks them. The Collection's opinion is the classifier trained on the PC
+    (GenreMemory::classify), or its closest tracks' vote until that has trained. A guess is
+    written to the tags from writeThreshold. */
 struct Blend
 {
-    double zeroShot, memory, writeThreshold;
+    double classifier, collection, zeroShot, writeThreshold;
 };
 
 const Blend& blend();

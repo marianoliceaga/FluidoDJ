@@ -113,6 +113,10 @@ private:
         thread only. Returns false when there was nothing to learn. */
     bool learnOne();
 
+    /** Retrains the Collection's classifier when its examples changed (idle, throttled).
+        Analysis thread only. */
+    bool trainMemory();
+
     /** A genre for a track whose tags have none, from Discogs: once per artist and
         title per session, and only with the lookup on. Analysis thread only. */
     discogs::GenreMatch findGenreOnline (const TrackInfo&, const juce::File&, bool redo = false);
@@ -155,6 +159,7 @@ private:
     juce::Array<juce::File> toLearn;     // analysis thread only
     juce::StringArray learnFailed;       // analysis thread only
     juce::uint32 toLearnRefreshed = 0;   // analysis thread only
+    juce::uint32 lastTrained = 0;        // analysis thread only
     std::atomic<int> learned { 0 };
     juce::StringArray triedOnline;    // analysis thread only
 
