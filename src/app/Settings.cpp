@@ -67,6 +67,20 @@ void Settings::setKeyNotation (KeyNotation notation)
     sendChangeMessage();
 }
 
+Settings::LibraryTextSize Settings::getLibraryTextSize() const
+{
+    const auto value = file().getIntValue ("libraryTextSize", (int) LibraryTextSize::large);
+    return juce::isPositiveAndNotGreaterThan (value, (int) LibraryTextSize::large) ? (LibraryTextSize) value
+                                                                                    : LibraryTextSize::large;
+}
+
+void Settings::setLibraryTextSize (LibraryTextSize size)
+{
+    file().setValue ("libraryTextSize", (int) size);
+    file().saveIfNeeded();
+    sendChangeMessage();
+}
+
 juce::File Settings::getDataFolder()
 {
     // %APPDATA%\FluidoDJ (~/.config/FluidoDJ in the Linux test builds): the folder the

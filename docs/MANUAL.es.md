@@ -261,6 +261,8 @@ abrir o cerrar carpetas; la ventana recuerda cuáles quedaron abiertas.
   también Carpeta y Nombre de archivo) o **Volver a las columnas por defecto**. Arrastrá un
   encabezado para mover la columna y su borde para cambiarle el ancho. Clic en un encabezado
   ordena. FluidoDJ recuerda todo.
+- El tamaño de letra del árbol y de las listas (Chico, Mediano o Grande) se elige en
+  **Preferencias > General**.
 - La primera columna marca los temas que ya sonaron en esta sesión (✓) y los que están en una
   bandeja (**A** o **B**, con el color de la bandeja).
 - **Buscar** (`Ctrl + F`) busca en el nodo elegido en el árbol: toda la Colección, una playlist
@@ -668,7 +670,7 @@ loop, FX y kills) se encienden en el controlador. Las asignaciones se guardan so
 | **Librería** | Carpetas de música, Re-escanear, Importar colección, Restaurar temas quitados |
 | **Controladores** | Controladores MIDI conectados, mapeos incorporados activados o no, volver al mapeo incorporado |
 | **Sampler** | Los ocho sonidos del sampler y su nivel |
-| **General** | Idioma (español, inglés o el del sistema), notación de Key, formato y carpeta de grabación, buscar en internet los géneros que faltan (Discogs) |
+| **General** | Idioma (español, inglés o el del sistema), notación de Key, tamaño de letra de la librería (Chico, Mediano o Grande, el que viene por defecto), formato y carpeta de grabación, buscar en internet los géneros que faltan (Discogs) |
 
 **Consejos de audio.** Usá ASIO si tu placa de sonido tiene driver: da la menor latencia. Con un
 controlador de DJ que tiene placa propia, elegilo como dispositivo, con las salidas 1-2 como

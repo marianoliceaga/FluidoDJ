@@ -198,6 +198,11 @@ private:
     TreeNode* historyNode = nullptr;
     TreeNode* albumWallNode = nullptr;
     TreeNode* streamingNode = nullptr;
+
+    /** Library text size (Preferences): text scale and row height of the tree and lists. */
+    float textScale = 1.0f;
+    int rowHeight = 24;
+    void applyTextSize();
     bool updatingTree = false;               // selection changes made by the code don't show nodes
 
     juce::TextEditor search;

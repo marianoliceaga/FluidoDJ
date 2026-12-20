@@ -46,6 +46,14 @@ GeneralPanel::GeneralPanel (Settings& s, Localisation& l)
     notationBox.setSelectedId (1 + (int) settings.getKeyNotation(), juce::dontSendNotification);
     notationBox.onChange = [this] { settings.setKeyNotation ((KeyNotation) (notationBox.getSelectedId() - 1)); };
 
+    textSizeLabel.setText (TRANS ("Library text size") + ":", juce::dontSendNotification);
+    textSizeLabel.setJustificationType (juce::Justification::centredRight);
+    textSizeBox.addItem (TRANS ("Small"), 1 + (int) Settings::LibraryTextSize::small);
+    textSizeBox.addItem (TRANS ("Medium"), 1 + (int) Settings::LibraryTextSize::medium);
+    textSizeBox.addItem (TRANS ("Large"), 1 + (int) Settings::LibraryTextSize::large);
+    textSizeBox.setSelectedId (1 + (int) settings.getLibraryTextSize(), juce::dontSendNotification);
+    textSizeBox.onChange = [this] { settings.setLibraryTextSize ((Settings::LibraryTextSize) (textSizeBox.getSelectedId() - 1)); };
+
     recordFormatLabel.setText (TRANS ("Recording format") + ":", juce::dontSendNotification);
     recordFormatLabel.setJustificationType (juce::Justification::centredRight);
     recordFormatBox.addItem ("WAV (24 bit)", 1);
@@ -80,7 +88,7 @@ GeneralPanel::GeneralPanel (Settings& s, Localisation& l)
     onlineGenresToggle.setEnabled (discogs::isAvailable());
     onlineGenresToggle.onClick = [this] { settings.setOnlineGenreLookup (onlineGenresToggle.getToggleState()); };
 
-    for (auto* c : std::initializer_list<juce::Component*> { &languageLabel, &languageBox, &notationLabel, &notationBox,
+    for (auto* c : std::initializer_list<juce::Component*> { &languageLabel, &languageBox, &notationLabel, &notationBox, &textSizeLabel, &textSizeBox,
                                                              &recordFormatLabel, &recordFormatBox, &recordFolderLabel, &recordFolderButton,
                                                              &genresLabel, &onlineGenresToggle })
         addAndMakeVisible (c);
@@ -92,6 +100,7 @@ void GeneralPanel::resized()
 
     for (auto [label, box] : { std::pair<juce::Label*, juce::Component*> { &languageLabel, &languageBox },
                                std::pair<juce::Label*, juce::Component*> { &notationLabel, &notationBox },
+                               std::pair<juce::Label*, juce::Component*> { &textSizeLabel, &textSizeBox },
                                std::pair<juce::Label*, juce::Component*> { &recordFormatLabel, &recordFormatBox },
                                std::pair<juce::Label*, juce::Component*> { &recordFolderLabel, &recordFolderButton },
                                std::pair<juce::Label*, juce::Component*> { &genresLabel, &onlineGenresToggle } })
