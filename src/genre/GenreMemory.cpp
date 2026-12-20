@@ -79,6 +79,7 @@ void GenreMemory::remember (const juce::File& file, const std::vector<float>& em
 
     const juce::ScopedLock sl (lock);
     entries[file.getFullPathName()].unit = unpack (block, scale); // what a restart would read
+    ++changes;
 }
 
 void GenreMemory::forget (const juce::File& file)
@@ -89,6 +90,7 @@ void GenreMemory::forget (const juce::File& file)
 
     const juce::ScopedLock sl (lock);
     entries.erase (file.getFullPathName());
+    ++changes;
 }
 
 bool GenreMemory::hasEmbedding (const juce::File& file) const
@@ -121,6 +123,7 @@ void GenreMemory::updateLabels (const std::vector<TrackInfo>& tracks)
         e.family = label.first;
         e.artist = label.second;
     }
+    ++changes;
 }
 
 GenreMemory::Counts GenreMemory::counts() const
@@ -230,6 +233,152 @@ GenreMemory::Vote GenreMemory::vote (const std::vector<float>& embedding, const 
         std::sort (v.families.begin(), v.families.end(), [] (const auto& a, const auto& b) { return a.second > b.second; });
         return v;
     }
+}
+
+bool GenreMemory::trainIfChanged()
+{
+    // A copy of the examples, so training doesn't hold the lock.
+    std::vector<std::vector<float>> xs;
+    std::vector<juce::String> labels;
+    int changesNow = 0;
+    {
+        const juce::ScopedLock sl (lock);
+        if (changes == trainedAt)
+            return false;
+        changesNow = changes;
+        for (const auto& [path, e] : entries)
+            if (e.family.isNotEmpty() && ! e.unit.empty())
+            {
+                xs.push_back (e.unit);
+                labels.push_back (e.family);
+            }
+    }
+
+    std::vector<juce::String> families;
+    for (const auto& l : labels)
+        if (std::find (families.begin(), families.end(), l) == families.end())
+            families.push_back (l);
+    std::sort (families.begin(), families.end());
+
+    std::shared_ptr<Classifier> trained;
+    if ((int) xs.size() >= minExamples && families.size() >= 2)
+    {
+        const auto n = xs.size();
+        const auto d = xs.front().size();
+        const auto c = families.size();
+        std::vector<int> y (n);
+        std::vector<double> count (c, 0.0);
+        for (size_t i = 0; i < n; ++i)
+        {
+            y[i] = (int) (std::find (families.begin(), families.end(), labels[i]) - families.begin());
+            count[(size_t) y[i]] += 1.0;
+        }
+
+        // Each family weighs the same, whatever its size.
+        std::vector<double> sampleWeight (n);
+        for (size_t i = 0; i < n; ++i)
+            sampleWeight[i] = (double) n / ((double) c * count[(size_t) y[i]]) / (double) n;
+
+        // Full-batch gradient descent with Adam (the same steps as tools/genre/eval_genre.py's
+        // "PC classifier"). L2 keeps small families from being memorised.
+        std::vector<double> w (c * d, 0.0), b (c, 0.0), mw (w.size(), 0.0), vw (w.size(), 0.0), mb (c, 0.0), vb (c, 0.0);
+        std::vector<double> gw (w.size()), gb (c), logits (c);
+        const double rate = 0.01, l2 = 1e-4, beta1 = 0.9, beta2 = 0.999;
+        for (int step = 1; step <= 200; ++step)
+        {
+            std::fill (gw.begin(), gw.end(), 0.0);
+            std::fill (gb.begin(), gb.end(), 0.0);
+            for (size_t i = 0; i < n; ++i)
+            {
+                const auto& x = xs[i];
+                for (size_t k = 0; k < c; ++k)
+                {
+                    double sum = b[k];
+                    const auto* row = &w[k * d];
+                    for (size_t j = 0; j < d; ++j)
+                        sum += row[j] * x[j];
+                    logits[k] = sum;
+                }
+                const auto top = *std::max_element (logits.begin(), logits.end());
+                double total = 0.0;
+                for (auto& l : logits)
+                    total += (l = std::exp (l - top));
+                for (size_t k = 0; k < c; ++k)
+                {
+                    const auto g = sampleWeight[i] * (logits[k] / total - (k == (size_t) y[i] ? 1.0 : 0.0));
+                    gb[k] += g;
+                    auto* row = &gw[k * d];
+                    for (size_t j = 0; j < d; ++j)
+                        row[j] += g * x[j];
+                }
+            }
+
+            const auto bias1 = 1.0 - std::pow (beta1, step), bias2 = 1.0 - std::pow (beta2, step);
+            for (size_t q = 0; q < w.size(); ++q)
+            {
+                const auto g = gw[q] + l2 * w[q];
+                mw[q] = beta1 * mw[q] + (1 - beta1) * g;
+                vw[q] = beta2 * vw[q] + (1 - beta2) * g * g;
+                w[q] -= rate * (mw[q] / bias1) / (std::sqrt (vw[q] / bias2) + 1e-8);
+            }
+            for (size_t k = 0; k < c; ++k)
+            {
+                mb[k] = beta1 * mb[k] + (1 - beta1) * gb[k];
+                vb[k] = beta2 * vb[k] + (1 - beta2) * gb[k] * gb[k];
+                b[k] -= rate * (mb[k] / bias1) / (std::sqrt (vb[k] / bias2) + 1e-8);
+            }
+        }
+
+        trained = std::make_shared<Classifier>();
+        trained->families = families;
+        trained->weights.resize (w.size());
+        trained->bias.resize (c);
+        for (size_t q = 0; q < w.size(); ++q)
+            trained->weights[q] = (float) w[q];
+        for (size_t k = 0; k < c; ++k)
+            trained->bias[k] = (float) b[k];
+    }
+
+    const juce::ScopedLock sl (lock);
+    classifier = trained;
+    trainedAt = changesNow;
+    return true;
+}
+
+GenreMemory::Vote GenreMemory::classify (const std::vector<float>& embedding) const
+{
+    std::shared_ptr<const Classifier> model;
+    {
+        const juce::ScopedLock sl (lock);
+        model = classifier;
+    }
+    const auto unit = normalised (embedding);
+    if (model == nullptr || unit.empty())
+        return {};
+
+    const auto c = model->families.size();
+    const auto d = model->weights.size() / c;
+    if (d != unit.size())
+        return {};
+
+    std::vector<double> logits (c);
+    for (size_t k = 0; k < c; ++k)
+    {
+        double sum = model->bias[k];
+        for (size_t j = 0; j < d; ++j)
+            sum += (double) model->weights[k * d + j] * unit[j];
+        logits[k] = sum;
+    }
+    const auto top = *std::max_element (logits.begin(), logits.end());
+    double total = 0.0;
+    for (auto& l : logits)
+        total += (l = std::exp (l - top));
+
+    Vote v;
+    for (size_t k = 0; k < c; ++k)
+        v.families.emplace_back (model->families[k], logits[k] / total);
+    std::sort (v.families.begin(), v.families.end(), [] (const auto& a, const auto& b) { return a.second > b.second; });
+    return v;
 }
 
 } // namespace bati::genre

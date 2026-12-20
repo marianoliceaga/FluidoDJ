@@ -267,6 +267,31 @@ def run_factory(X):
     return classes, softmax(h @ w2 + b2)
 
 
+def device_probe(X, y, n_classes, steps=200, rate=0.01, l2=1e-4):
+    """The classifier the app trains on the PC (GenreMemory::trainIfChanged): softmax
+    regression, families weighted equally, full-batch Adam."""
+    n, d = X.shape
+    count = np.bincount(y, minlength=n_classes)
+    sw = 1.0 / (n_classes * np.maximum(count[y], 1))
+    w = np.zeros((n_classes, d))
+    b = np.zeros(n_classes)
+    m = [0, 0]
+    v = [0, 0]
+    for t in range(1, steps + 1):
+        logit = X @ w.T + b
+        logit -= logit.max(1, keepdims=True)
+        p = np.exp(logit)
+        p /= p.sum(1, keepdims=True)
+        p[np.arange(n), y] -= 1
+        g = p * sw[:, None]
+        grads = (g.T @ X + l2 * w, g.sum(0))
+        for i, (param, grad) in enumerate(zip((w, b), grads)):
+            m[i] = 0.9 * m[i] + 0.1 * grad
+            v[i] = 0.999 * v[i] + 0.001 * grad * grad
+            param -= rate * (m[i] / (1 - 0.9 ** t)) / (np.sqrt(v[i] / (1 - 0.999 ** t)) + 1e-8)
+    return w, b
+
+
 def softmax(x):
     x = x - x.max(axis=1, keepdims=True)
     e = np.exp(x)
@@ -305,6 +330,7 @@ def evaluate(labels_path, emb_path):
 
     knn = np.zeros_like(zs)
     probe = np.zeros_like(zs)
+    device = np.zeros_like(zs)
     folds = GroupKFold(n_splits=5)
     for tr, te in folds.split(X, y, groups):
         sims = X[te] @ X[tr].T
@@ -315,6 +341,8 @@ def evaluate(labels_path, emb_path):
             for n, wt in zip(nb, w):
                 knn[te[row], y[tr][n]] += wt
         knn[te] /= knn[te].sum(axis=1, keepdims=True)
+        w, bias = device_probe(X[tr], y[tr], len(families))
+        device[te] = softmax(X[te] @ w.T + bias)
         clf = LogisticRegression(max_iter=3000, class_weight="balanced")
         clf.fit(X[tr], y[tr])
         p = np.zeros((len(te), len(families)))
@@ -348,12 +376,13 @@ def evaluate(labels_path, emb_path):
     results["zero-shot"] = zs
     results["knn"] = knn
     results["knn (balanced)"] = knn_bal
-    results["probe (trained on the Collection)"] = probe
+    results["probe (sklearn, trained on the Collection)"] = probe
+    results["PC classifier (what the app trains)"] = device
 
     # Log-linear mixes: p ~ factory^a * probe^b * knn^c * zero-shot^d. The weights are picked
     # on one half of the artists and scored on the other (and the other way round), so the
     # number is not flattered by the search.
-    opinions = {"factory": results.get("factory (Otros split by zero-shot)"), "probe": probe,
+    opinions = {"factory": results.get("factory (Otros split by zero-shot)"), "probe": device,
                 "knn": knn_bal, "zs": zs}
     opinions = {k: np.log(np.maximum(v, 1e-6)) for k, v in opinions.items() if v is not None}
     grid = {"factory": (0, 0.5, 1), "probe": (0, 0.5, 1, 2), "knn": (0, 0.5, 1), "zs": (0, 0.25, 0.5, 1, 2)}

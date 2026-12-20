@@ -5,6 +5,7 @@
 
 #include <juce_core/juce_core.h>
 
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -54,6 +55,15 @@ public:
         fewer than minExamples tracks are learned. `except` leaves a track out (itself). */
     Vote vote (const std::vector<float>& embedding, const juce::File& except = {}) const;
 
+    /** A small classifier (softmax regression, families weighted equally) trained on the
+        learned tracks: what the Collection says about a new track, as probabilities.
+        Empty until train() has run with at least minExamples tracks in two families. */
+    Vote classify (const std::vector<float>& embedding) const;
+
+    /** Trains that classifier again when the examples changed since the last time (any
+        thread; it takes a few seconds for thousands of tracks). Returns true if it trained. */
+    bool trainIfChanged();
+
     static constexpr int neighbourCount = 15;
     static constexpr int minExamples = 30;
 
@@ -69,6 +79,14 @@ private:
     const int version;
     mutable juce::CriticalSection lock;
     std::unordered_map<juce::String, Entry> entries; // by full path, labelled or embedded
+    int changes = 0, trainedAt = -1;                 // guarded by lock
+
+    struct Classifier
+    {
+        std::vector<juce::String> families;
+        std::vector<float> weights, bias;  // families x embedding size, families
+    };
+    std::shared_ptr<const Classifier> classifier;    // guarded by lock
 };
 
 } // namespace bati::genre
