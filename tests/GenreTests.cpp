@@ -1,7 +1,11 @@
 #include <juce_core/juce_core.h>
 
+#include <random>
+
 #include "genre/ClapGenre.h"
 #include "genre/ClapText.h"
+#include "genre/GenreMemory.h"
+#include "library/Database.h"
 #include "genre/Discogs.h"
 #include "genre/GenreFeatures.h"
 #include "genre/GenreModel.h"
@@ -375,6 +379,85 @@ public:
                 expect (! z.families.empty() && z.families.front().second > 0.0);
             }
             expect (genre::clap::zeroShot (std::vector<float> (3, 1.0f)).genre.isEmpty(), "wrong size");
+        }
+
+        beginTest ("the Collection's memory: kept in the database, own genres vote, guesses don't");
+        {
+            using genre::GenreMemory;
+            const auto dir = juce::File::createTempFile ("memory");
+            dir.createDirectory();
+            const auto dbFile = dir.getChildFile ("library.db");
+
+            // Two clusters of embeddings: "techno" near axis 0, "rock" near axis 1.
+            std::mt19937 rng (3);
+            std::normal_distribution<float> noise (0.0f, 0.05f);
+            const auto around = [&] (int axis)
+            {
+                std::vector<float> e ((size_t) genre::clap::embeddingSize);
+                for (auto& v : e)
+                    v = noise (rng);
+                e[(size_t) axis] += 1.0f;
+                return e;
+            };
+
+            std::vector<TrackInfo> tracks;
+            {
+                Database db (dbFile.getFullPathName());
+                GenreMemory memory (db, 7);
+                for (int i = 0; i < 40; ++i)
+                {
+                    TrackInfo t;
+                    t.file = dir.getChildFile ("t" + juce::String (i) + ".mp3");
+                    t.artist = "Artist " + juce::String (i % 8);
+                    t.genre = i % 2 == 0 ? "Techno" : "Indie Rock";
+                    if (i == 38)
+                        t.genreSource = "FluidoDJ?"; // a guess: never an example
+                    tracks.push_back (t);
+                    if (i < 36)
+                        memory.remember (t.file, around (i % 2));
+                }
+                memory.updateLabels (tracks);
+                expectEquals (memory.counts().labelled, 39);
+                expectEquals (memory.counts().learned, 36);
+                expectEquals (memory.tracksToLearn (300).size(), 3); // 36, 37, 39 (38 is a guess)
+                expectEquals (memory.tracksToLearn (18).size(), 0);  // both families have 18
+            }
+
+            Database db (dbFile.getFullPathName());
+            GenreMemory memory (db, 7);
+            memory.updateLabels (tracks);
+            expectEquals (memory.counts().learned, 36, "read back from the database");
+
+            const auto rock = memory.vote (around (1));
+            expect (! rock.isEmpty());
+            expectEquals (rock.families.front().first, juce::String ("Rock"));
+            expectEquals (memory.vote (around (0)).families.front().first, juce::String ("Techno"));
+
+            GenreMemory otherEncoder (db, 8);
+            otherEncoder.updateLabels (tracks);
+            expect (otherEncoder.vote (around (1)).isEmpty(), "embeddings of another encoder are ignored");
+
+            memory.forget (tracks[0].file);
+            expectEquals (memory.counts().learned, 35);
+            dir.deleteRecursively();
+        }
+
+        beginTest ("mixing the classifier, zero-shot and the Collection");
+        {
+            const std::vector<std::pair<juce::String, double>> classifier {
+                { "Otros", 0.7 }, { "Techno", 0.2 }, { "House", 0.1 } };
+            genre::clap::ZeroShot zero;
+            zero.families = { { "Rock", 0.6 }, { "Metal", 0.3 }, { "Techno", 0.1 } };
+
+            // The classifier's "Otros" goes to Rock and Metal as zero-shot sees them.
+            const auto p = genre::mixOpinions (classifier, zero, {});
+            expectEquals (p.family, juce::String ("Rock"));
+
+            genre::GenreMemory::Vote vote;
+            vote.families = { { "Metal", 1.0 } };
+            vote.neighbours = 15;
+            expectEquals (genre::mixOpinions (classifier, zero, vote).family, juce::String ("Metal"));
+            expect (genre::mixOpinions ({}, {}, {}).family.isEmpty());
         }
 
         beginTest ("tag text maps back to its family");

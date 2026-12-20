@@ -31,6 +31,7 @@ public:
         Statement& bind (int index, juce::int64);
         Statement& bind (int index, double);
         Statement& bindNull (int index);
+        Statement& bind (int index, const juce::MemoryBlock&);
 
         /** Returns true while there is a row to read. */
         bool step();
@@ -41,6 +42,7 @@ public:
         juce::String getString (int column) const;
         juce::int64 getInt (int column) const;
         double getDouble (int column) const;
+        juce::MemoryBlock getBlob (int column) const;
 
     private:
         sqlite3_stmt* stmt = nullptr;

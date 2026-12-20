@@ -1,4 +1,8 @@
 #include "genre/ClapGenre.h"
+
+#include "genre/StyleCatalog.h"
+
+#include <map>
 #include "audio/TrackRepair.h"
 
 #include "genre/GenreFeatures.h"
@@ -238,9 +242,70 @@ std::vector<float> modelInputFromFile (const juce::File& file, juce::AudioFormat
 
 Prediction predictWithBestModel (const std::vector<float>& input)
 {
-    if ((int) input.size() == clap::embeddingSize && clap::isAvailable())
-        return clap::predict (input);
-    return isModelAvailable() ? predict (input) : Prediction {};
+    return predictWithBestModel (input, nullptr);
+}
+
+const Blend& blend()
+{
+    // Placeholder values until the measurement on the own library (eval_genre.py).
+    static const Blend b { 0.2, 0.5, 0.6 };
+    return b;
+}
+
+Prediction predictWithBestModel (const std::vector<float>& input, const GenreMemory* memory, const juce::File& self)
+{
+    if ((int) input.size() != clap::embeddingSize || ! clap::isAvailable())
+        return isModelAvailable() ? predict (input) : Prediction {};
+
+    const auto& m = clap::classifierData();
+    if (m.featureVersion != clap::embeddingVersion)
+        return {};
+
+    const auto vote = memory != nullptr ? memory->vote (input, self) : GenreMemory::Vote {};
+    return mixOpinions (runModelProbabilities (input, m), clap::zeroShot (input), vote);
+}
+
+Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& classifier,
+                        const clap::ZeroShot& zero, const GenreMemory::Vote& vote)
+{
+    std::map<juce::String, double> mix;
+
+    // The classifier's "Otros" goes to the families it never learned, as zero-shot sees them.
+    double other = 0.0;
+    std::map<juce::String, double> base;
+    for (const auto& [family, p] : classifier)
+        (family == styles::otherFamily ? other : base[family]) += p;
+
+    double unknownTotal = 0.0;
+    for (const auto& [family, p] : zero.families)
+        if (base.count (family) == 0)
+            unknownTotal += p;
+    for (const auto& [family, p] : zero.families)
+        if (base.count (family) == 0 && unknownTotal > 0.0)
+            base[family] += other * p / unknownTotal;
+    if (unknownTotal <= 0.0 && other > 0.0)
+        base[styles::otherFamily] += other;
+
+    const auto& w = blend();
+    const auto wMemory = vote.isEmpty() ? 0.0 : w.memory;
+    const auto wZero = zero.families.empty() ? 0.0 : w.zeroShot;
+
+    for (const auto& [family, p] : base)
+        mix[family] += (1.0 - wZero) * (1.0 - wMemory) * p;
+    for (const auto& [family, p] : vote.families)
+        mix[family] += (1.0 - wZero) * wMemory * p;
+    for (const auto& [family, p] : zero.families)
+        mix[family] += wZero * p;
+
+    if (mix.empty())
+        return {};
+
+    const auto best = std::max_element (mix.begin(), mix.end(), [] (const auto& a, const auto& b) { return a.second < b.second; });
+    Prediction p;
+    p.family = best->first;
+    p.confidence = best->second;
+    p.sure = p.confidence >= w.writeThreshold;
+    return p;
 }
 
 } // namespace bati::genre

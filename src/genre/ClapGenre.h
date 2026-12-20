@@ -1,5 +1,7 @@
 #pragma once
 
+#include "genre/ClapText.h"
+#include "genre/GenreMemory.h"
 #include "genre/GenreModel.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -47,6 +49,28 @@ Prediction predict (const std::vector<float>& embedding);
 
 namespace bati::genre
 {
+
+/** How the three CLAP opinions are mixed (measured on the user's library with
+    tools/genre/eval_genre.py, see docs/GENRE.md):
+      base  = the shipped classifier, its "Otros" share split over the families it doesn't
+              know (Pop, Rock, Metal, ...) as zero-shot ranks them;
+      with a Collection that has learned enough: base * (1 - memory) + its vote * memory;
+      final = that * (1 - zeroShot) + zero-shot * zeroShot.
+    A guess is written to the tags from writeThreshold. */
+struct Blend
+{
+    double zeroShot, memory, writeThreshold;
+};
+
+const Blend& blend();
+
+/** The mix above, from the three opinions (any of them may be empty). */
+Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& classifier,
+                        const clap::ZeroShot&, const GenreMemory::Vote&);
+
+/** The mix above for a CLAP embedding; `self` (the track itself) is left out of the
+    Collection's vote. Without CLAP it is predictWithBestModel (input). */
+Prediction predictWithBestModel (const std::vector<float>& input, const GenreMemory* memory, const juce::File& self = {});
 
 /** What the best model the app has needs: CLAP's embedding when CLAP is available (and
     the audio is long enough), else genre::extract()'s features. */

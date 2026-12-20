@@ -74,7 +74,8 @@ endif()
 # the app starts (and falls back to the first model) without it.
 function(fluidodj_add_clap target)
     target_sources(${target} PRIVATE src/genre/ClapGenre.cpp src/genre/ClapModelData.cpp
-                                     src/genre/ClapText.cpp src/genre/ClapTextData.cpp)
+                                     src/genre/ClapText.cpp src/genre/ClapTextData.cpp
+                                     src/genre/GenreMemory.cpp)
     if(FLUIDODJ_CLAP)
         target_compile_definitions(${target} PRIVATE FLUIDODJ_CLAP=1)
         target_link_libraries(${target} PRIVATE onnxruntime delayimp)
@@ -530,6 +531,7 @@ target_sources(FluidoDJGenreTool PRIVATE
     src/genre/GenreModelData.cpp
     src/genre/StyleCatalog.cpp
     src/genre/StyleCatalogData.cpp
+    src/library/Database.cpp
     src/library/MusicalKey.cpp)
 
 target_include_directories(FluidoDJGenreTool PRIVATE src tests/bench)
@@ -542,6 +544,7 @@ endif()
 
 target_link_libraries(FluidoDJGenreTool
     PRIVATE
+        sqlite3
         juce::juce_audio_formats
         juce::juce_dsp
         juce::juce_graphics
