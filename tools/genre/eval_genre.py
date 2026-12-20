@@ -282,7 +282,8 @@ def evaluate(labels_path, emb_path):
     z = np.load(emb_path, allow_pickle=False)
     files = [f for f in z["files"].tolist() if f in meta]
     index = {f: i for i, f in enumerate(z["files"].tolist())}
-    X = np.stack([z["audio"][index[f]] for f in files])
+    A = z["audio"]  # read once: indexing the npz entry reloads the whole array
+    X = np.stack([A[index[f]] for f in files])
     X /= np.linalg.norm(X, axis=1, keepdims=True)
     families = sorted({meta[f]["family"] for f in files})
     fam_id = {f: i for i, f in enumerate(families)}
@@ -339,20 +340,59 @@ def evaluate(labels_path, emb_path):
                 factory[:, unknown] += other[:, None] * share
         factory /= np.maximum(factory.sum(axis=1, keepdims=True), 1e-9)
         results["factory (Otros split by zero-shot)"] = factory
+    # kNN with the families' sizes taken out (big families otherwise win every vote)
+    prior = np.bincount(y, minlength=len(families)) / len(y)
+    knn_bal = knn / np.maximum(prior, 1e-9)
+    knn_bal /= np.maximum(knn_bal.sum(axis=1, keepdims=True), 1e-9)
+
     results["zero-shot"] = zs
     results["knn"] = knn
-    results["probe"] = probe
-    results["probe+knn"] = 0.5 * probe + 0.5 * knn
-    # the best mix on this data (few weights, so it barely overfits): what the app would use
-    base = results.get("factory (Otros split by zero-shot)", probe)
-    best = None
-    for wz in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5):
-        for wk in (0.0, 0.3, 0.5, 0.7, 0.9):
-            p = (1 - wz) * ((1 - wk) * base + wk * knn) + wz * zs
-            score = np.mean([(p.argmax(1)[y == j] == j).mean() for j in np.unique(y)])
-            if best is None or score > best[0]:
-                best = (score, wz, wk, p)
-    results[f"app mix (zero-shot {best[1]:.0%}, knn {best[2]:.0%} of the rest)"] = best[3]
+    results["knn (balanced)"] = knn_bal
+    results["probe (trained on the Collection)"] = probe
+
+    # Log-linear mixes: p ~ factory^a * probe^b * knn^c * zero-shot^d. The weights are picked
+    # on one half of the artists and scored on the other (and the other way round), so the
+    # number is not flattered by the search.
+    opinions = {"factory": results.get("factory (Otros split by zero-shot)"), "probe": probe,
+                "knn": knn_bal, "zs": zs}
+    opinions = {k: np.log(np.maximum(v, 1e-6)) for k, v in opinions.items() if v is not None}
+    grid = {"factory": (0, 0.5, 1), "probe": (0, 0.5, 1, 2), "knn": (0, 0.5, 1), "zs": (0, 0.25, 0.5, 1, 2)}
+    names = list(opinions)
+    combos = [dict(zip(names, ws)) for ws in __import__("itertools").product(*[grid[n] for n in names])]
+    combos = [c for c in combos if any(c.values())]
+
+    def mixed(c):
+        logit = sum(c[n] * opinions[n] for n in names)
+        return softmax(logit)
+
+    big = [j for j in range(len(families)) if (y == j).sum() >= 20] or list(range(len(families)))
+
+    def score(p, rows):
+        pred = p.argmax(1)
+        return np.mean([(pred[rows][y[rows] == j] == j).mean() for j in big if (y[rows] == j).any()])
+
+    artists = sorted(set(groups))
+    random.Random(2).shuffle(artists)
+    half = set(artists[: len(artists) // 2])
+    rows_a = np.array([g in half for g in groups])
+    rows_b = ~rows_a
+    picked = []
+    honest = np.zeros_like(zs)
+    for tune, test in ((rows_a, rows_b), (rows_b, rows_a)):
+        best = max(combos, key=lambda c: score(mixed(c), tune))
+        picked.append(best)
+        honest[test] = mixed(best)[test]
+    final = max(combos, key=lambda c: score(mixed(c), np.ones(len(y), bool)))
+    results["log mix, weights from the other half"] = honest
+    # the same without the factory classifier: what learning on the PC alone gives
+    if "factory" in names:
+        nf = [c for c in combos if c["factory"] == 0]
+        best_nf = max(nf, key=lambda c: score(mixed(c), np.ones(len(y), bool)))
+        label = ", ".join(f"{n} {best_nf[n]}" for n in names if n != "factory")
+        results[f"log mix without factory ({label})"] = mixed(best_nf)
+    # last: the mix the app would use (the threshold table below is about it)
+    results[f"log mix for the app ({', '.join(f'{n} {final[n]}' for n in names)})"] = mixed(final)
+    print("weights picked on each half:", picked, file=sys.stderr)
     return families, y, results, (top_genre, true_genre)
 
 
@@ -368,13 +408,14 @@ def cmd_eval(a):
     for emb in a.embeddings:
         families, y, results, (top, truth) = evaluate(a.labels, emb)
         n = len(families)
-        lines += [f"## {os.path.basename(emb)}", "", f"Tracks: {len(y)}, families: {n}", "",
-                  "| Method | Accuracy | Balanced |", "|---|---|---|"]
+        big = [j for j in range(n) if (y == j).sum() >= 20] or list(range(n))
+        lines += [f"## {os.path.basename(emb)}", "", f"Tracks: {len(y)}, families: {n} ({len(big)} with 20+ tracks)", "",
+                  "| Method | Accuracy | Balanced | Balanced, 20+ |", "|---|---|---|---|"]
         per_method = {}
         for name, p in results.items():
             overall, balanced, per = accuracy(y, p, n)
             per_method[name] = per
-            lines.append(f"| {name} | {overall:.1%} | {balanced:.1%} |")
+            lines.append(f"| {name} | {overall:.1%} | {balanced:.1%} | {np.mean([per[j] for j in big]):.1%} |")
         mix = list(results.values())[-1]
         conf, right = mix.max(axis=1), mix.argmax(axis=1) == y
         lines += ["", "Writing only sure guesses (app mix): threshold, share of tracks written, right among them", ""]
