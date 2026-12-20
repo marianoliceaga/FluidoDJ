@@ -224,7 +224,7 @@ def cmd_embed(a):
 
     def save():
         files = list(done)
-        np.savez(a.out, files=np.array(files), audio=np.stack([done[f] for f in files]) if files else np.zeros((0, 512)),
+        np.savez(a.out, model=a.model, files=np.array(files), audio=np.stack([done[f] for f in files]) if files else np.zeros((0, 512)),
                  text=text, genres=np.array(genres), scale=scale)
 
     for i, r in enumerate(rows):
@@ -248,6 +248,24 @@ def cmd_embed(a):
 
 
 # ---- eval ------------------------------------------------------------------------------
+
+def factory_model():
+    """The classifier the app ships (src/genre/ClapModelData.cpp), trained on unfused embeddings."""
+    text = open(os.path.join(ROOT, "src", "genre", "ClapModelData.cpp"), encoding="utf-8").read()
+    body = text[text.index("static const ModelData data {"):]
+    classes = re.findall(r'"([^"]+)"', body.split("\n")[4])
+    arrays = [np.array([float(v) for v in re.findall(r"(-?[0-9.]+(?:e-?[0-9]+)?)f", line)], dtype=np.float64)
+              for line in body.split("\n") if line.strip().startswith("{ ") and "f," in line and '"' not in line]
+    mean, scale, w1, b1, w2, b2 = arrays[:6]
+    hidden = len(b1)
+    return classes, mean, scale, w1.reshape(-1, hidden), b1, w2.reshape(hidden, -1), b2
+
+
+def run_factory(X):
+    classes, mean, scale, w1, b1, w2, b2 = factory_model()
+    h = np.maximum(0, ((X - mean) / np.where(scale > 0, scale, 1)) @ w1 + b1)
+    return classes, softmax(h @ w2 + b2)
+
 
 def softmax(x):
     x = x - x.max(axis=1, keepdims=True)
@@ -303,19 +321,38 @@ def evaluate(labels_path, emb_path):
         probe[te] = p
 
     results = collections.OrderedDict()
+    is_unfused = str(z["model"]) == "unfused" if "model" in z.files else "unfused" in os.path.basename(emb_path)
+    if is_unfused:
+        # the app's factory classifier; its "Otros" is split over the families it doesn't know, by zero-shot
+        classes, pf = run_factory(X)
+        factory = np.zeros_like(zs)
+        known = set()
+        for c, name in enumerate(classes):
+            if name in fam_id:
+                factory[:, fam_id[name]] += pf[:, c]
+                known.add(fam_id[name])
+        if "Otros" in classes:
+            other = pf[:, classes.index("Otros")]
+            unknown = [j for j in range(len(families)) if j not in known]
+            if unknown:
+                share = zs[:, unknown] / np.maximum(zs[:, unknown].sum(axis=1, keepdims=True), 1e-9)
+                factory[:, unknown] += other[:, None] * share
+        factory /= np.maximum(factory.sum(axis=1, keepdims=True), 1e-9)
+        results["factory (Otros split by zero-shot)"] = factory
     results["zero-shot"] = zs
     results["knn"] = knn
     results["probe"] = probe
     results["probe+knn"] = 0.5 * probe + 0.5 * knn
     # the best mix on this data (few weights, so it barely overfits): what the app would use
+    base = results.get("factory (Otros split by zero-shot)", probe)
     best = None
-    for wz in (0.0, 0.1, 0.2, 0.3, 0.4):
-        for wk in (0.3, 0.5, 0.7):
-            p = (1 - wz) * ((1 - wk) * probe + wk * knn) + wz * zs
+    for wz in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5):
+        for wk in (0.0, 0.3, 0.5, 0.7, 0.9):
+            p = (1 - wz) * ((1 - wk) * base + wk * knn) + wz * zs
             score = np.mean([(p.argmax(1)[y == j] == j).mean() for j in np.unique(y)])
             if best is None or score > best[0]:
                 best = (score, wz, wk, p)
-    results[f"combined (zero-shot {best[1]:.0%}, knn {best[2]:.0%} of the rest)"] = best[3]
+    results[f"app mix (zero-shot {best[1]:.0%}, knn {best[2]:.0%} of the rest)"] = best[3]
     return families, y, results, (top_genre, true_genre)
 
 
@@ -338,6 +375,13 @@ def cmd_eval(a):
             overall, balanced, per = accuracy(y, p, n)
             per_method[name] = per
             lines.append(f"| {name} | {overall:.1%} | {balanced:.1%} |")
+        mix = list(results.values())[-1]
+        conf, right = mix.max(axis=1), mix.argmax(axis=1) == y
+        lines += ["", "Writing only sure guesses (app mix): threshold, share of tracks written, right among them", ""]
+        for th in (0.4, 0.5, 0.6, 0.7, 0.8):
+            sel = conf >= th
+            if sel.any():
+                lines.append(f"- {th:.1f}: {sel.mean():.1%} written, {right[sel].mean():.1%} right")
         exact = np.mean([t == g for t, g in zip(top, truth)])
         lines += ["", f"Zero-shot exact genre (top-1 equals the file's genre): {exact:.1%}", "",
                   "| Family | Tracks | " + " | ".join(results) + " |",
