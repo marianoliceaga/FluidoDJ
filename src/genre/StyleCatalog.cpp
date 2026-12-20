@@ -207,26 +207,45 @@ namespace
     {
         static const std::vector<std::pair<const char*, std::vector<const char*>>> rules {
             { "Tango Electr\xc3\xb3nico", { "electrotango", "neotango", "electro tango", "tango electronico",
-                                            "electronic tango" } }, // before "electro"
+                                            "electronic tango" } }, // before "electro" and "tango"
+            { "Metal",           { "metal", "metalcore", "deathcore", "djent", "grindcore" } }, // before "punk", "rock"
+            { "Punk, Emo y Post-punk", { "punk", "emo", "screamo", "post hardcore", "new wave", "goth" } }, // before "hardcore"
             { "Drum & Bass",    { "drum and bass", "jungle", "neurofunk", "liquid funk" } },
             { "UK Bass y Club",  { "dubstep", "garage", "grime", "bassline", "uk funky" } },
             { "Hard Dance",      { "hardstyle", "hardcore", "gabber", "hard house", "jumpstyle" } },
             { "Trance",          { "trance", "psytrance", "psy", "goa" } },
-            { "Latino y urbano", { "reggaeton", "perreo", "dembow", "cumbia", "cuarteto", "guaracha", "rkt",
-                                   "trap latino", "latin", "latino", "salsa", "bachata", "merengue",
-                                   "baile funk", "funk carioca", "urbano" } },
-            { "Techno",          { "dark techno", "industrial", "ebm", "darkwave" } }, // before "minimal"
+            { "Cumbia y Cuarteto", { "cumbia", "cuarteto", "chicha" } },
+            { "Latino y urbano", { "reggaeton", "perreo", "dembow", "guaracha", "rkt", "trap latino",
+                                   "baile funk", "funk carioca", "urbano", "latin", "latino" } },
+            { "Tropical y Caribe", { "salsa", "bachata", "merengue", "son cubano", "mambo", "bolero", "timba",
+                                     "vallenato", "champeta", "tropical" } },
+            { "Regional mexicano", { "ranchera", "norteno", "banda", "corridos", "corrido", "sierreno", "mariachi",
+                                     "regional mexicano", "grupero" } },
+            { "Folklore y Tango", { "tango", "milonga", "chamame", "chacarera", "zamba", "folklore", "trova" } },
+            { "Brasil",          { "samba", "bossa nova", "mpb", "pagode", "forro", "sertanejo", "axe", "brazilian" } },
+            { "Synth y Dark Wave", { "synthwave", "darkwave", "coldwave", "ebm", "vaporwave", "retrowave", "outrun",
+                                     "darksynth", "witch house" } },
+            { "Techno",          { "dark techno", "industrial" } }, // before "minimal"
             { "Minimal",         { "minimal", "microhouse" } },
             { "Techno",          { "techno" } },
             { "House",           { "house" } },
-            { "Disco y afines",  { "disco", "synth pop", "electropop", "italo", "indie dance", "funk", "boogie" } },
+            { "Disco y afines",  { "disco", "italo", "indie dance", "boogie" } },
             { "Breakbeats",      { "breakbeat", "breakbeats", "breaks", "big beat" } },
             { "Electro",         { "electro", "electroclash", "nu rave" } },
-            { "EDM y Crossover", { "edm", "big room", "future bass", "dance pop", "eurodance", "moombahton",
-                                   "phonk", "dance" } },
-            { "Afro y global",   { "afrobeats", "afrobeat", "afro", "amapiano", "dancehall", "reggae", "kizomba",
-                                   "zouk", "soca", "kuduro" } },
-            { "Hip-hop y R&B",   { "hip hop", "rap", "trap", "drill", "r and b", "rnb", "soul" } },
+            { "EDM y Crossover", { "edm", "big room", "future bass", "eurodance", "moombahton", "phonk" } },
+            { "Ambient y Downtempo", { "ambient", "downtempo", "chillout", "chill out", "trip hop", "lounge",
+                                       "new age", "lo fi beats" } },
+            { "IDM y Experimental", { "idm", "glitch", "experimental", "noise", "avant garde", "chiptune" } },
+            { "Reggae y Ska",    { "reggae", "ska", "dub", "rocksteady", "ragga" } },
+            { "Afro y global",   { "afrobeats", "afrobeat", "afro", "amapiano", "dancehall", "kizomba",
+                                   "zouk", "soca", "kuduro", "highlife", "world" } },
+            { "Hip-hop y R&B",   { "hip hop", "rap", "trap", "drill", "r and b", "rnb" } },
+            { "Soul y Funk",     { "soul", "funk", "gospel", "motown" } },
+            { "Jazz y Blues",    { "jazz", "blues", "swing", "bebop" } },
+            { "Folk y Country",  { "folk", "country", "bluegrass", "americana", "singer songwriter" } },
+            { "Rock",            { "rock", "grunge", "shoegaze", "britpop", "alternative", "indie" } },
+            { "Pop",             { "pop", "synth pop", "electropop", "dance pop", "k pop", "j pop" } },
+            { "EDM y Crossover", { "dance" } }, // the broadest word, last
         };
         return rules;
     }

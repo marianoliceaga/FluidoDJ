@@ -73,7 +73,8 @@ endif()
 # The CLAP genre code, and ONNX Runtime when the build has it. The DLL is delay-loaded:
 # the app starts (and falls back to the first model) without it.
 function(fluidodj_add_clap target)
-    target_sources(${target} PRIVATE src/genre/ClapGenre.cpp src/genre/ClapModelData.cpp)
+    target_sources(${target} PRIVATE src/genre/ClapGenre.cpp src/genre/ClapModelData.cpp
+                                     src/genre/ClapText.cpp src/genre/ClapTextData.cpp)
     if(FLUIDODJ_CLAP)
         target_compile_definitions(${target} PRIVATE FLUIDODJ_CLAP=1)
         target_link_libraries(${target} PRIVATE onnxruntime delayimp)
