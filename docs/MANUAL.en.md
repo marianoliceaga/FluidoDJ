@@ -259,6 +259,8 @@ folders; the window remembers which ones are open.
   the header** to show or hide columns (Folder and File name are there too) or to **Restore
   default columns**. Drag a header to move a column and its edge to resize it. Click a header to
   sort. FluidoDJ remembers all of it.
+- The text size of the tree and the lists (Small, Medium or Large) is chosen in
+  **Preferences > General**.
 - The first column marks the tracks played in this session (✓) and the tracks on a deck (**A**
   or **B**, in the deck's colour).
 - **Search** (`Ctrl + F`) looks in the node chosen in the tree: the whole Collection, a
@@ -650,7 +652,7 @@ kills) light up on the controller. Assignments are saved automatically.
 | **Library** | Music folders, Rescan, Import collection, Restore removed tracks |
 | **Controllers** | Connected MIDI controllers, built-in mappings on/off, back to the built-in mapping |
 | **Sampler** | The eight sampler sounds and the sampler level |
-| **General** | Language (Spanish, English or system default), key notation, recording format and folder, look up missing genres online (Discogs) |
+| **General** | Language (Spanish, English or system default), key notation, library text size (Small, Medium or Large, the default), recording format and folder, look up missing genres online (Discogs) |
 
 **Audio tips.** Use ASIO if your sound card has a driver for it: it gives the lowest latency.
 With a DJ controller that has its own sound card, pick it as the device, with outputs 1-2 as
