@@ -413,6 +413,18 @@ def evaluate(labels_path, emb_path):
         honest[test] = mixed(best)[test]
     final = max(combos, key=lambda c: score(mixed(c), np.ones(len(y), bool)))
     results["log mix, weights from the other half"] = honest
+
+    # Gated: the PC classifier (with a little zero-shot) decides how much goes to the
+    # families the factory knows; inside them the factory splits that share.
+    if "factory" in names:
+        classes = factory_model()[0]
+        known = np.array([families[j] in classes for j in range(len(families))])
+        for wz in (0.0, 0.25, 0.5):
+            gate = softmax(np.log(np.maximum(device, 1e-6)) + wz * np.log(np.maximum(zs, 1e-6)))
+            fk = results["factory (Otros split by zero-shot)"] * known
+            fk /= np.maximum(fk.sum(1, keepdims=True), 1e-9)
+            gated = np.where(known, gate[:, known].sum(1, keepdims=True) * fk, gate)
+            results[f"gated (PC classifier + zero-shot {wz} decides, factory splits its families)"] = gated
     # the same without the factory classifier: what learning on the PC alone gives
     if "factory" in names:
         nf = [c for c in combos if c["factory"] == 0]
@@ -439,12 +451,17 @@ def cmd_eval(a):
         n = len(families)
         big = [j for j in range(n) if (y == j).sum() >= 20] or list(range(n))
         lines += [f"## {os.path.basename(emb)}", "", f"Tracks: {len(y)}, families: {n} ({len(big)} with 20+ tracks)", "",
-                  "| Method | Accuracy | Balanced | Balanced, 20+ |", "|---|---|---|---|"]
+                  "| Method | Accuracy | Balanced | Balanced, 20+ | Written at 85% right |", "|---|---|---|---|---|"]
         per_method = {}
         for name, p in results.items():
             overall, balanced, per = accuracy(y, p, n)
             per_method[name] = per
-            lines.append(f"| {name} | {overall:.1%} | {balanced:.1%} | {np.mean([per[j] for j in big]):.1%} |")
+            conf, ok = p.max(axis=1), p.argmax(axis=1) == y
+            order = np.argsort(-conf)
+            precision = np.cumsum(ok[order]) / np.arange(1, len(y) + 1)
+            reach = np.where(precision >= 0.85)[0]
+            written = (reach.max() + 1) / len(y) if len(reach) else 0.0
+            lines.append(f"| {name} | {overall:.1%} | {balanced:.1%} | {np.mean([per[j] for j in big]):.1%} | {written:.1%} |")
         mix = list(results.values())[-1]
         conf, right = mix.max(axis=1), mix.argmax(axis=1) == y
         lines += ["", "Writing only sure guesses (app mix): threshold, share of tracks written, right among them", ""]
