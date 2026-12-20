@@ -10,7 +10,16 @@ Son las familias de estilos de AlbumWall-DJ, con su tabla de estilos portada a C
 
 House · Minimal · Disco y afines · Techno · Trance · Breakbeats · Electro · UK Bass y Club ·
 Drum & Bass · Hard Dance · EDM y Crossover · Latino y urbano · Afro y global · Hip-hop y R&B ·
-Tango Electrónico · Otros
+Pop · Rock · Punk, Emo y Post-punk · Metal · Synth y Dark Wave · Soul y Funk · Jazz y Blues ·
+Folk y Country · Ambient y Downtempo · IDM y Experimental · Cumbia y Cuarteto · Tropical y Caribe ·
+Folklore y Tango · Regional mexicano · Brasil · Reggae y Ska · Tango Electrónico · Otros
+
+Las 16 familias de Pop a Reggae y Ska se agregaron el 20/12/2026 con la lista de 412 géneros
+de TekTek (`tools/genre/genres.csv`, un renglón por género con su familia), para que la app
+reconozca música que no es de pista. Cambiaron de familia: Synth-pop, Electropop, Dance-pop,
+Hyperpop y Afropop (a Pop), Cumbia villera y las cumbias digitales (a Cumbia y Cuarteto) y EBM,
+Neo-EBM y Darkwave (a Synth y Dark Wave). Salsa, Bachata, Tango, Rock, Jazz y los demás que antes
+caían en "Otros" ahora tienen familia.
 
 Minimal, Breakbeats, Electro y Tango Electrónico se agregaron el 01/12/2026 (en los dos
 programas) para los géneros de la biblioteca propia: "Breaks y Electro" se partió en dos, Nu Rave
@@ -23,12 +32,12 @@ En el archivo se escribe el estilo tal como lo da la fuente ("Deep House", "Regg
 familia se calcula a partir de él (`styles::genreFamily`):
 
 1. Si es un estilo de la tabla, su familia ("Afro Tech" → House).
-2. Si no, por palabras clave ("Progressive House" → House, "Cumbia" → Latino y urbano,
-   "Hip-Hop/Rap" → Hip-hop y R&B, "Dance & EDM" → EDM y Crossover).
-3. Cualquier otro género va a "Otros" (Rock, Jazz, Tango).
+2. Si no, por palabras clave ("Progressive House" → House, "Cumbia Pop" → Cumbia y Cuarteto,
+   "Hip-Hop/Rap" → Hip-hop y R&B, "Dance & EDM" → EDM y Crossover, "Alternative" → Rock).
+3. Cualquier otro género va a "Otros" (Polka).
 4. Los géneros demasiado amplios ("Electronic", "Various") quedan sin familia.
 
-AlbumWall-DJ ponía Cumbia, Salsa, Bachata y Merengue en "Otros". Acá van a "Latino y urbano",
+AlbumWall-DJ ponía Cumbia, Salsa, Bachata y Merengue en "Otros". Acá tienen familia propia,
 porque la familia es la que se usa para elegir temas que combinen.
 
 ## De dónde sale
@@ -216,6 +225,40 @@ La app usa el modelo solo si fue entrenado con música real (`--real`) y con la 
 versión de los números (`genre::featureVersion`). El que viene en el código hasta el primer
 entrenamiento se entrenó con los temas sintéticos del banco de pruebas, solo para probar el
 circuito, y la app no lo usa.
+
+## Más géneros y lo que aprende de la Colección (desde el 20/12/2026)
+
+La detección sin conexión ahora junta tres opiniones sobre la huella CLAP del tema
+(`genre::predictWithBestModel` con la memoria, `src/genre/ClapGenre.cpp`):
+
+1. **El clasificador de fábrica** (`ClapModelData.cpp`, 13 familias). Su parte de "Otros" se
+   reparte entre las familias que no conoce (Pop, Rock, Metal...) según lo que dice el punto 2.
+2. **Por texto (zero-shot).** CLAP pone audio y texto en el mismo espacio. `tools/genre/clap_text.py`
+   calcula una vez la huella del texto de cada uno de los 412 géneros ("Synth-pop music", "This is
+   a sound of Cumbia villera music", ...) y la guarda en `src/genre/ClapTextData.cpp` (int8, 0,7 MB
+   de código). La app compara la huella del tema con todas y suma las de cada familia
+   (`genre/ClapText.h`). Así reconoce géneros sin un solo tema de ejemplo. Con géneros de nombre
+   raro (Midwest emo, Tweepop) el texto ayuda poco: el modelo no los conoce.
+3. **La Colección del usuario** (`genre/GenreMemory.h`). Cada huella que calcula el análisis se
+   guarda en la biblioteca (tabla `genre_embeddings`, 512 bytes por tema). Los temas cuyo género
+   vino con el archivo o se puso a mano votan, con sus 15 vecinos más parecidos, por la familia de
+   un tema nuevo. Las adivinanzas de la app y los géneros de Discogs no cuentan. Mientras la cola
+   de análisis está quieta, la app calcula la huella de hasta 300 temas con género propio por
+   familia (repartidos entre artistas), unos 3 segundos cada uno, para tener ejemplos. Con menos
+   de 30 ejemplos la Colección no vota.
+
+Se mezclan así: `(1 - zeroShot) × (clasificador × (1 - memoria) + Colección × memoria) +
+zeroShot × texto` (sin Colección, solo el clasificador y el texto). Los pesos y el umbral para
+escribir el género están en `genre::blend()`.
+
+**Género a mano.** Clic derecho en la Colección > Poner género: una familia y uno de sus estilos,
+u "Otro género..." para escribirlo. Se escribe en los archivos y la biblioteca lo toma como propio,
+así que también le enseña a la detección.
+
+**Medir.** `tools/genre/eval_genre.py` corre en la PC con la biblioteca de la app: toma los temas
+con género propio (hasta 400 por familia, repartidos entre artistas), calcula sus huellas con
+CLAP y con `laion/larger_clap_music`, y mide por familia el clasificador, el texto, los vecinos y
+la mezcla, con artistas que nunca están de los dos lados. El informe solo tiene números.
 
 ## Pendiente
 
