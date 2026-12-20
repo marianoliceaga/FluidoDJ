@@ -455,15 +455,31 @@ public:
             genre::clap::ZeroShot zero;
             zero.families = { { "Rock", 0.6 }, { "Metal", 0.3 }, { "Techno", 0.1 } };
 
-            // The classifier's "Otros" goes to Rock and Metal as zero-shot sees them.
-            const auto p = genre::mixOpinions (classifier, zero, {});
-            expectEquals (p.family, juce::String ("Rock"));
+            // Alone, the classifier's "Otros" goes to Rock and Metal as zero-shot sees them.
+            const auto alone = genre::mixOpinions (classifier, zero, {}, 0.8);
+            expectEquals (alone.family, juce::String ("Rock"));
+            expectWithinAbsoluteError (alone.confidence, 0.7 * 0.6 / 0.9, 1e-9);
+            expect (! alone.sure);
 
-            genre::GenreMemory::Vote vote;
-            vote.families = { { "Metal", 1.0 } };
-            vote.neighbours = 15;
-            expectEquals (genre::mixOpinions (classifier, zero, vote).family, juce::String ("Metal"));
-            expect (genre::mixOpinions ({}, {}, {}).family.isEmpty());
+            // The Collection says it's dance music: the classifier picks which.
+            genre::GenreMemory::Vote dance;
+            dance.families = { { "Techno", 0.5 }, { "House", 0.4 }, { "Metal", 0.1 } };
+            const auto gated = genre::mixOpinions (classifier, zero, dance, 0.8);
+            expectEquals (gated.family, juce::String ("Techno"));
+            expectWithinAbsoluteError (gated.confidence, 0.9 * 2.0 / 3.0, 1e-9);
+
+            // The Collection says Metal, which the classifier doesn't know.
+            genre::GenreMemory::Vote metal;
+            metal.families = { { "Metal", 0.8 }, { "Techno", 0.2 } };
+            const auto m = genre::mixOpinions (classifier, zero, metal, 0.8);
+            expectEquals (m.family, juce::String ("Metal"));
+            expect (m.sure == (0.8 >= genre::blend().writeThreshold));
+
+            // Zero-shot alone is never written.
+            const auto z = genre::mixOpinions ({}, zero, {}, 0.8);
+            expectEquals (z.family, juce::String ("Rock"));
+            expect (! z.sure);
+            expect (genre::mixOpinions ({}, {}, {}, 0.8).family.isEmpty());
         }
 
         beginTest ("tag text maps back to its family");

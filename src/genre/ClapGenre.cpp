@@ -248,7 +248,7 @@ Prediction predictWithBestModel (const std::vector<float>& input)
 const Blend& blend()
 {
     // Placeholder values until the measurement on the own library (eval_genre.py).
-    static const Blend b { 1.0, 0.5, 0.25, 0.6 };
+    static const Blend b { 0.6 };
     return b;
 }
 
@@ -266,69 +266,74 @@ Prediction predictWithBestModel (const std::vector<float>& input, const GenreMem
     auto collection = memory != nullptr ? memory->classify (input) : GenreMemory::Vote {};
     if (collection.isEmpty() && memory != nullptr)
         collection = memory->vote (input, self);
-    return mixOpinions (runModelProbabilities (input, m), clap::zeroShot (input), collection);
+    return mixOpinions (runModelProbabilities (input, m), clap::zeroShot (input), collection, m.writeThreshold);
 }
 
 Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& classifier,
-                        const clap::ZeroShot& zero, const GenreMemory::Vote& collection)
+                        const clap::ZeroShot& zero, const GenreMemory::Vote& collection,
+                        double classifierThreshold)
 {
-    // The classifier's "Otros" goes to the families it never learned, as zero-shot sees them.
+    std::map<juce::String, double> result;
+    double threshold = classifierThreshold;
+
+    std::map<juce::String, double> known; // the shipped classifier's families, without "Otros"
     double other = 0.0;
-    std::map<juce::String, double> base;
     for (const auto& [family, p] : classifier)
-        (family == styles::otherFamily ? other : base[family]) += p;
+        (family == styles::otherFamily ? other : known[family]) += p;
 
-    double unknownTotal = 0.0;
-    for (const auto& [family, p] : zero.families)
-        if (base.count (family) == 0)
-            unknownTotal += p;
-    for (const auto& [family, p] : zero.families)
-        if (base.count (family) == 0 && unknownTotal > 0.0)
-            base[family] += other * p / unknownTotal;
-    if (unknownTotal <= 0.0 && other > 0.0)
-        base[styles::otherFamily] += other;
-
-    // Log-linear: every opinion multiplies in, raised to its weight. A family one opinion
-    // doesn't know gets a tiny probability from it instead of ruling it out.
-    std::map<juce::String, double> zeroMap, collectionMap;
-    for (const auto& [family, p] : zero.families)
-        zeroMap[family] = p;
-    for (const auto& [family, p] : collection.families)
-        collectionMap[family] = p;
-
-    std::map<juce::String, bool> all;
-    for (const auto* m : { &base, &zeroMap, &collectionMap })
-        for (const auto& [family, p] : *m)
-            all[family] = true;
-    if (all.empty())
-        return {};
-
-    const auto& w = blend();
-    const auto logOf = [] (const std::map<juce::String, double>& m, const juce::String& family)
+    if (! collection.isEmpty())
     {
-        const auto it = m.find (family);
-        return std::log (std::max (it != m.end() ? it->second : 0.0, 1e-6));
-    };
+        // Gated: the Collection decides how much goes to the classifier's families, and the
+        // classifier splits that share among them (it knows them better). Families it
+        // doesn't know keep the Collection's own probability.
+        double knownTotal = 0.0;
+        for (const auto& [family, p] : known)
+            knownTotal += p;
 
-    std::vector<std::pair<juce::String, double>> logits;
-    for (const auto& [family, unused] : all)
+        double gate = 0.0;
+        for (const auto& [family, p] : collection.families)
+        {
+            if (known.count (family) > 0)
+                gate += p;
+            else
+                result[family] += p;
+        }
+        for (const auto& [family, p] : known)
+            result[family] += knownTotal > 0.0 ? gate * p / knownTotal : 0.0;
+        threshold = blend().writeThreshold;
+    }
+    else
     {
-        double l = 0.0;
-        if (! base.empty())          l += w.classifier * logOf (base, family);
-        if (! collectionMap.empty()) l += w.collection * logOf (collectionMap, family);
-        if (! zeroMap.empty())       l += w.zeroShot * logOf (zeroMap, family);
-        logits.emplace_back (family, l);
+        // The classifier alone: its "Otros" goes to the families it never learned, as
+        // zero-shot sees them.
+        result = known;
+        double unknownTotal = 0.0;
+        for (const auto& [family, p] : zero.families)
+            if (known.count (family) == 0)
+                unknownTotal += p;
+        for (const auto& [family, p] : zero.families)
+            if (known.count (family) == 0 && unknownTotal > 0.0 && other > 0.0)
+                result[family] += other * p / unknownTotal;
+        if (unknownTotal <= 0.0 && other > 0.0)
+            result[styles::otherFamily] += other;
+
+        // No classifier either: zero-shot alone, never sure enough to write.
+        if (result.empty())
+        {
+            for (const auto& [family, p] : zero.families)
+                result[family] = p;
+            threshold = 2.0;
+        }
     }
 
-    const auto top = std::max_element (logits.begin(), logits.end(), [] (const auto& a, const auto& b) { return a.second < b.second; });
-    double total = 0.0;
-    for (const auto& [family, l] : logits)
-        total += std::exp (l - top->second);
+    if (result.empty())
+        return {};
 
+    const auto best = std::max_element (result.begin(), result.end(), [] (const auto& a, const auto& b) { return a.second < b.second; });
     Prediction p;
-    p.family = top->first;
-    p.confidence = 1.0 / total;
-    p.sure = p.confidence >= w.writeThreshold;
+    p.family = best->first;
+    p.confidence = best->second;
+    p.sure = p.confidence >= threshold;
     return p;
 }
 

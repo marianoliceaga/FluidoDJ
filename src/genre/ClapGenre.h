@@ -50,23 +50,26 @@ Prediction predict (const std::vector<float>& embedding);
 namespace bati::genre
 {
 
-/** How the three CLAP opinions are mixed (weights measured on the user's library with
-    tools/genre/eval_genre.py, see docs/GENRE.md). Log-linear: each family's score is
-    classifier^a x Collection^b x zero-shot^c, then normalised. The classifier's "Otros"
-    share is first split over the families it doesn't know (Pop, Rock, Metal, ...) as
-    zero-shot ranks them. The Collection's opinion is the classifier trained on the PC
-    (GenreMemory::classify), or its closest tracks' vote until that has trained. A guess is
-    written to the tags from writeThreshold. */
+/** How the three CLAP opinions are put together (measured on the user's library with
+    tools/genre/eval_genre.py, see docs/GENRE.md):
+      - with the Collection's opinion (the classifier trained on the PC, or its closest
+        tracks' vote until that has trained): the Collection decides how much goes to the
+        shipped classifier's families, and the shipped classifier splits that share among
+        them; other families keep the Collection's probability ("gated");
+      - without it: the shipped classifier, its "Otros" share split over the families it
+        doesn't know (Pop, Rock, Metal, ...) as zero-shot ranks them;
+      - without a classifier either: zero-shot alone, never written to the tags. */
 struct Blend
 {
-    double classifier, collection, zeroShot, writeThreshold;
+    double writeThreshold; // with the Collection; the classifier alone uses its own
 };
 
 const Blend& blend();
 
-/** The mix above, from the three opinions (any of them may be empty). */
+/** The rules above, from the three opinions (any of them may be empty). */
 Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& classifier,
-                        const clap::ZeroShot&, const GenreMemory::Vote&);
+                        const clap::ZeroShot&, const GenreMemory::Vote& collection,
+                        double classifierThreshold);
 
 /** The mix above for a CLAP embedding; `self` (the track itself) is left out of the
     Collection's vote. Without CLAP it is predictWithBestModel (input). */

@@ -461,7 +461,8 @@ def cmd_eval(a):
             precision = np.cumsum(ok[order]) / np.arange(1, len(y) + 1)
             reach = np.where(precision >= 0.85)[0]
             written = (reach.max() + 1) / len(y) if len(reach) else 0.0
-            lines.append(f"| {name} | {overall:.1%} | {balanced:.1%} | {np.mean([per[j] for j in big]):.1%} | {written:.1%} |")
+            from_conf = f" (from {conf[order][reach.max()]:.3f})" if len(reach) else ""
+            lines.append(f"| {name} | {overall:.1%} | {balanced:.1%} | {np.mean([per[j] for j in big]):.1%} | {written:.1%}{from_conf} |")
         mix = list(results.values())[-1]
         conf, right = mix.max(axis=1), mix.argmax(axis=1) == y
         lines += ["", "Writing only sure guesses (app mix): threshold, share of tracks written, right among them", ""]
