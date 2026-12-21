@@ -277,9 +277,17 @@ abrir o cerrar carpetas; la ventana recuerda cuáles quedaron abiertas.
   resultados), por ejemplo para analizarlos todos juntos. `Ctrl` + clic y `Shift` + clic
   seleccionan varios.
 - Clic derecho en un tema: **Analizar BPM/Key/Género**, **Analizar todos los temas sin
-  BPM/Key/Género/Grilla**, **Analizar una carpeta y sus subcarpetas...**, **Cancelar análisis**,
-  **Cargar en bandeja A / B**, **Agregar a playlist**, **Mostrar en el Explorador** y **Quitar de
-  la Colección** (en una playlist: **Quitar de la playlist**).
+  BPM/Key/Género/Grilla**, **Analizar las grillas de todos los temas**, **Analizar una carpeta y
+  sus subcarpetas...**, **Cancelar análisis**, **Cargar en bandeja A / B**, **Agregar a playlist**,
+  **Mostrar en el Explorador** y **Quitar de la Colección** (en una playlist: **Quitar de la
+  playlist**).
+- **Analizar las grillas de todos los temas** busca la grilla de cada tema que muestra la lista
+  (mientras buscás, solo los resultados) y no la tiene. Escribe solo la grilla: BPM, Key y género
+  quedan como están, y un tema con BPM recibe la grilla a ese BPM. Los temas con grilla se saltean.
+- Clic derecho en una playlist, una carpeta de playlists (o **Playlists**) o una carpeta del
+  Explorador: **Analizar BPM/Key/Género/Grilla de los temas sin esos datos**. Cada tema de adentro
+  (con sus subcarpetas, o las playlists de la carpeta) al que le falte alguno recibe solo lo que le
+  falta. El número dice cuántos temas de la Colección tienen algo pendiente.
 
 ### Playlists
 

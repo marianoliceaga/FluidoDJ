@@ -274,9 +274,16 @@ folders; the window remembers which ones are open.
 - `Ctrl + A` selects every track the list shows (while searching, only the results), for
   example to analyse them all at once. `Ctrl`-click and `Shift`-click select several.
 - Right-click a track for **Analyse BPM/Key/Genre**, **Analyse all tracks without
-  BPM/Key/Genre/Grid**, **Analyse a folder and its subfolders...**, **Cancel analysis**,
-  **Load on deck A / B**, **Add to playlist**, **Show in Explorer** and **Remove from
-  Collection** (in a playlist: **Remove from playlist**).
+  BPM/Key/Genre/Grid**, **Analyse the grids of all tracks**, **Analyse a folder and its
+  subfolders...**, **Cancel analysis**, **Load on deck A / B**, **Add to playlist**, **Show in
+  Explorer** and **Remove from Collection** (in a playlist: **Remove from playlist**).
+- **Analyse the grids of all tracks** finds the beat grid of every track the list shows (while
+  searching, only the results) that has none. It writes only the grid: BPM, key and genre stay
+  as they are, and a track with a BPM gets its grid at that BPM. Tracks with a grid are skipped.
+- Right-click a playlist, a playlist folder (or **Playlists**) or an Explorer folder for
+  **Analyse BPM/Key/Genre/Grid of the tracks missing them**: every track in it (with its
+  subfolders, or the playlists inside the folder) that lacks any of those gets only what it
+  lacks. The number shows how many Collection tracks are missing something.
 
 ### Playlists
 

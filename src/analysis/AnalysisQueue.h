@@ -23,6 +23,7 @@ namespace bati
     already has (BPM, key, genre and beat grid). Everything else (tracks loaded on a
     deck, "Analyse all tracks without BPM/Key/Genre", folders) only fills in what is
     missing: a BPM, key or genre already in the file's tags is never overwritten.
+    "Analyse the grids" (Mode::gridOnly) only adds a grid to files without one.
 
     Every analysis also finds the beat grid (tempo + first downbeat, see TrackAnalyzer)
     and keeps it in the library and in the file (TagReader::gridField). A track whose
@@ -48,7 +49,9 @@ public:
     enum class Mode
     {
         replace,     // write the new BPM and key over the old ones
-        fillMissing  // write only what the file's tags lack; skip files that have both
+        fillMissing, // write only what the file's tags lack; skip files that have both
+        gridOnly     // only the beat grid, for files that have none: BPM, key and genre
+                     // are not written (the grid is built at the tags' BPM when there is one)
     };
 
     /** Adds files to the queue (files already queued are skipped). The results are

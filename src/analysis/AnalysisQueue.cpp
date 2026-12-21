@@ -512,15 +512,22 @@ void AnalysisQueue::run()
         // in the tags (kept when nothing is found). Either way the genre tells the
         // analyser the tempo to expect.
         auto tags = TagReader::read (file);
-        const auto guess = resolveGenre (tags, file, [&] { return genre::modelInputFromFile (file, formats); },
-                                         mode == Mode::replace);
+        const auto gridOnly = mode == Mode::gridOnly;
+
+        // Grids only: no genre is looked for; the tags' own one still gives the tempo.
+        GenreGuess guess;
+        if (gridOnly)
+            guess.ranges = styles::tempoRanges (tags.genre);
+        else
+            guess = resolveGenre (tags, file, [&] { return genre::modelInputFromFile (file, formats); },
+                                  mode == Mode::replace);
         const auto genreToWrite = guess.writeTag ? guess.genre : juce::String();
 
         // A grid the library has for the tags' BPM (or for no BPM in the tags) counts as
         // the file's own: it only has to be written.
         const auto bpmInTags = tags.bpm > 0.0;
         auto gridFromLibrary = false;
-        if (mode == Mode::fillMissing && ! hasGrid (tags) && knownBpm > 0.0 && knownFirstBeat >= 0.0
+        if (mode != Mode::replace && ! hasGrid (tags) && knownBpm > 0.0 && knownFirstBeat >= 0.0
              && (tags.bpm <= 0.0 || std::abs (tags.bpm - knownBpm) < 0.0101))
         {
             tags.bpm = knownBpm;
@@ -535,7 +542,8 @@ void AnalysisQueue::run()
             tags.firstBeat = -1.0;
         }
 
-        const auto skip = mode == Mode::fillMissing && hasBpmAndKey (tags) && hasGrid (tags);
+        const auto skip = (mode == Mode::fillMissing && hasBpmAndKey (tags) && hasGrid (tags))
+                           || (gridOnly && hasGrid (tags));
         const auto result = skip ? TrackAnalyzer::Result {}
                                  : TrackAnalyzer::analyseFile (file, formats, &cancelCurrent, guess.ranges, tags.bpm);
 
@@ -553,6 +561,15 @@ void AnalysisQueue::run()
 
             if (! bpmInTags && merged.bpm > 0.0)
                 merged.bpmToWrite = merged.bpm;
+
+            // Grids only: the BPM and key tags are left as they are (the grid field
+            // carries its own tempo), and the library gets no key.
+            if (gridOnly)
+            {
+                merged.bpmToWrite = 0.0;
+                merged.keyToWrite = {};
+                merged.key = {};
+            }
 
             const auto writeGrid = gridFromLibrary || (result.ok && ! hasGrid (tags) && merged.firstBeat >= 0.0);
 
