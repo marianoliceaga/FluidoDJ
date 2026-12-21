@@ -319,6 +319,39 @@ public:
             expect (untagged.getLastModificationTime() == filledDate);
         }
 
+        beginTest ("Analyse the grids: only the grid, only where there is none");
+        {
+            const auto folder = dir.getChildFile ("grids");
+            const auto bare = folder.getChildFile ("bare.wav");
+            const auto withBpm = folder.getChildFile ("bpm.wav");
+            folder.createDirectory();
+            writeWav (bare);
+            writeWav (withBpm);
+            expect (TagReader::writeTags (withBpm, 100.0, {}));
+
+            queue.add ({ bare, withBpm }, AnalysisQueue::Mode::gridOnly);
+            waitForQueue();
+
+            // No BPM, key or genre written; the grid carries its own tempo.
+            const auto b = TagReader::read (bare);
+            expect (! b.key.isValid(), "no key written");
+            expect (b.genre.isEmpty(), "no genre written");
+            expect (b.firstBeat >= 0.0 && b.firstBeat < 4.0 * 60.0 / 124.0, "grid written");
+
+            // The tags' BPM stays and the grid is built at it.
+            const auto w = TagReader::read (withBpm);
+            expectWithinAbsoluteError (w.bpm, 100.0, 0.001);
+            expect (! w.key.isValid());
+            expect (w.firstBeat >= 0.0 && w.firstBeat < 2.4, "grid at the tags' BPM");
+
+            // A file that already has a grid is not analysed again.
+            const auto date = withBpm.getLastModificationTime();
+            juce::Thread::sleep (1100);
+            queue.add ({ withBpm }, AnalysisQueue::Mode::gridOnly);
+            waitForQueue();
+            expect (withBpm.getLastModificationTime() == date, "a file with a grid is not touched");
+        }
+
         beginTest ("The genre in the tags settles a double-tempo reading");
         {
             // A hip-hop track the analyser hears at double tempo when it has no genre.

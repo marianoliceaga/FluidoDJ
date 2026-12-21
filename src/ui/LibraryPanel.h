@@ -156,6 +156,14 @@ private:
     void saveTreeState();
     void showPlaylistMenu (juce::int64 id, bool folder);
     void showExplorerMenu (const juce::File&);
+
+    /** Whether a track lacks its BPM, key, genre or beat grid. */
+    static bool lacksAnalysis (const TrackInfo&);
+    /** Every track of a playlist, or of every playlist under a folder (0 = all playlists). */
+    juce::Array<juce::File> getPlaylistTracks (juce::int64 id) const;
+    /** Of these files, the ones to analyse: Collection tracks missing data, plus files the
+        Collection doesn't have (their tags are read when analysed). */
+    juce::Array<juce::File> filesToAnalyse (const juce::Array<juce::File>&) const;
     void askName (const juce::String& title, const juce::String& initial, std::function<void (juce::String)>);
     /** Writes a genre chosen by hand into the files' tags and the library (as their own). */
     void setGenre (const juce::Array<juce::File>&, const juce::String& genre);

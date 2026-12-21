@@ -2079,10 +2079,21 @@ void LibraryPanel::showTrackMenu (int row)
 
     juce::Array<juce::File> missing;
     for (const auto& t : library.getTracks())
-        if (t.bpm <= 0.0 || ! t.key.isValid() || t.genre.isEmpty() || t.firstBeat < 0.0)
+        if (lacksAnalysis (t))
             missing.add (t.file);
 
-    enum { analyseSelected = 1, analyseMissing, analyseFolder, cancel, loadA, loadB, removeSelected, removeFromPlaylist,
+    // The list shown (as filtered by the search) without a beat grid.
+    juce::Array<juce::File> withoutGrid;
+    for (const auto index : visible)
+    {
+        const auto& t = rows[(size_t) index];
+        const auto* known = library.findTrack (t.file);
+        const auto& info = known != nullptr ? *known : t;
+        if (info.bpm <= 0.0 || info.firstBeat < 0.0)
+            withoutGrid.add (t.file);
+    }
+
+    enum { analyseSelected = 1, analyseMissing, analyseFolder, analyseGrids, cancel, loadA, loadB, removeSelected, removeFromPlaylist,
            newPlaylist, showFolder, otherGenre, firstPlaylist = 1000, firstGenre = 5000 };
 
     const auto countText = selected.size() == 1 ? juce::String()
@@ -2092,6 +2103,8 @@ void LibraryPanel::showTrackMenu (int row)
     menu.addItem (analyseSelected, TRANS ("Analyse BPM/Key/Genre") + countText, ! selected.isEmpty());
     menu.addItem (analyseMissing, TRANS ("Analyse all tracks without BPM/Key/Genre/Grid") + " (" + juce::String (missing.size()) + ")",
                   ! missing.isEmpty());
+    menu.addItem (analyseGrids, TRANS ("Analyse the grids of all tracks") + " (" + juce::String (withoutGrid.size()) + ")",
+                  ! withoutGrid.isEmpty());
     menu.addItem (analyseFolder, TRANS ("Analyse a folder and its subfolders..."));
 
     if (analysis.isBusy())
@@ -2145,7 +2158,7 @@ void LibraryPanel::showTrackMenu (int row)
 
     juce::Component::SafePointer<LibraryPanel> safeThis (this);
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(),
-                        [safeThis, selected, missing, playlistIds, genreIds] (int result)
+                        [safeThis, selected, missing, withoutGrid, playlistIds, genreIds] (int result)
     {
         if (safeThis == nullptr)
             return;
@@ -2162,6 +2175,7 @@ void LibraryPanel::showTrackMenu (int row)
         {
             case analyseSelected:    safeThis->analysis.add (selected, AnalysisQueue::Mode::replace); break;
             case analyseMissing:     safeThis->analysis.add (missing); break;
+            case analyseGrids:       safeThis->analysis.add (withoutGrid, AnalysisQueue::Mode::gridOnly); break;
             case analyseFolder:      safeThis->chooseFolderToAnalyse(); break;
             case cancel:             safeThis->analysis.cancelAll(); break;
             case loadA:              safeThis->loadSelected (0); break;
@@ -2257,7 +2271,9 @@ void LibraryPanel::showPlaylistMenu (juce::int64 id, bool folder)
     const auto node = playlists.getNode (id);
     const auto name = node ? node->name : TRANS ("Playlists");
 
-    enum { newPlaylist = 1, newFolder, renameIt, deleteIt, importIt, exportNml, exportM3u, playWithAlbumWall };
+    enum { newPlaylist = 1, newFolder, renameIt, deleteIt, importIt, exportNml, exportM3u, playWithAlbumWall, analyseIt };
+
+    const auto toAnalyse = filesToAnalyse (getPlaylistTracks (id));
 
     juce::PopupMenu menu;
     if (id != 0 && onPlayPlaylistWithAlbumWall != nullptr)
@@ -2265,6 +2281,10 @@ void LibraryPanel::showPlaylistMenu (juce::int64 id, bool folder)
         menu.addItem (playWithAlbumWall, TRANS ("Play with AlbumWall"));
         menu.addSeparator();
     }
+
+    menu.addItem (analyseIt, TRANS ("Analyse BPM/Key/Genre/Grid of the tracks missing them")
+                                 + " (" + juce::String (toAnalyse.size()) + ")", ! toAnalyse.isEmpty());
+    menu.addSeparator();
 
     if (folder)
     {
@@ -2290,12 +2310,18 @@ void LibraryPanel::showPlaylistMenu (juce::int64 id, bool folder)
     }
 
     juce::Component::SafePointer<LibraryPanel> safeThis (this);
-    menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [safeThis, id, folder, name] (int result)
+    menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [safeThis, id, folder, name, toAnalyse] (int result)
     {
         if (safeThis == nullptr)
             return;
 
         auto& self = *safeThis;
+
+        if (result == analyseIt)
+        {
+            self.analysis.add (toAnalyse);
+            return;
+        }
 
         // New nodes show up inside their folder, so open it.
         const auto openFolder = [&self, id]
@@ -2385,11 +2411,26 @@ void LibraryPanel::showExplorerMenu (const juce::File& folder)
 {
     enum { addFolder = 1, analyseIt };
 
-    const auto isMusicFolder = library.getFolders().contains (folder);
+    const auto folders = library.getFolders();
+    const auto isMusicFolder = folders.contains (folder);
+
+    // Inside a music folder every file is in the Collection (save removed ones), so what
+    // is missing can be counted without reading the disk. Elsewhere it can't.
+    const auto inCollection = std::any_of (folders.begin(), folders.end(), [&folder] (const juce::File& f)
+    {
+        return folder == f || folder.isAChildOf (f);
+    });
+
+    int missing = 0;
+    for (const auto& t : library.getTracks())
+        if (t.file.isAChildOf (folder) && lacksAnalysis (t))
+            ++missing;
 
     juce::PopupMenu menu;
     menu.addItem (addFolder, TRANS ("Add to the Collection as a music folder"), ! isMusicFolder);
-    menu.addItem (analyseIt, TRANS ("Analyse this folder and its subfolders"));
+    menu.addItem (analyseIt, TRANS ("Analyse BPM/Key/Genre/Grid of the tracks missing them")
+                                 + (inCollection ? " (" + juce::String (missing) + ")" : juce::String()),
+                  ! inCollection || missing > 0);
 
     juce::Component::SafePointer<LibraryPanel> safeThis (this);
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [safeThis, folder] (int result)
@@ -2398,10 +2439,58 @@ void LibraryPanel::showExplorerMenu (const juce::File& folder)
             return;
 
         if (result == addFolder)
+        {
             safeThis->library.addFolder (folder);
-        else if (result == analyseIt && safeThis->analysis.addFolder (folder) == 0)
-            safeThis->status.setText (TRANS ("No audio files in that folder"), juce::dontSendNotification);
+        }
+        else if (result == analyseIt)
+        {
+            // This folder and its subfolders.
+            juce::Array<juce::File> files;
+            Library::forEachAudioFile ({ folder }, [&files] (const juce::File& file, const juce::File&, juce::int64, juce::int64)
+            {
+                files.add (file);
+                return true;
+            });
+            files.sort();
+
+            const auto toAnalyse = safeThis->filesToAnalyse (files);
+            if (files.isEmpty())
+                safeThis->status.setText (TRANS ("No audio files in that folder"), juce::dontSendNotification);
+            else if (toAnalyse.isEmpty())
+                safeThis->status.setText (TRANS ("Every track in that folder is already analysed"), juce::dontSendNotification);
+            else
+                safeThis->analysis.add (toAnalyse);
+        }
     });
+}
+
+bool LibraryPanel::lacksAnalysis (const TrackInfo& t)
+{
+    return t.bpm <= 0.0 || ! t.key.isValid() || t.genre.isEmpty() || t.firstBeat < 0.0;
+}
+
+juce::Array<juce::File> LibraryPanel::getPlaylistTracks (juce::int64 id) const
+{
+    if (id != 0)
+        return playlists.exportTree (id).getAllTracks();
+
+    PlaylistTree all;
+    all.folder = true;
+    for (const auto& child : playlists.getChildren (0))
+        all.children.push_back (playlists.exportTree (child.id));
+    return all.getAllTracks();
+}
+
+juce::Array<juce::File> LibraryPanel::filesToAnalyse (const juce::Array<juce::File>& files) const
+{
+    juce::Array<juce::File> result;
+    for (const auto& f : files)
+    {
+        const auto* known = library.findTrack (f);
+        if (known == nullptr ? f.existsAsFile() : lacksAnalysis (*known))
+            result.add (f);
+    }
+    return result;
 }
 
 //== Playlists ===================================================================
