@@ -62,7 +62,9 @@ namespace
             {
                 juce::AudioFormatManager formats;
                 formats.registerBasicFormats();
-                const auto f = clap ? genre::clap::embedFile (row.file, formats) : genre::extractFromFile (row.file, formats);
+                // for training the shipped classifier: the middle 30 seconds only
+                const auto f = clap ? genre::clap::middleView (genre::clap::embedFile (row.file, formats))
+                                    : genre::extractFromFile (row.file, formats);
 
                 if (f.empty())
                 {

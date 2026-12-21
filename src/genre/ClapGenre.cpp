@@ -32,6 +32,7 @@ namespace
     constexpr int windowSamples = 480000; // 10 s at 48 kHz: the encoder's input
     constexpr int maxWindows = 3;
     constexpr double clipSeconds = 30.0;  // the middle of the track, as in training
+    constexpr double spreadSeconds = 10.1; // a spread window, with a little room for resampling
 
     juce::File besideExecutable (const juce::String& name)
     {
@@ -139,6 +140,148 @@ bool isAvailable()
    #endif
 }
 
+std::vector<float> middleView (const std::vector<float>& input)
+{
+    if ((int) input.size() != inputSize)
+        return {};
+    return { input.begin(), input.begin() + embeddingSize };
+}
+
+std::vector<float> collectionView (const std::vector<float>& input)
+{
+    if ((int) input.size() != inputSize)
+        return {};
+    return { input.begin() + embeddingSize, input.end() };
+}
+
+std::vector<float> combineWindows (const float* windows, int numMiddle, int numSpread)
+{
+    if (windows == nullptr || numMiddle <= 0)
+        return {};
+
+    std::vector<float> out ((size_t) inputSize, 0.0f);
+
+    // The middle: the raw embeddings averaged, as the shipped classifier was trained.
+    for (int w = 0; w < numMiddle; ++w)
+        for (int i = 0; i < embeddingSize; ++i)
+            out[(size_t) i] += windows[w * embeddingSize + i] / (float) numMiddle;
+
+    // The spread windows (or the middle ones for a short track), each normalised.
+    const auto first = numSpread > 0 ? numMiddle : 0;
+    const auto count = numSpread > 0 ? numSpread : numMiddle;
+    std::vector<std::vector<double>> unit;
+    for (int w = first; w < first + count; ++w)
+    {
+        const auto* e = windows + w * embeddingSize;
+        double norm = 0.0;
+        for (int i = 0; i < embeddingSize; ++i)
+            norm += (double) e[i] * e[i];
+        norm = std::sqrt (norm);
+        std::vector<double> u ((size_t) embeddingSize, 0.0);
+        if (norm > 0.0)
+            for (int i = 0; i < embeddingSize; ++i)
+                u[(size_t) i] = e[i] / norm;
+        unit.push_back (std::move (u));
+    }
+
+    std::vector<double> mean ((size_t) embeddingSize, 0.0);
+    for (const auto& u : unit)
+        for (int i = 0; i < embeddingSize; ++i)
+            mean[(size_t) i] += u[(size_t) i] / (double) count;
+    double meanNorm = 0.0;
+    for (auto v : mean)
+        meanNorm += v * v;
+    meanNorm = std::sqrt (meanNorm);
+
+    for (int i = 0; i < embeddingSize; ++i)
+    {
+        double variance = 0.0;
+        for (const auto& u : unit)
+            variance += (u[(size_t) i] - mean[(size_t) i]) * (u[(size_t) i] - mean[(size_t) i]);
+        out[(size_t) (embeddingSize + i)] = meanNorm > 0.0 ? (float) (mean[(size_t) i] / meanNorm) : 0.0f;
+        out[(size_t) (2 * embeddingSize + i)] = (float) std::sqrt (variance / (double) count);
+    }
+    return out;
+}
+
+namespace
+{
+    /** Where the spread windows start, in samples of a track numSamples long (none for a
+        track under a minute). */
+    std::vector<juce::int64> spreadStarts (juce::int64 numSamples, double sampleRate)
+    {
+        std::vector<juce::int64> starts;
+        if ((double) numSamples < 60.0 * sampleRate)
+            return starts;
+        for (int w = 0; w < spreadWindows; ++w)
+        {
+            const auto centre = 0.2 + 0.6 * w / (spreadWindows - 1); // 20 %, 32 %, ... 80 %
+            const auto start = (juce::int64) (centre * (double) numSamples - 5.0 * sampleRate);
+            starts.push_back (juce::jlimit ((juce::int64) 0, numSamples - (juce::int64) (spreadSeconds * sampleRate), start));
+        }
+        return starts;
+    }
+
+    /** The middle clip and the spread windows (at the track's rate) through the encoder. */
+    std::vector<float> embedParts (const float* middle, int middleSamples,
+                                   const std::vector<std::vector<float>>& spread, double sampleRate)
+    {
+        const auto audio = to48k (middle, middleSamples, sampleRate);
+        const auto numMiddle = juce::jmin (maxWindows, (int) audio.size() / windowSamples);
+        if (numMiddle == 0)
+            return {};
+
+        std::vector<float> input (audio.begin(), audio.begin() + (ptrdiff_t) numMiddle * windowSamples);
+        int numSpread = 0;
+        for (const auto& s : spread)
+        {
+            const auto w = to48k (s.data(), (int) s.size(), sampleRate);
+            if ((int) w.size() < windowSamples)
+            {
+                // one window too short: use the middle ones for all of them
+                input.resize ((size_t) numMiddle * windowSamples);
+                numSpread = 0;
+                break;
+            }
+            input.insert (input.end(), w.begin(), w.begin() + windowSamples);
+            ++numSpread;
+        }
+
+       #if FLUIDODJ_CLAP
+        const std::lock_guard<std::mutex> sl (encoderLock);
+        auto* s = session();
+        if (s == nullptr)
+            return {};
+
+        try
+        {
+            const auto windows = numMiddle + numSpread;
+            const std::array<int64_t, 2> shape { windows, windowSamples };
+            const auto memory = Ort::MemoryInfo::CreateCpu (OrtArenaAllocator, OrtMemTypeDefault);
+            auto tensor = Ort::Value::CreateTensor<float> (memory, input.data(), input.size(), shape.data(), shape.size());
+            const char* inputs[] { "audio" };
+            const char* outputs[] { "embedding" };
+            auto result = s->Run (Ort::RunOptions { nullptr }, inputs, &tensor, 1, outputs, 1);
+
+            const auto info = result[0].GetTensorTypeAndShapeInfo();
+            const auto dims = info.GetShape();
+            if (dims.size() != 2 || dims[0] != windows || dims[1] != embeddingSize)
+                return {};
+
+            return combineWindows (result[0].GetTensorData<float>(), numMiddle, numSpread);
+        }
+        catch (const std::exception& ex)
+        {
+            DBG ("CLAP encoder: " << ex.what());
+            return {};
+        }
+       #else
+        juce::ignoreUnused (numSpread);
+        return {};
+       #endif
+    }
+}
+
 std::vector<float> embed (const float* mono, int numSamples, double sampleRate)
 {
     if (! isAvailable() || mono == nullptr || sampleRate <= 0.0)
@@ -147,47 +290,13 @@ std::vector<float> embed (const float* mono, int numSamples, double sampleRate)
     // The middle 30 seconds, then 10-second windows (at least one).
     const auto clip = (int) juce::jmin ((double) numSamples, clipSeconds * sampleRate);
     const auto start = (numSamples - clip) / 2;
-    const auto audio = to48k (mono + start, clip, sampleRate);
-    const auto windows = juce::jmin (maxWindows, (int) audio.size() / windowSamples);
-    if (windows == 0)
-        return {};
 
-   #if FLUIDODJ_CLAP
-    const std::lock_guard<std::mutex> sl (encoderLock);
-    auto* s = session();
-    if (s == nullptr)
-        return {};
+    std::vector<std::vector<float>> spread;
+    const auto length = (int) (spreadSeconds * sampleRate);
+    for (auto s : spreadStarts (numSamples, sampleRate))
+        spread.emplace_back (mono + s, mono + s + juce::jmin ((juce::int64) length, (juce::int64) numSamples - s));
 
-    try
-    {
-        std::vector<float> input (audio.begin(), audio.begin() + (ptrdiff_t) windows * windowSamples);
-        const std::array<int64_t, 2> shape { windows, windowSamples };
-        const auto memory = Ort::MemoryInfo::CreateCpu (OrtArenaAllocator, OrtMemTypeDefault);
-        auto tensor = Ort::Value::CreateTensor<float> (memory, input.data(), input.size(), shape.data(), shape.size());
-        const char* inputs[] { "audio" };
-        const char* outputs[] { "embedding" };
-        auto result = s->Run (Ort::RunOptions { nullptr }, inputs, &tensor, 1, outputs, 1);
-
-        const auto info = result[0].GetTensorTypeAndShapeInfo();
-        const auto dims = info.GetShape();
-        if (dims.size() != 2 || dims[0] != windows || dims[1] != embeddingSize)
-            return {};
-
-        const auto* e = result[0].GetTensorData<float>();
-        std::vector<float> mean ((size_t) embeddingSize, 0.0f);
-        for (int w = 0; w < windows; ++w)
-            for (int i = 0; i < embeddingSize; ++i)
-                mean[(size_t) i] += e[w * embeddingSize + i] / (float) windows;
-        return mean;
-    }
-    catch (const std::exception& ex)
-    {
-        DBG ("CLAP encoder: " << ex.what());
-        return {};
-    }
-   #else
-    return {};
-   #endif
+    return embedParts (mono + start, clip, spread, sampleRate);
 }
 
 std::vector<float> embedFile (const juce::File& file, juce::AudioFormatManager& formats)
@@ -200,22 +309,32 @@ std::vector<float> embedFile (const juce::File& file, juce::AudioFormatManager& 
         return {};
 
     const auto rate = reader->sampleRate;
+    const auto readMono = [&reader] (juce::int64 start, juce::int64 wanted)
+    {
+        const auto length = (int) juce::jmax ((juce::int64) 0, juce::jmin (reader->lengthInSamples - start, wanted));
+        juce::AudioBuffer<float> buffer (2, length);
+        reader->read (&buffer, 0, length, start, true, true);
+        std::vector<float> mono ((size_t) length);
+        for (int i = 0; i < length; ++i)
+            mono[(size_t) i] = 0.5f * (buffer.getSample (0, i) + buffer.getSample (1, i));
+        return mono;
+    };
+
     const auto wanted = (juce::int64) (rate * clipSeconds);
-    const auto start = juce::jmax ((juce::int64) 0, (reader->lengthInSamples - wanted) / 2);
-    const auto length = (int) juce::jmin (reader->lengthInSamples - start, wanted);
-    juce::AudioBuffer<float> buffer (2, length);
-    reader->read (&buffer, 0, length, start, true, true);
+    const auto middle = readMono (juce::jmax ((juce::int64) 0, (reader->lengthInSamples - wanted) / 2), wanted);
 
-    std::vector<float> mono ((size_t) length);
-    for (int i = 0; i < length; ++i)
-        mono[(size_t) i] = 0.5f * (buffer.getSample (0, i) + buffer.getSample (1, i));
+    std::vector<std::vector<float>> spread;
+    for (auto s : spreadStarts (reader->lengthInSamples, rate))
+        spread.push_back (readMono (s, (juce::int64) (spreadSeconds * rate)));
 
-    return embed (mono.data(), length, rate);
+    return embedParts (middle.data(), (int) middle.size(), spread, rate);
 }
 
 Prediction predict (const std::vector<float>& embedding)
 {
     const auto& m = classifierData();
+    if ((int) embedding.size() == inputSize)
+        return predict (middleView (embedding));
     if (m.featureVersion != embeddingVersion || (int) embedding.size() != embeddingSize)
         return {};
     return runModel (embedding, m);
@@ -257,19 +376,21 @@ const Blend& blend()
 
 Prediction predictWithBestModel (const std::vector<float>& input, const GenreMemory* memory, const juce::File& self)
 {
-    if ((int) input.size() != clap::embeddingSize || ! clap::isAvailable())
+    if ((int) input.size() != clap::inputSize || ! clap::isAvailable())
         return isModelAvailable() ? predict (input) : Prediction {};
 
     const auto& m = clap::classifierData();
     if (m.featureVersion != clap::embeddingVersion)
         return {};
 
-    // What the Collection says: the classifier trained on it on the PC, or (until that
-    // has run) the closest tracks' vote.
-    auto collection = memory != nullptr ? memory->classify (input) : GenreMemory::Vote {};
+    // What the Collection says (from the spread windows): the classifier trained on it on
+    // the PC, or (until that has run) the closest tracks' vote.
+    const auto middle = clap::middleView (input);
+    const auto spread = clap::collectionView (input);
+    auto collection = memory != nullptr ? memory->classify (spread) : GenreMemory::Vote {};
     if (collection.isEmpty() && memory != nullptr)
-        collection = memory->vote (input, self);
-    return mixOpinions (runModelProbabilities (input, m), clap::zeroShot (input), collection, m.writeThreshold);
+        collection = memory->vote (spread, self);
+    return mixOpinions (runModelProbabilities (middle, m), clap::zeroShot (middle), collection, m.writeThreshold);
 }
 
 Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& classifier,

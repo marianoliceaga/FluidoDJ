@@ -153,7 +153,7 @@ bool AnalysisQueue::learnOne()
         if (learnFailed.contains (file.getFullPathName()) || m->hasEmbedding (file) || ! file.existsAsFile())
             continue;
 
-        auto embedding = genre::clap::embedFile (file, formats);
+        auto embedding = genre::clap::collectionView (genre::clap::embedFile (file, formats));
         if (embedding.empty())
         {
             learnFailed.add (file.getFullPathName());
@@ -201,12 +201,13 @@ AnalysisQueue::GenreGuess AnalysisQueue::resolveGenre (const TrackInfo& info, co
         if (model != nullptr)
         {
             const auto input = features();
-            if (m != nullptr && (int) input.size() == genre::clap::embeddingSize)
-                juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, input]
+            if (m != nullptr && (int) input.size() == genre::clap::inputSize)
+                juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file,
+                                                  example = genre::clap::collectionView (input)]
                 {
                     if (auto* queue = weak.get())
                         if (queue->memory != nullptr && queue->library.findTrack (file) != nullptr)
-                            queue->memory->remember (file, input);
+                            queue->memory->remember (file, example);
                 });
 
             const auto prediction = useDefault ? genre::predictWithBestModel (input, m, file) : model (input);

@@ -12,6 +12,26 @@ namespace bati::genre
 
 namespace
 {
+    constexpr size_t chunk = 512; // one CLAP embedding
+
+    /** What is kept and compared: the first embedding (the spread windows' mean) normalised,
+        anything after it (how much the windows vary) as it comes. */
+    std::vector<float> prepared (const std::vector<float>& v)
+    {
+        const auto head = std::min (chunk, v.size());
+        double norm = 0.0;
+        for (size_t i = 0; i < head; ++i)
+            norm += (double) v[i] * v[i];
+        norm = std::sqrt (norm);
+        if (norm <= 0.0)
+            return {};
+
+        auto out = v;
+        for (size_t i = 0; i < head; ++i)
+            out[i] = (float) (v[i] / norm);
+        return out;
+    }
+
     std::vector<float> normalised (const std::vector<float>& v)
     {
         double norm = 0.0;
@@ -27,28 +47,46 @@ namespace
         return out;
     }
 
-    // int8 with one scale: 512 bytes a track instead of 2 KB, cosine error < 0.001.
-    juce::MemoryBlock pack (const std::vector<float>& unit, float& scale)
+    // int8, each 512 numbers with its own scale (a float before them): 1 KB a track
+    // instead of 4 KB, cosine error < 0.001. The scale column is -1 for this layout; a
+    // positive one is the older layout (one scale, no header).
+    juce::MemoryBlock pack (const std::vector<float>& v)
     {
-        float peak = 0.0f;
-        for (auto x : unit)
-            peak = std::max (peak, std::abs (x));
-        scale = peak > 0.0f ? peak / 127.0f : 1.0f;
-
-        juce::MemoryBlock block (unit.size());
-        auto* bytes = static_cast<signed char*> (block.getData());
-        for (size_t i = 0; i < unit.size(); ++i)
-            bytes[i] = (signed char) juce::roundToInt (unit[i] / scale);
-        return block;
+        juce::MemoryOutputStream out;
+        for (size_t from = 0; from < v.size(); from += chunk)
+        {
+            const auto to = std::min (v.size(), from + chunk);
+            float peak = 0.0f;
+            for (size_t i = from; i < to; ++i)
+                peak = std::max (peak, std::abs (v[i]));
+            const auto scale = peak > 0.0f ? peak / 127.0f : 1.0f;
+            out.writeFloat (scale);
+            for (size_t i = from; i < to; ++i)
+                out.writeByte ((char) juce::roundToInt (v[i] / scale));
+        }
+        return out.getMemoryBlock();
     }
 
     std::vector<float> unpack (const juce::MemoryBlock& block, float scale)
     {
-        std::vector<float> v (block.getSize());
         const auto* bytes = static_cast<const signed char*> (block.getData());
-        for (size_t i = 0; i < v.size(); ++i)
-            v[i] = bytes[i] * scale;
-        return normalised (v);
+        std::vector<float> v;
+        if (scale > 0.0f)
+        {
+            for (size_t i = 0; i < block.getSize(); ++i)
+                v.push_back (bytes[i] * scale);
+            return normalised (v);
+        }
+
+        juce::MemoryInputStream in (block, false);
+        while (in.getNumBytesRemaining() > 4)
+        {
+            const auto s = in.readFloat();
+            const auto n = (size_t) std::min ((juce::int64) chunk, in.getNumBytesRemaining());
+            for (size_t i = 0; i < n; ++i)
+                v.push_back ((float) (signed char) in.readByte() * s);
+        }
+        return prepared (v);
     }
 }
 
@@ -66,19 +104,18 @@ GenreMemory::GenreMemory (Database& database, int embeddingVersion)
 
 void GenreMemory::remember (const juce::File& file, const std::vector<float>& embedding)
 {
-    auto unit = normalised (embedding);
+    const auto unit = prepared (embedding);
     if (unit.empty())
         return;
 
-    float scale = 1.0f;
-    const auto block = pack (unit, scale);
+    const auto block = pack (unit);
     Database::Statement insert (db, "INSERT OR REPLACE INTO genre_embeddings (path, version, scale, data)"
                                     " VALUES (?, ?, ?, ?);");
-    insert.bind (1, file.getFullPathName()).bind (2, (juce::int64) version).bind (3, (double) scale).bind (4, block);
+    insert.bind (1, file.getFullPathName()).bind (2, (juce::int64) version).bind (3, -1.0).bind (4, block);
     insert.run();
 
     const juce::ScopedLock sl (lock);
-    entries[file.getFullPathName()].unit = unpack (block, scale); // what a restart would read
+    entries[file.getFullPathName()].unit = unpack (block, -1.0f); // what a restart would read
     ++changes;
 }
 
@@ -191,7 +228,8 @@ juce::Array<juce::File> GenreMemory::tracksToLearn (int perFamily) const
 
 GenreMemory::Vote GenreMemory::vote (const std::vector<float>& embedding, const juce::File& except) const
 {
-    const auto unit = normalised (embedding);
+    // Closeness is the cosine of the first embedding only (the spread windows' mean).
+    const auto unit = prepared (embedding);
     if (unit.empty())
         return {};
 
@@ -205,7 +243,7 @@ GenreMemory::Vote GenreMemory::vote (const std::vector<float>& embedding, const 
             if (e.family.isEmpty() || e.unit.size() != unit.size() || (skip.isNotEmpty() && path == skip))
                 continue;
             double dot = 0.0;
-            for (size_t i = 0; i < unit.size(); ++i)
+            for (size_t i = 0, n = std::min (chunk, unit.size()); i < n; ++i)
                 dot += (double) unit[i] * e.unit[i];
             sims.emplace_back (dot, &e.family);
         }
@@ -352,7 +390,7 @@ GenreMemory::Vote GenreMemory::classify (const std::vector<float>& embedding) co
         const juce::ScopedLock sl (lock);
         model = classifier;
     }
-    const auto unit = normalised (embedding);
+    const auto unit = prepared (embedding);
     if (model == nullptr || unit.empty())
         return {};
 

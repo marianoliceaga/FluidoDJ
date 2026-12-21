@@ -424,7 +424,7 @@ public:
             {
                 genre::Prediction p;
                 // The model gets features, or CLAP's embedding when the tests have CLAP.
-                if (features.size() == (size_t) (genre::clap::isAvailable() ? genre::clap::embeddingSize
+                if (features.size() == (size_t) (genre::clap::isAvailable() ? genre::clap::inputSize
                                                                              : genre::numFeatures()))
                 {
                     p.family = "Techno";
@@ -480,7 +480,7 @@ public:
             queue.setGenreModel ([&model] (const std::vector<float>& features)
             {
                 genre::Prediction p;
-                if (features.size() == (size_t) (genre::clap::isAvailable() ? genre::clap::embeddingSize
+                if (features.size() == (size_t) (genre::clap::isAvailable() ? genre::clap::inputSize
                                                                              : genre::numFeatures()))
                 {
                     p.family = model;

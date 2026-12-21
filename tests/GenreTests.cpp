@@ -448,6 +448,87 @@ public:
             dir.deleteRecursively();
         }
 
+        beginTest ("CLAP: the middle for the shipped classifier, the spread windows for the Collection");
+        {
+            constexpr int n = genre::clap::embeddingSize;
+            std::vector<float> windows ((size_t) (3 + 6) * n, 0.0f);
+            for (int w = 0; w < 3; ++w)
+                windows[(size_t) (w * n)] = 3.0f + (float) w;   // the middle: along axis 0, raw 3, 4, 5
+            for (int w = 3; w < 9; ++w)
+                windows[(size_t) (w * n + (w % 2 == 0 ? 1 : 2))] = 2.0f; // spread: half axis 1, half axis 2
+
+            const auto e = genre::clap::combineWindows (windows.data(), 3, 6);
+            expectEquals ((int) e.size(), genre::clap::inputSize);
+            expectWithinAbsoluteError (e[0], 4.0f, 1e-6f);   // raw mean
+            expectWithinAbsoluteError (e[(size_t) n + 1], std::sqrt (0.5f), 1e-6f);
+            expectWithinAbsoluteError (e[(size_t) n + 2], std::sqrt (0.5f), 1e-6f);
+            expectWithinAbsoluteError (e[(size_t) n], 0.0f, 1e-6f);
+            expectWithinAbsoluteError (e[(size_t) (2 * n + 1)], 0.5f, 1e-6f); // standard deviation
+            expectWithinAbsoluteError (e[(size_t) (2 * n + 2)], 0.5f, 1e-6f);
+            expectWithinAbsoluteError (e[(size_t) (2 * n)], 0.0f, 1e-6f);
+
+            expectEquals ((int) genre::clap::middleView (e).size(), n);
+            expectEquals ((int) genre::clap::collectionView (e).size(), genre::clap::collectionSize);
+            expectWithinAbsoluteError (genre::clap::middleView (e)[0], 4.0f, 1e-6f);
+            expect (genre::clap::collectionView (std::vector<float> ((size_t) n)).empty(), "wrong size");
+
+            // A short track: the middle windows stand in for the spread ones.
+            const auto shortTrack = genre::clap::combineWindows (windows.data(), 3, 0);
+            expectWithinAbsoluteError (shortTrack[(size_t) n], 1.0f, 1e-6f);
+            expectWithinAbsoluteError (shortTrack[(size_t) (2 * n)], 0.0f, 1e-6f);
+        }
+
+        beginTest ("the Collection's memory keeps the spread part of an example");
+        {
+            using genre::GenreMemory;
+            const auto dir = juce::File::createTempFile ("memory2");
+            dir.createDirectory();
+            const auto dbFile = dir.getChildFile ("library.db");
+
+            // The first half (the mean) is noise for both families; only the second half
+            // (how much the windows vary) tells them apart, so the classifier needs it.
+            std::mt19937 rng (5);
+            std::normal_distribution<float> noise (0.0f, 0.05f);
+            const auto example = [&] (int family)
+            {
+                std::vector<float> e ((size_t) genre::clap::collectionSize);
+                for (size_t i = 0; i < 512; ++i)
+                    e[i] = 0.2f + noise (rng);
+                for (size_t i = 512; i < e.size(); ++i)
+                    e[i] = 0.01f + 0.002f * noise (rng);
+                e[(size_t) (512 + family)] += 0.4f;
+                return e;
+            };
+
+            std::vector<TrackInfo> tracks;
+            {
+                Database db (dbFile.getFullPathName());
+                GenreMemory memory (db, genre::clap::collectionVersion);
+                for (int i = 0; i < 40; ++i)
+                {
+                    TrackInfo t;
+                    t.file = dir.getChildFile ("t" + juce::String (i) + ".mp3");
+                    t.artist = "Artist " + juce::String (i % 8);
+                    t.genre = i % 2 == 0 ? "Techno" : "Indie Rock";
+                    tracks.push_back (t);
+                    memory.remember (t.file, example (i % 2));
+                }
+            }
+
+            Database db (dbFile.getFullPathName());
+            GenreMemory memory (db, genre::clap::collectionVersion);
+            memory.updateLabels (tracks);
+            expectEquals (memory.counts().learned, 40, "read back from the database");
+            expect (memory.trainIfChanged());
+            expectEquals (memory.classify (example (1)).families.front().first, juce::String ("Rock"));
+            expectEquals (memory.classify (example (0)).families.front().first, juce::String ("Techno"));
+
+            GenreMemory middleOnly (db, genre::clap::embeddingVersion);
+            middleOnly.updateLabels (tracks);
+            expectEquals (middleOnly.counts().learned, 0, "examples of the middle-only version are not mixed in");
+            dir.deleteRecursively();
+        }
+
         beginTest ("mixing the classifier, zero-shot and the Collection");
         {
             const std::vector<std::pair<juce::String, double>> classifier {
@@ -518,7 +599,7 @@ public:
         if (genre::clap::isAvailable())
         {
             const auto e = genre::clap::embed (audio.data(), (int) audio.size(), 44100.0);
-            expectEquals ((int) e.size(), genre::clap::embeddingSize);
+            expectEquals ((int) e.size(), genre::clap::inputSize);
             expect (std::all_of (e.begin(), e.end(), [] (float v) { return std::isfinite (v); }));
             expect (genre::modelInput (audio.data(), (int) audio.size(), 44100.0) == e);
             expect (genre::predictWithBestModel (e).family.isNotEmpty());
