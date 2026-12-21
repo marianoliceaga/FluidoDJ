@@ -111,6 +111,11 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     };
     albumWall.focusedDeck        = [this] { return deckFocus.get(); };
     libraryPanel.onReturnFocus   = [this] { grabKeyboardFocus(); };
+    libraryPanel.onPlayPlaylistWithAlbumWall = [this] (juce::int64 id)
+    {
+        albumWallPanel.playPlaylist (id);
+        libraryPanel.showAlbumWall();
+    };
 
     logo = juce::ImageCache::getFromMemory (BinaryData::FluidoDJLogo_png, BinaryData::FluidoDJLogo_pngSize);
 

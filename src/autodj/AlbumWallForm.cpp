@@ -74,6 +74,11 @@ juce::String FormState::toJson() const
     o->setProperty ("library", sources.library);
     o->setProperty ("audius", sources.audius);
     o->setProperty ("archive", sources.archive);
+    o->setProperty ("playlist", sources.playlist);
+    juce::Array<juce::var> ids;
+    for (const auto id : sources.playlists)
+        ids.add (juce::String (id));
+    o->setProperty ("playlists", ids);
     return juce::JSON::toString (juce::var (o), true);
 }
 
@@ -111,6 +116,11 @@ FormState FormState::fromJson (const juce::String& json)
     flag ("library", f.sources.library);
     flag ("audius", f.sources.audius);
     flag ("archive", f.sources.archive);
+    flag ("playlist", f.sources.playlist);
+    if (const auto* ids = v["playlists"].getArray())
+        for (const auto& id : *ids)
+            if (const auto n = id.toString().getLargeIntValue(); n > 0)
+                f.sources.playlists.push_back (n);
     return f;
 }
 
@@ -194,6 +204,18 @@ FormResult toSpec (const FormState& form)
             errors.add (TRANS ("Length: minutes, like 60."));
         else
             spec.durationSec = *minutes * 60.0;
+    }
+
+    if (form.sources.playlist && form.sources.playlists.empty())
+        errors.add (TRANS ("Playlist: choose at least one playlist."));
+
+    // The playlist decides what plays: the styles are left out.
+    if (form.sources.playlist)
+    {
+        spec.playlist = true;
+        spec.styles.clear();
+        for (auto& seg : spec.segments)
+            seg.styles.clear();
     }
 
     spec.shape = form.shape;

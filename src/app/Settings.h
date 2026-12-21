@@ -82,6 +82,12 @@ public:
     KeyNotation getKeyNotation() const;
     void setKeyNotation (KeyNotation);
 
+    /** Text size of the library tree and track lists (History and streaming included).
+        Large is the default. */
+    enum class LibraryTextSize { small = 0, medium = 1, large = 2 };
+    LibraryTextSize getLibraryTextSize() const;
+    void setLibraryTextSize (LibraryTextSize);
+
     /** Trial: the time played so far (ms) and the smallest "hours left" notice shown
         (0 = none). */
     juce::int64 getTrialPlayedMs() const;

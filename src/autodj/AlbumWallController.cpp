@@ -626,10 +626,104 @@ SessionSpec AlbumWallController::fixedSpec (const TrackPool& pool)
     return spec;
 }
 
+SessionSpec AlbumWallController::forPlaylist (SessionSpec spec)
+{
+    spec.styles.clear();
+    for (auto& seg : spec.segments)
+        seg.styles.clear();
+    spec.playlist = true;
+    return spec;
+}
+
+TrackPool AlbumWallController::playlistPool (const std::vector<TrackInfo>& tracks, const std::set<juce::String>& ids)
+{
+    auto pool = poolFrom (tracks);
+    for (auto& t : pool)
+    {
+        if (ids.count (t->id) == 0)
+        {
+            auto copy = std::make_shared<CandidateTrack> (*t);
+            copy->fallback = true;
+            t = copy;
+        }
+    }
+    return pool;
+}
+
+std::set<juce::String> AlbumWallController::playlistTrackIds (const Playlists& playlists, const std::vector<juce::int64>& nodes)
+{
+    std::set<juce::String> ids;
+    for (const auto node : nodes)
+        for (const auto& f : playlists.exportTree (node).getAllTracks())
+            ids.insert ("local:" + f.getFullPathName());
+    return ids;
+}
+
+void AlbumWallController::readPlaylists (const AlbumWallSources& sources)
+{
+    playlistOutside = 0;
+
+    if (! sources.playlist)
+    {
+        playlistIds.reset();
+        return;
+    }
+
+    playlistIds = playlistTrackIds (library.getPlaylists(), sources.playlists);
+
+    for (const auto& id : *playlistIds)
+    {
+        const juce::File file (id.fromFirstOccurrenceOf ("local:", false, false));
+        const auto* info = library.findTrack (file);
+        if (info == nullptr || library.isRemoved (file))
+            ++playlistOutside;
+    }
+}
+
+void AlbumWallController::addPlaylistNotes()
+{
+    if (! playlistIds)
+        return;
+
+    juce::StringArray notes;
+    notes.add (TRANS ("Playlist: {n} tracks").replace ("{n}", juce::String ((int) playlistIds->size())));
+
+    if (playlistOutside > 0)
+        notes.add (TRANS ("{n} playlist tracks are not in the Collection and are left out.")
+                       .replace ("{n}", juce::String (playlistOutside)));
+
+    // Playlist tracks the plan could not use while it already plays stand-ins.
+    if (session.hasPlan())
+    {
+        std::set<juce::String> planned;
+        bool standIns = false;
+        for (const auto& e : session.getPlan().entries)
+        {
+            planned.insert (e.track->id);
+            standIns = standIns || e.track->fallback;
+        }
+
+        int unused = 0;
+        for (const auto& t : session.getPool())
+            if (! t->fallback && planned.count (t->id) == 0 && ! session.getRemoved().contains (t->id)
+                && ! session.getPlayedByHand().contains (t->id))
+                ++unused;
+
+        if (standIns && unused > 0)
+            notes.add (TRANS ("{n} playlist tracks do not fit the BPM curve, so Collection tracks fill in. Leave BPM empty to follow the playlist's own tempo.")
+                           .replace ("{n}", juce::String (unused)));
+        else if (standIns)
+            notes.add (TRANS ("The whole playlist is planned; Collection tracks that suit it follow."));
+    }
+
+    for (int i = notes.size(); --i >= 0;)
+        sourceNotes.insert (0, notes[i]);
+}
+
 //== Sessions ====================================================================
 void AlbumWallController::generate (const SessionSpec& requested, AlbumWallSources sources, bool play)
 {
-    auto spec = requested;
+    auto spec = sources.playlist ? forPlaylist (requested) : requested;
     if (spec.seed == 0)
         spec.seed = (juce::uint32) juce::Random::getSystemRandom().nextInt (1 << 30) + 1;
 
@@ -642,6 +736,29 @@ void AlbumWallController::generate (const SessionSpec& requested, AlbumWallSourc
     awaitingStreams.clear();
     searchedSources.clear();
     knownLibraryIds.clear();
+    readPlaylists (sources);
+
+    if (playlistIds && playlistIds->empty())
+    {
+        search.reset();
+        pendingBack = false;
+        lastError = TRANS ("The chosen playlists are empty, or no playlist is chosen.");
+        sendChangeMessage();
+        return;
+    }
+
+    if (playlistIds)
+    {
+        // Playlist only: the playlists' tracks, with the whole collection standing in.
+        for (const auto& t : playlistPool (library.getTracks(), *playlistIds))
+        {
+            search->found[t->id] = t;
+            knownLibraryIds.insert (t->id);
+        }
+
+        analysePlaylist();
+        return searchSources (spec, {});
+    }
 
     if (sources.library)
         for (const auto& t : poolFrom (library.getTracks()))
@@ -656,13 +773,37 @@ void AlbumWallController::generate (const SessionSpec& requested, AlbumWallSourc
     searchSources (spec, sources);
 }
 
-void AlbumWallController::apply (const SessionSpec& spec, AlbumWallSources sources)
+void AlbumWallController::apply (const SessionSpec& requested, AlbumWallSources sources)
 {
     if (! hasSession())
-        return generate (spec, sources, false);
+        return generate (requested, sources, false);
 
+    const auto spec = sources.playlist ? forPlaylist (requested) : requested;
     lastError = {};
     search = Search { spec, false, false, {} };
+
+    const auto wasPlaylist = playlistIds.has_value();
+    readPlaylists (sources);
+
+    if (playlistIds || wasPlaylist)
+    {
+        // Into, out of or between playlists: every track already in the session is (or stops
+        // being) a stand-in, and the collection comes in again with the right flags.
+        session.markFallback (playlistIds ? &*playlistIds : nullptr);
+
+        if (playlistIds)
+        {
+            awaitingLibrary.clear();
+            for (const auto& t : playlistPool (library.getTracks(), *playlistIds))
+            {
+                knownLibraryIds.insert (t->id);
+                search->found[t->id] = t;
+            }
+
+            analysePlaylist();
+            return searchSources (spec, {});
+        }
+    }
 
     if (sources.library)
     {
@@ -847,6 +988,8 @@ void AlbumWallController::searchFinished()
         planChanged();
     }
 
+    addPlaylistNotes();
+
     // Internet tracks without a tempo (the Archive gives none) are measured in the background.
     int queued = 0;
     for (const auto& t : pool)
@@ -891,6 +1034,28 @@ bool AlbumWallController::startSession (const SessionSpec& spec, const TrackPool
 }
 
 //== Background analysis =========================================================
+void AlbumWallController::analysePlaylist()
+{
+    if (analysis == nullptr || ! playlistIds)
+        return;
+
+    juce::Array<juce::File> files;
+    for (const auto& id : *playlistIds)
+    {
+        const juce::File file (id.fromFirstOccurrenceOf ("local:", false, false));
+        const auto* info = library.findTrack (file);
+        if (info != nullptr && info->bpm <= 0.0 && ! info->isStreamed() && ! library.isRemoved (file)
+            && ! (info->duration > 0.0 && info->duration < 30.0))
+        {
+            files.add (file);
+            awaitingLibrary.insert (id);
+        }
+    }
+
+    if (! files.isEmpty())
+        analysis->add (files, AnalysisQueue::Mode::fillMissing);
+}
+
 void AlbumWallController::analyseMissing (const SessionSpec& spec)
 {
     if (analysis == nullptr)
@@ -1007,7 +1172,8 @@ void AlbumWallController::libraryChanged()
 
     // Library tracks analysed since the session asked for them join it.
     TrackPool ready;
-    for (const auto& t : poolFrom (library.getTracks()))
+    const auto tracks = playlistIds ? playlistPool (library.getTracks(), *playlistIds) : poolFrom (library.getTracks());
+    for (const auto& t : tracks)
         if (awaitingLibrary.erase (t->id) > 0 && knownLibraryIds.insert (t->id).second)
             ready.push_back (t);
 

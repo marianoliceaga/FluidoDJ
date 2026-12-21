@@ -45,6 +45,7 @@ struct CostWeights
     double boundary = 4.0;   // segment end error, as (error / tolerance)^2
     double trim = 0.2;       // share of the maximum trim used
     double noise = 0.05;     // seeded jitter, so that different seeds give different sessions
+    double fallback = 10.0;  // a fallback track (outside the chosen playlists) instead of a playlist one
 };
 
 /** How close segment ends must land: 90 s without trimming, 10 s with it. */

@@ -68,6 +68,8 @@ public:
 
     /** Called when the search box gives the keyboard back (Enter / Esc). */
     std::function<void()> onReturnFocus;
+    /** "Play with AlbumWall" on a playlist or playlist folder of the tree. */
+    std::function<void (juce::int64)> onPlayPlaylistWithAlbumWall;
 
     /** Drag description prefix used for tracks dragged from the tables. */
     static constexpr const char* dragPrefix = "track:";
@@ -198,6 +200,11 @@ private:
     TreeNode* historyNode = nullptr;
     TreeNode* albumWallNode = nullptr;
     TreeNode* streamingNode = nullptr;
+
+    /** Library text size (Preferences): text scale and row height of the tree and lists. */
+    float textScale = 1.0f;
+    int rowHeight = 24;
+    void applyTextSize();
     bool updatingTree = false;               // selection changes made by the code don't show nodes
 
     juce::TextEditor search;

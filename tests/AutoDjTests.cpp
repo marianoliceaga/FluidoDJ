@@ -1,6 +1,7 @@
 #include <juce_core/juce_core.h>
 
 #include "autodj/AutoDjSession.h"
+#include "autodj/Handoff.h"
 #include "autodj/Music.h"
 #include "autodj/Planner.h"
 #include "autodj/Transitions.h"
@@ -1373,5 +1374,163 @@ public:
 };
 
 static AutoDjTransitionTests autoDjTransitionTests;
+
+//==============================================================================
+class AutoDjPlaylistTests : public juce::UnitTest
+{
+public:
+    AutoDjPlaylistTests() : juce::UnitTest ("AutoDJ playlist only", "FluidoDJ") {}
+
+    static TrackPtr make (const juce::String& id, double bpm, bool fallback, double durationSec = 360.0)
+    {
+        auto t = std::make_shared<CandidateTrack>();
+        t->id = id;
+        t->provider = "library";
+        t->location = "synthetic:" + id;
+        t->title = id;
+        t->artists = { "Artist " + id };
+        t->durationSec = durationSec;
+        BpmInfo info;
+        info.bpm = bpm;
+        info.source = "synthetic";
+        info.confidence = 1.0;
+        t->bpm = info;
+        t->fallback = fallback;
+        return t;
+    }
+
+    static int countFallback (const MixPlan& plan)
+    {
+        return (int) std::count_if (plan.entries.begin(), plan.entries.end(), [] (const PlanEntry& e) { return e.track->fallback; });
+    }
+
+    void runTest() override
+    {
+        beginTest ("Every playlist track is planned before the Collection fills in");
+        {
+            TrackPool pool;
+            for (int i = 0; i < 6; ++i)
+                pool.push_back (make ("p" + juce::String (i), 126.0 + i * 0.5, false));
+            for (int i = 0; i < 30; ++i)
+                pool.push_back (make ("c" + juce::String (i), 126.0 + (i % 6) * 0.5, true));
+
+            SessionSpec spec;
+            spec.playlist = true;
+            spec.durationSec = 3600.0;
+            spec.shape = CurveShape::flat;
+            spec.crossfadeSec = 8.0;
+
+            for (auto seed : { 1u, 2u, 42u })
+            {
+                spec.seed = seed;
+                const auto plan = planMix (spec, pool);
+                int playlistTracks = 0;
+                for (const auto& e : plan.entries)
+                    playlistTracks += e.track->fallback ? 0 : 1;
+
+                expectEquals (playlistTracks, 6);
+                expect (countFallback (plan) > 0, "the hour is longer than the playlist: the Collection follows");
+            }
+        }
+
+        beginTest ("A playlist that fills the session needs no stand-ins");
+        {
+            TrackPool pool;
+            for (int i = 0; i < 20; ++i)
+                pool.push_back (make ("p" + juce::String (i), 124.0 + (i % 4), false));
+            for (int i = 0; i < 20; ++i)
+                pool.push_back (make ("c" + juce::String (i), 124.0 + (i % 4), true));
+
+            SessionSpec spec;
+            spec.playlist = true;
+            spec.durationSec = 1800.0;
+            spec.shape = CurveShape::flat;
+            spec.seed = 7;
+            const auto plan = planMix (spec, pool);
+            expect (! plan.entries.empty());
+            expectEquals (countFallback (plan), 0);
+        }
+
+        beginTest ("Without a BPM the curve follows the playlist, not the Collection");
+        {
+            TrackPool pool;
+            for (int i = 0; i < 8; ++i)
+                pool.push_back (make ("p" + juce::String (i), 95.0 + (i % 3), false));
+            for (int i = 0; i < 40; ++i)
+                pool.push_back (make ("c" + juce::String (i), 128.0 + (i % 3), true));
+
+            SessionSpec spec;
+            spec.playlist = true;
+            spec.durationSec = 2400.0;
+            spec.shape = CurveShape::flat;
+            spec.seed = 3;
+
+            const auto curve = sessionCurve (spec, pool);
+            expect (curve.at (600.0).ideal < 105.0);
+
+            const auto plan = planMix (spec, pool);
+            expect (! plan.entries.empty() && ! plan.entries.front().track->fallback);
+        }
+
+        beginTest ("Playlist tracks are not held to the BPM range; the Collection is");
+        {
+            TrackPool pool;
+            for (int i = 0; i < 6; ++i)
+                pool.push_back (make ("p" + juce::String (i), 133.5, false));
+            for (int i = 0; i < 10; ++i)
+                pool.push_back (make ("c" + juce::String (i), 133.5, true));
+
+            SessionSpec spec;
+            spec.playlist = true;
+            spec.bpmRange = BpmBand { 125.0, 132.0 };
+            spec.durationSec = 1800.0;
+            spec.shape = CurveShape::flat;
+            spec.bpmTolerancePct = 3.0;
+            spec.seed = 5;
+
+            const auto plan = planMix (spec, pool);
+            expect (! plan.entries.empty());
+            expectEquals (countFallback (plan), 0);
+        }
+
+        beginTest ("Back to AlbumWall follows with a playlist track while there is one");
+        {
+            TrackPool pool { make ("close", 128.0, true), make ("listed", 124.0, false) };
+            Heard heard;
+            heard.bpm = 128.0;
+            TargetPoint target { 128.0, 125.0, 131.0 };
+
+            auto follower = chooseFollower (pool, heard, target, {}, true);
+            expect (follower != nullptr && follower->id == "listed");
+
+            follower = chooseFollower (pool, heard, target, { "listed" }, true);
+            expect (follower != nullptr && follower->id == "close");
+        }
+
+        beginTest ("Tracks become stand-ins, or stop being one, when the playlists change");
+        {
+            TrackPool pool { make ("a", 126.0, false), make ("b", 126.0, false), make ("c", 126.0, false) };
+            SessionSpec spec;
+            spec.bpmRange = BpmBand { 124.0, 128.0 };
+            spec.durationSec = 900.0;
+            spec.shape = CurveShape::flat;
+            spec.seed = 1;
+
+            AutoDjSession session;
+            session.start (spec, pool);
+
+            const std::set<juce::String> ids { "a" };
+            session.markFallback (&ids);
+            for (const auto& t : session.getPool())
+                expect (t->fallback == (t->id != "a"), t->id);
+
+            session.markFallback (nullptr);
+            for (const auto& t : session.getPool())
+                expect (! t->fallback, t->id);
+        }
+    }
+};
+
+static AutoDjPlaylistTests autoDjPlaylistTests;
 
 } // namespace bati::autodj

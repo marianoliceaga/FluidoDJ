@@ -71,6 +71,10 @@ struct SessionSpec
         transitions overlap. */
     double crossfadeSec = 0.0;
     juce::uint32 seed = 1;
+    /** Playlist only: the pool's tracks that are not fallback ones come from the chosen
+        playlists. They are not held to bpmRange (the curve still applies), and the curve
+        of a session without a BPM centres on them alone. */
+    bool playlist = false;
 };
 
 /** Acceptable BPM band at a given instant, with the preferred value inside it. */
@@ -132,6 +136,9 @@ struct CandidateTrack
     std::optional<BpmInfo> bpm;
     /** False when the track has no audio the player can reach. */
     bool playable = true;
+    /** A stand-in from outside the session's chosen playlists: planned only when no
+        playlist track fits (or none is left). */
+    bool fallback = false;
 
     bool operator== (const CandidateTrack&) const = default;
 };

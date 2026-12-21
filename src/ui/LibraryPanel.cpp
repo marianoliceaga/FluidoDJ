@@ -13,7 +13,6 @@ namespace
     constexpr int treeWidth = 220;
     constexpr int toolbarHeight = 30;
     constexpr int footerHeight = 24;
-    constexpr int rowHeight = 24;
     constexpr int searchDelayMs = 450;
     constexpr int minSearchLength = 2;
     constexpr const char* nodeDragPrefix = "playlistnode:";
@@ -32,7 +31,7 @@ namespace
 
     const juce::Colour compatibleTint { 0xff3ddc97 };
 
-    void drawKeyChip (juce::Graphics& g, juce::Rectangle<float> area, const MusicalKey& key, KeyNotation notation)
+    void drawKeyChip (juce::Graphics& g, juce::Rectangle<float> area, const MusicalKey& key, KeyNotation notation, float scale)
     {
         if (! key.isValid())
             return;
@@ -41,7 +40,7 @@ namespace
         g.setColour (key.getColour());
         g.fillRoundedRectangle (chip, 4.0f);
         g.setColour (Palette::background);
-        g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+        g.setFont (juce::FontOptions (12.0f * scale, juce::Font::bold));
         g.drawText (key.toString (notation), chip, juce::Justification::centred);
     }
 
@@ -115,7 +114,7 @@ public:
     }
 
     bool canBeSelected() const override { return kind != Kind::root && kind != Kind::account; }
-    int getItemHeight() const override { return 24; }
+    int getItemHeight() const override { return panel.rowHeight; }
 
     juce::String getUniqueName() const override
     {
@@ -197,7 +196,7 @@ public:
             colour = Palette::textDim;
 
         g.setColour (colour);
-        g.setFont (juce::FontOptions (topLevel ? 14.0f : 13.0f, topLevel || kind == Kind::account ? juce::Font::bold : juce::Font::plain));
+        g.setFont (juce::FontOptions ((topLevel ? 14.0f : 13.0f) * panel.textScale, topLevel || kind == Kind::account ? juce::Font::bold : juce::Font::plain));
 
         auto text = area.reduced (4, 0);
         if (kind == Kind::playlistFolder || kind == Kind::explorerFolder)
@@ -445,7 +444,7 @@ public:
         const auto textColour = played ? Palette::textDim : Palette::text;
         const auto text = area.reduced (4.0f, 0.0f);
 
-        g.setFont (juce::FontOptions (14.0f));
+        g.setFont (juce::FontOptions (14.0f * panel.textScale));
         g.setColour (textColour);
 
         switch (column)
@@ -483,7 +482,7 @@ public:
                 break;
 
             case colKey:
-                drawKeyChip (g, area, track.key, panel.settings.getKeyNotation());
+                drawKeyChip (g, area, track.key, panel.settings.getKeyNotation(), panel.textScale);
                 break;
 
             case colDuration:
@@ -570,7 +569,7 @@ public:
         const auto played = panel.history.wasPlayedThisSession (track.pageUrl);
         const auto area = juce::Rectangle<float> (0.0f, 0.0f, (float) width, (float) height);
 
-        g.setFont (juce::FontOptions (14.0f));
+        g.setFont (juce::FontOptions (14.0f * panel.textScale));
         g.setColour (played || ! track.playable ? Palette::textDim : Palette::text);
 
         switch (column)
@@ -595,7 +594,7 @@ public:
                 break;
 
             case colKey:
-                drawKeyChip (g, area, track.key, panel.settings.getKeyNotation());
+                drawKeyChip (g, area, track.key, panel.settings.getKeyNotation(), panel.textScale);
                 break;
 
             case colDuration:
@@ -667,7 +666,7 @@ public:
 
         const auto& play = panel.plays[(size_t) row];
         auto area = juce::Rectangle<float> (0.0f, 0.0f, (float) width, (float) height).reduced (4.0f, 0.0f);
-        g.setFont (juce::FontOptions (14.0f));
+        g.setFont (juce::FontOptions (14.0f * panel.textScale));
 
         switch (column)
         {
@@ -744,7 +743,6 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
 
     for (auto* table : { &collectionTable, &historyTable, &streamTable })
     {
-        table->setRowHeight (rowHeight);
         table->setColour (juce::ListBox::backgroundColourId, Palette::background);
         table->setMultipleSelectionEnabled (false);
         table->getHeader().setStretchToFitActive (true);
@@ -843,6 +841,8 @@ LibraryPanel::LibraryPanel (Library& lib, History& hist, AudioEngine& e, DeckFoc
                                                                           &analysis })
         source->addChangeListener (this);
 
+    applyTextSize();
+
     streaming.onDownloadFailed = [this] (int deck, const juce::String& error)
     {
         loadError = TRANS ("Could not download the track for deck") + " " + juce::String (deck == 0 ? "A" : "B")
@@ -939,6 +939,28 @@ void LibraryPanel::paintOverChildren (juce::Graphics& g)
 
     g.setColour (Palette::accent);
     g.fillRect ((float) collectionTable.getX(), (float) (collectionTable.getY() + y - 1), (float) collectionTable.getWidth(), 2.0f);
+}
+
+void LibraryPanel::applyTextSize()
+{
+    // Small = the old size; Medium and Large grow the text and the rows with it.
+    static constexpr float fontSizes[] { 14.0f, 16.0f, 18.0f };
+    static constexpr int rowHeights[] { 24, 28, 31 };
+    const auto index = (size_t) settings.getLibraryTextSize();
+    const auto newScale = fontSizes[index] / 14.0f;
+
+    if (juce::exactlyEqual (newScale, textScale) && collectionTable.getRowHeight() == rowHeights[index])
+        return;
+
+    textScale = newScale;
+    rowHeight = rowHeights[index];
+
+    for (auto* table : { &collectionTable, &historyTable, &streamTable })
+        table->setRowHeight (rowHeight);
+
+    if (treeRoot != nullptr)
+        treeRoot->treeHasChanged(); // item heights changed
+    tree.repaint();
 }
 
 void LibraryPanel::resized()
@@ -1056,6 +1078,7 @@ void LibraryPanel::changeListenerCallback (juce::ChangeBroadcaster* source)
     }
     else if (source == &settings)
     {
+        applyTextSize();
         collectionTable.repaint();
         streamTable.repaint();
     }
@@ -2234,9 +2257,15 @@ void LibraryPanel::showPlaylistMenu (juce::int64 id, bool folder)
     const auto node = playlists.getNode (id);
     const auto name = node ? node->name : TRANS ("Playlists");
 
-    enum { newPlaylist = 1, newFolder, renameIt, deleteIt, importIt, exportNml, exportM3u };
+    enum { newPlaylist = 1, newFolder, renameIt, deleteIt, importIt, exportNml, exportM3u, playWithAlbumWall };
 
     juce::PopupMenu menu;
+    if (id != 0 && onPlayPlaylistWithAlbumWall != nullptr)
+    {
+        menu.addItem (playWithAlbumWall, TRANS ("Play with AlbumWall"));
+        menu.addSeparator();
+    }
+
     if (folder)
     {
         menu.addItem (newPlaylist, TRANS ("New playlist..."));
@@ -2293,6 +2322,11 @@ void LibraryPanel::showPlaylistMenu (juce::int64 id, bool folder)
 
         switch (result)
         {
+            case playWithAlbumWall:
+                if (self.onPlayPlaylistWithAlbumWall != nullptr)
+                    self.onPlayPlaylistWithAlbumWall (id);
+                break;
+
             case newPlaylist:
                 self.askName (TRANS ("New playlist"), TRANS ("New playlist"), [safeThis, id, openFolder] (juce::String text)
                 {

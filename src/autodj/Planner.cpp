@@ -32,7 +32,8 @@ Validation validateSpec (const SessionSpec& spec)
     const auto hasSegmentStyles = std::any_of (segments.begin(), segments.end(),
                                                [] (const SegmentSpec& s) { return ! s.styles.isEmpty(); });
 
-    if (spec.styles.isEmpty() && ! hasSegmentStyles && ! spec.bpmRange.has_value() && segments.empty())
+    // A playlist session needs neither: its curve follows the playlist's tempos.
+    if (spec.styles.isEmpty() && ! hasSegmentStyles && ! spec.bpmRange.has_value() && segments.empty() && ! spec.playlist)
         v.errors.push_back ({ "spec", TRANS ("Choose at least one style, a BPM range or a plan by segments.") });
 
     if (! segments.empty())
@@ -378,7 +379,8 @@ namespace
                 for (auto factor : level.allowHalfDouble ? all : native)
                 {
                     const auto eff = track->bpm->bpm * factor;
-                    if (spec.bpmRange.has_value() && (eff < spec.bpmRange->min || eff > spec.bpmRange->max))
+                    const auto heldToRange = ! spec.playlist || track->fallback;
+                    if (heldToRange && spec.bpmRange.has_value() && (eff < spec.bpmRange->min || eff > spec.bpmRange->max))
                         continue;
 
                     options.push_back ({ track, eff, factor, artists, trackStyles });
@@ -545,7 +547,8 @@ namespace
                 auto cost = (onTheWay ? w.bpm * bandDev / tol : w.bpm * std::pow (bandDev / tol, 2.0))
                           + w.ideal * std::pow (idealDev / tol, 2.0)
                           + w.style * style
-                          + w.confidence * (1.0 - o.track->bpm->confidence);
+                          + w.confidence * (1.0 - o.track->bpm->confidence)
+                          + (o.track->fallback ? w.fallback : 0.0);
 
                 if (prev != nullptr && approaching)
                 {
@@ -721,9 +724,13 @@ TargetCurve sessionCurve (const SessionSpec& spec, const TrackPool& pool, std::o
     for (const auto& st : spec.styles)
         wanted.insert (styles::normalise (st));
 
+    // Playlist only: the playlist's tempos set the curve, not the stand-ins around them.
+    const auto playlistOnly = spec.playlist
+        && std::any_of (pool.begin(), pool.end(), [] (const TrackPtr& t) { return t->bpm.has_value() && ! t->fallback; });
+
     std::vector<double> poolBpms;
     for (const auto& t : pool)
-        if (t->bpm.has_value() && stylesMatch (*t, wanted))
+        if (t->bpm.has_value() && stylesMatch (*t, wanted) && ! (playlistOnly && t->fallback))
             poolBpms.push_back (t->bpm->bpm);
 
     return buildTargetCurve (spec, poolBpms, horizonSec);

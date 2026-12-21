@@ -24,8 +24,8 @@ private:
 
     Settings& settings;
     Localisation& localisation;
-    juce::Label languageLabel, notationLabel, recordFormatLabel, recordFolderLabel, genresLabel;
-    juce::ComboBox languageBox, notationBox, recordFormatBox;
+    juce::Label languageLabel, notationLabel, textSizeLabel, recordFormatLabel, recordFolderLabel, genresLabel;
+    juce::ComboBox languageBox, notationBox, textSizeBox, recordFormatBox;
     juce::TextButton recordFolderButton;
     juce::ToggleButton onlineGenresToggle;
     std::unique_ptr<juce::FileChooser> folderChooser;

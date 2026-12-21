@@ -26,6 +26,11 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    /** "Play with AlbumWall" on a playlist or playlist folder: the form's source becomes that
+        playlist alone, and AlbumWall starts with it (or, when it is already mixing, moves to
+        it after the track playing). */
+    void playPlaylist (juce::int64 id);
+
 private:
     class Form;
     class Chart;
