@@ -247,9 +247,11 @@ Prediction predictWithBestModel (const std::vector<float>& input)
 
 const Blend& blend()
 {
-    // From the measurement on the own library (20/12/2026, eval_genre.py, "gated"): from
-    // 0.65, 85 % of the guesses were right, on 15 % of the tracks.
-    static const Blend b { 0.65 };
+    // From the measurement on the own library with a fixed test set of artists the shipped
+    // classifier never heard (21/12/2026, improve_genre.py): 0.65 was right only 79 % of the
+    // time; from 0.80, 92 % (on 2.5 % of the tracks). The 20/12 figure (85 % from 0.65) was
+    // flattered by tracks the classifier had been trained on.
+    static const Blend b { 0.80 };
     return b;
 }
 
