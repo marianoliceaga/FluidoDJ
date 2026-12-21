@@ -28,7 +28,7 @@ están en inglés y en español, listos para pegar.
 | URL de privacidad | https://sites.google.com/view/fluidodj-privacy-policy |
 | Sitio web | https://ideapixel.com.ar |
 | Contacto de soporte | support@ideapixel.com.ar |
-| Requisitos | Windows 10/11 x64, placa de audio (ASIO o WASAPI); teclado y mouse; controlador MIDI opcional |
+| Requisitos | Windows 10/11 x64, placa de audio (ASIO o WASAPI); teclado y mouse; controlador MIDI o HID opcional |
 | Capacidad `runFullTrust` | Es una app de escritorio (Win32) empaquetada: explicarlo en "Submission options" cuando Partner Center lo pida |
 | Fecha de publicación | "Publish as soon as it passes certification" o una fecha fija (3/12/2026). La certificación puede tardar hasta 3 días hábiles |
 
@@ -57,7 +57,8 @@ AlbumWall, the auto-DJ
 - Pin, swap, remove or bring back any track of the plan; fix a wrong BPM or key.
 - Skips fade-ins and silences, replaces tracks that fail, and levels every track with
   Normalize.
-- Plays from your music folder and library, and from Audius and the Internet Archive.
+- Plays from your music folder and library, only from the playlists you choose, or from
+  Audius and the Internet Archive.
 
 Take Over and Back to AlbumWall
 - One button moves the track AlbumWall is playing to a free deck, at the same point, without
@@ -66,15 +67,19 @@ Take Over and Back to AlbumWall
   key and genre), matches it and makes the transition by itself.
 
 Two decks for mixing by hand
-- Sync, key lock, harmonic mixing, hotcues, loops and quantize.
+- Sync, key lock, beat grid, harmonic mixing, hotcues, loops and quantize.
 - Two shared effect units, any channel into either or both: delay, echo, reverb, beatmasher and gater.
-- Full control with mouse and keyboard, MIDI Learn for your controller.
+- Eight-pad sampler with built-in sounds (air horn, siren, riser...) or your own.
+- Full control with mouse and keyboard. About 150 DJ controllers (Pioneer DJ, Hercules,
+  Numark, Traktor, Denon DJ and more) work as soon as you plug them in; MIDI Learn for the rest.
 - ASIO and WASAPI audio, headphone cue, master recording to WAV or MP3.
 
 Your library, analysed
-- Detects BPM, key and genre, offline, and writes them into your files' tags without
-  overwriting what is already there.
-- Analyse whole folders at once. Optional online genre lookup with Discogs.
+- A library like the ones DJs know: collection, playlists in folders, file explorer and
+  history. Imports and exports Traktor and Rekordbox collections, and M3U playlists.
+- Detects BPM, key, beat grid and genre, offline, and writes them into your files' tags.
+  Genre detection learns from the genres already in your collection.
+- Analyse whole folders or playlists at once. Optional online genre lookup with Discogs.
 
 Interface in English and Spanish. Your music and settings stay on your computer.
 
@@ -86,10 +91,15 @@ Interface in English and Spanish. Your music and settings stay on your computer.
 - Four transitions with beatmatching: bass swap, blend, cut and fade
 - Take Over: move the playing track to a deck without a gap
 - Back to AlbumWall: the auto-DJ picks up from what is playing
-- Two decks with sync, key lock, hotcues, loops and effects
-- Mouse, keyboard and MIDI controller support (MIDI Learn)
+- Two decks with sync, key lock, beat grid, hotcues and loops
+- Two shared effect units, assignable to any channel
+- Eight-pad sampler with built-in or your own sounds
+- About 150 DJ controllers work out of the box; MIDI Learn for the rest
 - ASIO and WASAPI audio, headphone cue, master recording
-- Offline BPM, key and genre detection, written to your tags
+- Offline BPM, key, beat grid and genre detection, written to your tags
+- Genre detection that learns from your own collection
+- Playlists, and Traktor and Rekordbox import and export
+- AlbumWall can play only the playlists you choose
 - Music from your folders, Audius and the Internet Archive
 - English and Spanish interface
 
@@ -97,11 +107,14 @@ Interface in English and Spanish. Your music and settings stay on your computer.
 
 DJ, auto DJ, mixer, party, DJ software, music mixing, BPM
 
-**Release notes (1.0.0)**
+**Release notes (next version, after 1.8.0)**
 
-First release of FluidoDJ: two-deck DJ software with AlbumWall, the auto-DJ, Take Over and
-Back to AlbumWall, offline BPM, key and genre detection, and music from Audius and the
-Internet Archive.
+- Two shared effect units, FX 1 and FX 2, on top of the mixer: deck A, deck B and AlbumWall
+  can each go into either or both.
+- AlbumWall's Playlist source: the styles now filter the chosen playlists.
+- "Analyse the grids of all tracks" in the track list, and "Analyse BPM/Key/Genre/Grid of the
+  tracks missing them" on folders and playlists in the tree.
+- Updated user manual in English and Spanish.
 
 **Copyright:** © 2026 Mariano Liceaga
 
@@ -130,7 +143,8 @@ AlbumWall, el auto-DJ
 - Fijá, cambiá, quitá o recuperá cualquier tema del plan; corregí un BPM o una tonalidad.
 - Saltea fundidos y silencios, reemplaza los temas que fallan y empareja el volumen con
   Normalizar.
-- Toma música de tu carpeta y tu biblioteca, de Audius y de Internet Archive.
+- Toma música de tu carpeta y tu biblioteca, solo de las playlists que elijas, o de Audius y de
+  Internet Archive.
 
 Tomar el control y Volver a AlbumWall
 - Un botón pasa el tema que suena en AlbumWall a una bandeja libre, en el mismo punto, sin
@@ -139,15 +153,21 @@ Tomar el control y Volver a AlbumWall
   tonalidad y género), lo cuadra y hace la transición solo.
 
 Dos bandejas para mezclar a mano
-- Sync, key lock, mezcla armónica, hotcues, loops y quantize.
+- Sync, key lock, grilla de beats, mezcla armónica, hotcues, loops y quantize.
 - Dos unidades de efectos compartidas, cualquier canal en una o las dos: delay, echo, reverb, beatmasher y gater.
-- Control total con mouse y teclado, MIDI Learn para tu controlador.
+- Sampler de ocho pads con sonidos incluidos (bocina, sirena, subida...) o los tuyos.
+- Control total con mouse y teclado. Unos 150 controladores de DJ (Pioneer DJ, Hercules,
+  Numark, Traktor, Denon DJ y más) funcionan apenas los enchufás; MIDI Learn para el resto.
 - Audio ASIO y WASAPI, pre-escucha con auriculares, grabación del master en WAV o MP3.
 
 Tu biblioteca, analizada
-- Detecta BPM, tonalidad y género, sin conexión, y los escribe en las etiquetas de tus
-  archivos sin pisar lo que ya tienen.
-- Analizá carpetas enteras de una vez. Búsqueda de género por internet con Discogs, opcional.
+- Una librería como las que conocen los DJ: colección, playlists en carpetas, explorador de
+  archivos e historial. Importa y exporta colecciones de Traktor y Rekordbox, y playlists M3U.
+- Detecta BPM, tonalidad, grilla de beats y género, sin conexión, y los escribe en las
+  etiquetas de tus archivos. La detección de género aprende de los géneros que ya tiene tu
+  colección.
+- Analizá carpetas o playlists enteras de una vez. Búsqueda de género por internet con Discogs,
+  opcional.
 
 Interfaz en español e inglés. Tu música y tu configuración quedan en tu computadora.
 
@@ -159,10 +179,15 @@ Interfaz en español e inglés. Tu música y tu configuración quedan en tu comp
 - Cuatro transiciones cuadrando golpes: cambio de bajos, mezcla, corte y fundido
 - Tomar el control: el tema que suena pasa a una bandeja sin cortes
 - Volver a AlbumWall: el auto-DJ retoma desde lo que suena
-- Dos bandejas con sync, key lock, hotcues, loops y efectos
-- Mouse, teclado y controladores MIDI (MIDI Learn)
+- Dos bandejas con sync, key lock, grilla de beats, hotcues y loops
+- Dos unidades de efectos compartidas, asignables a cualquier canal
+- Sampler de ocho pads con sonidos incluidos o propios
+- Unos 150 controladores de DJ funcionan solos; MIDI Learn para el resto
 - Audio ASIO y WASAPI, pre-escucha y grabación del master
-- Detección de BPM, tonalidad y género sin conexión, escrita en las etiquetas
+- Detección de BPM, tonalidad, grilla y género sin conexión, escrita en las etiquetas
+- Detección de género que aprende de tu propia colección
+- Playlists, e importación y exportación de Traktor y Rekordbox
+- AlbumWall puede tocar solo las playlists que elijas
 - Música de tus carpetas, Audius e Internet Archive
 - Interfaz en español e inglés
 
@@ -170,11 +195,14 @@ Interfaz en español e inglés. Tu música y tu configuración quedan en tu comp
 
 DJ, auto DJ, mezclador, fiesta, software DJ, mezclar música, BPM
 
-**Notas de la versión (1.0.0)**
+**Notas de la versión (la próxima, después de la 1.8.0)**
 
-Primera versión de FluidoDJ: software de DJ de dos bandejas con AlbumWall, el auto-DJ, Tomar
-el control y Volver a AlbumWall, detección de BPM, tonalidad y género sin conexión, y música
-de Audius e Internet Archive.
+- Dos unidades de efectos compartidas, FX 1 y FX 2, arriba del mixer: la bandeja A, la B y
+  AlbumWall pueden ir a una o a las dos.
+- Fuente Playlist de AlbumWall: ahora los estilos filtran las playlists elegidas.
+- "Analizar las grillas de todos los temas" en la lista de temas, y "Analizar BPM/Key/Género/
+  Grilla de los temas sin esos datos" en carpetas y playlists del árbol.
+- Manual de uso actualizado en español e inglés.
 
 ## Capturas (1366×768 o más, PNG)
 

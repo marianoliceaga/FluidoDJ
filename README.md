@@ -1,12 +1,18 @@
 # FluidoDJ
 
+*[English version](README.en.md)*
+
 Software de DJ para fiestas, para Windows. Tiene dos bandejas para mezclar a mano (con mouse y
-teclado, controladores MIDI con mapeo incorporado o MIDI Learn, ASIO/WASAPI, sync, key lock,
-mezcla armónica, efectos, sampler y grabación) y
-AlbumWall: un auto-DJ (sin IA) que arma y mezcla la sesión solo, como tercer canal del mixer,
-para dejar la música sonando sin nadie al lado. Con "Tomar el control" pasás a mezclar a mano
-sin cortar, y con "Volver a AlbumWall" el auto-DJ retoma desde lo que suena. Detecta BPM,
-tonalidad y género, y los escribe en las etiquetas. Interfaz en español e inglés.
+teclado, unos 150 controladores MIDI y HID con mapeo incorporado o MIDI Learn, ASIO/WASAPI,
+sync, key lock, grilla de beats, mezcla armónica, dos unidades de efectos compartidas que se
+asignan a cualquier canal, sampler y grabación) y AlbumWall: un auto-DJ (sin IA) que arma y
+mezcla la sesión solo, como tercer canal del mixer, para dejar la música sonando sin nadie al
+lado. AlbumWall toca de la Colección, de Audius, de Internet Archive o solo de las playlists que
+elijas. Con "Tomar el control" pasás a mezclar a mano sin cortar, y con "Volver a AlbumWall" el
+auto-DJ retoma desde lo que suena. La librería es como la de Traktor (árbol con Colección,
+playlists, Explorador e Historial; importa y exporta Traktor y Rekordbox). Detecta BPM,
+tonalidad, grilla y género (el género sin conexión, aprendiendo de la propia Colección) y los
+escribe en las etiquetas. Interfaz en español e inglés.
 
 **Repositorio privado. Software propietario: Copyright (C) 2026 Mariano Liceaga. Todos los
 derechos reservados.** No publicar ni compartir este código.
@@ -22,7 +28,12 @@ derechos reservados.** No publicar ni compartir este código.
   Playwright).
 - Plan y etapas: [docs/PLAN.md](docs/PLAN.md)
 - Género (familias, Discogs, credenciales): [docs/GENRE.md](docs/GENRE.md)
-- Controladores MIDI (mapeos incorporados, sampler): [docs/CONTROLLERS.md](docs/CONTROLLERS.md)
+- Controladores MIDI y HID (mapeos incorporados, sampler): [docs/CONTROLLERS.md](docs/CONTROLLERS.md)
+- AlbumWall en C++ (planificador, transiciones, Tomar el control, fuente Playlist): [docs/AUTODJ.md](docs/AUTODJ.md)
+- Análisis de BPM, tonalidad y grilla: [docs/ANALYSIS.md](docs/ANALYSIS.md)
+- Ficha de la Microsoft Store (textos en inglés y español): [docs/STORE.md](docs/STORE.md)
+- Beatport y otros servicios de streaming: [docs/BEATPORT.md](docs/BEATPORT.md),
+  [docs/STREAMING-PARTNERS.md](docs/STREAMING-PARTNERS.md)
 
 ## Origen
 
@@ -52,7 +63,11 @@ cmake --build --preset release
 ```
 
 El ejecutable queda en `build/FluidoDJ_artefacts/Release/FluidoDJ.exe`, junto a
-`libmp3lame.dll`, que tiene que acompañarlo siempre. Los tests:
+`libmp3lame.dll`, que tiene que acompañarlo siempre, y `onnxruntime.dll`. La detección de género
+con CLAP busca `clap_audio.onnx` al lado del ejecutable (no está en el repo: lo arman
+`tools/genre/clap_export.py` y `clap_fp16.py`, y el workflow `Release` lo incluye);
+`-DFLUIDODJ_CLAP_MODEL=<ruta>` lo copia ahí en cada compilación. Sin él, la app usa el primer
+modelo de género. Los tests:
 `build/FluidoDJTests_artefacts/Release/FluidoDJTests.exe` (código de salida 0 = todo bien).
 
 ## Tests en Linux (solo para desarrollo)
@@ -81,8 +96,9 @@ sintéticos o con los tuyos. Ver [docs/ANALYSIS.md](docs/ANALYSIS.md).
 
 El workflow `Release` (a mano desde Actions, o con un tag `1.2.3`) compila en Windows y publica
 el zip portable, el instalador de Inno Setup y los dos MSIX (sin firmar para Partner Center, y
-autofirmado para instalar a mano). La identidad del MSIX en `packaging/make-msix.ps1` hay que
-confirmarla cuando se reserve el nombre FluidoDJ en Partner Center.
+autofirmado para instalar a mano), con el codificador CLAP adentro. La identidad del MSIX en
+`packaging/make-msix.ps1` es la que reservó Partner Center (`2036Mendoza.FluidoDJ`). Los pasos
+de cada envío a la Store y los textos de la ficha están en [docs/STORE.md](docs/STORE.md).
 
 ## Traducciones
 
