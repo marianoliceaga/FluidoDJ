@@ -360,7 +360,9 @@ def cmd_eval(a):
     store = {}
     # The shipped classifier and the zero-shot split of its "Otros" always hear the middle 30 s,
     # as they were trained; only the Collection's classifier gets the other listenings.
-    mid512 = unit(E[:, MID].mean(1))
+    # --factory-windows centre: the two spread windows around the middle (centres 44 % and 56 %),
+    # so the app needs only the six spread windows (about twice today's time instead of three times)
+    mid512 = unit(E[:, MID].mean(1)) if a.factory_windows == "middle" else unit(E[:, 5:7].mean(1))
     zs_mid = zero_shot(z, mid512, families)
     fac_mid, known = factory_probs(mid512, zs_mid, families)
     for name, (X, X512) in views(E, R).items():
@@ -386,7 +388,7 @@ def cmd_eval(a):
                          " | ".join(f"{(p.argmax(1)[y[te] == j] == j).mean():.0%}" for p in per_family.values()) + " |")
 
     # thresholds and albums: on the app's listening and on the best one
-    for name in dict.fromkeys(["middle 30 s (the app today)", best[0]]):
+    for name in dict.fromkeys(["middle 30 s (the app today)", best[0]] + list(a.also or [])):
         X, X512, fac, known = store[name]
         # out-of-fold guesses on the training artists, to pick thresholds and album weights honestly
         p_tr = gated(oof(X[tr], y[tr], groups[tr], n, collection), fac[tr], known)
@@ -487,7 +489,10 @@ def main():
     p.add_argument("labels")
     p.add_argument("emb")
     p.add_argument("--factory-seen", help="folders the shipped classifier was trained on, separated by ;")
+    p.add_argument("--factory-windows", choices=("middle", "centre"), default="middle",
+                   help="what the shipped classifier hears: the app's middle 30 s, or two of the spread windows")
     p.add_argument("--report")
+    p.add_argument("--also", action="append", help="also give the threshold/album tables for this listening")
     p = sub.add_parser("suspects")
     p.add_argument("labels")
     p.add_argument("emb")
