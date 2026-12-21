@@ -337,14 +337,12 @@ public:
 private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override { updatePlaylistButton(); }
 
-    /** Playlist only turns the other sources and the styles off: the playlist decides. */
+    /** Playlist only turns the other sources off; the styles stay, to filter the playlist. */
     void updateEnabled()
     {
         const auto on = state.sources.playlist;
-        for (auto* c : std::initializer_list<juce::Component*> { &library, &audius, &archive, &styles, &addStyle })
+        for (auto* c : std::initializer_list<juce::Component*> { &library, &audius, &archive })
             c->setEnabled (! on);
-        for (auto& row : segmentRows)
-            row->styles.setEnabled (! on);
         if (getParentComponent() != nullptr)
             resized();
     }
@@ -478,7 +476,6 @@ private:
                 row->minutes.setText (state.segments[i].minutes, false);
                 row->bpm.setText (state.segments[i].bpm, false);
                 row->styles.setText (state.segments[i].styles, false);
-                row->styles.setEnabled (! state.sources.playlist);
                 row->remove.onClick = [this, i]
                 {
                     if (i < state.segments.size() && state.segments.size() > 1)

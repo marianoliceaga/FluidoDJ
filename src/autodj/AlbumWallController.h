@@ -160,7 +160,7 @@ public:
     /** The form's current values, for Play on the strip with no session yet. */
     void setFormValues (const autodj::SessionSpec& spec, AlbumWallSources sources) { formSpec = spec; formSources = sources; }
 
-    /** Playlist only: what the playlist sources ask for (no styles, the playlist's flag). */
+    /** Playlist only: the spec with the playlist's flag (its styles, if any, filter the playlist). */
     static autodj::SessionSpec forPlaylist (autodj::SessionSpec);
 
     /** Playlist only: the library's tracks as AlbumWall's, those not in `playlistIds` marked

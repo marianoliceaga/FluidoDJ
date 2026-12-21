@@ -178,7 +178,7 @@ public:
             form.bpmMin = form.bpmMax = {};
             const auto r = toSpec (form);
             expect (r.errors.isEmpty(), r.errors.joinIntoString ("; "));
-            expect (r.spec && r.spec->playlist && r.spec->styles.isEmpty());
+            expect (r.spec && r.spec->playlist && r.spec->styles == juce::StringArray { "techno" });
 
             form.sources.playlists.clear();
             expect (! toSpec (form).errors.isEmpty());
@@ -187,13 +187,13 @@ public:
             expect (! FormState::fromJson ("{\"library\": true}").sources.playlist);
         }
 
-        beginTest ("Playlist only: no styles, and the Collection stands in");
+        beginTest ("Playlist only: the styles stay to filter it, and the Collection stands in");
         {
             SessionSpec spec;
             spec.styles = { "techno" };
             spec.segments = { { 600.0, BpmSpec::fixed (124.0), { "house" } } };
             const auto p = AlbumWallController::forPlaylist (spec);
-            expect (p.playlist && p.styles.isEmpty() && p.segments[0].styles.isEmpty());
+            expect (p.playlist && p.styles == juce::StringArray { "techno" } && p.segments[0].styles == juce::StringArray { "house" });
 
             std::vector<TrackInfo> tracks (3);
             for (size_t i = 0; i < tracks.size(); ++i)
@@ -224,8 +224,8 @@ public:
             SessionSpec techno;
             techno.styles = { "techno" };
             const auto files = AlbumWallController::missingBpmFor (tracks, techno, 10);
-            expectEquals (files.size(), 1);
-            expect (files.contains (tracks[0].file));
+            expectEquals (files.size(), 2);
+            expect (files.contains (tracks[0].file) && files.contains (tracks[3].file)); // no genre: not left out
 
             SessionSpec any;
             expectEquals (AlbumWallController::missingBpmFor (tracks, any, 10).size(), 3);

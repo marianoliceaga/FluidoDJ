@@ -209,14 +209,9 @@ FormResult toSpec (const FormState& form)
     if (form.sources.playlist && form.sources.playlists.empty())
         errors.add (TRANS ("Playlist: choose at least one playlist."));
 
-    // The playlist decides what plays: the styles are left out.
+    // The playlist decides what plays; its styles, if any, filter it (empty = all of them).
     if (form.sources.playlist)
-    {
         spec.playlist = true;
-        spec.styles.clear();
-        for (auto& seg : spec.segments)
-            seg.styles.clear();
-    }
 
     spec.shape = form.shape;
     spec.allowHalfDouble = form.halfDouble;

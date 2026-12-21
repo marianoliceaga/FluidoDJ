@@ -551,10 +551,10 @@ juce::Array<juce::File> AlbumWallController::missingBpmFor (const std::vector<Tr
         if (info.bpm > 0.0 || info.isStreamed() || (info.duration > 0.0 && info.duration < 30.0))
             continue;
 
-        const auto fits = wanted.empty()
-            || (info.genre.isNotEmpty()
-                && (wanted.count (styles::normalise (info.genre)) > 0
-                    || wanted.count (styles::normalise (styles::genreFamily (info.genre))) > 0));
+        // A track without a genre is never left out by the styles.
+        const auto fits = wanted.empty() || info.genre.isEmpty()
+            || wanted.count (styles::normalise (info.genre)) > 0
+            || wanted.count (styles::normalise (styles::genreFamily (info.genre))) > 0;
 
         if (fits)
             files.add (info.file);
@@ -628,9 +628,6 @@ SessionSpec AlbumWallController::fixedSpec (const TrackPool& pool)
 
 SessionSpec AlbumWallController::forPlaylist (SessionSpec spec)
 {
-    spec.styles.clear();
-    for (auto& seg : spec.segments)
-        seg.styles.clear();
     spec.playlist = true;
     return spec;
 }
