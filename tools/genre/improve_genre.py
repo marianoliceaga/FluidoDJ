@@ -193,6 +193,7 @@ def views(E, R):
     for w in (0.05, 0.15):
         out[f"middle + rhythm x{w}"] = (np.hstack([mid, w * rz]), mid)
         out[f"6 spread + rhythm x{w}"] = (np.hstack([spread, w * rz]), spread)
+        out[f"all 9 + rhythm x{w}"] = (np.hstack([all9, w * rz]), all9)
     return out
 
 
@@ -357,9 +358,13 @@ def cmd_eval(a):
     best = None
     per_family = collections.OrderedDict()
     store = {}
+    # The shipped classifier and the zero-shot split of its "Otros" always hear the middle 30 s,
+    # as they were trained; only the Collection's classifier gets the other listenings.
+    mid512 = unit(E[:, MID].mean(1))
+    zs_mid = zero_shot(z, mid512, families)
+    fac_mid, known = factory_probs(mid512, zs_mid, families)
     for name, (X, X512) in views(E, R).items():
-        zs = zero_shot(z, X512, families)
-        fac, known = factory_probs(X512, zs, families)
+        fac = fac_mid
         dev = collection(X[tr], y[tr], X[te], n)
         knn = knn_balanced(X[tr], y[tr], X[te], n)
         app = gated(dev, fac[te], known)
@@ -390,7 +395,8 @@ def cmd_eval(a):
         lines += ["", f"## Writing the genre, listening to: {name}", "",
                   "Thresholds picked on the training artists (85 % right there), applied to the test set.", "",
                   "| Rule | Written | Right among written |", "|---|---|---|"]
-        for label, th in ((f"one threshold ({glob:.2f})", glob), ("one per family", per), ("the app's 0.65", 0.65)):
+        for label, th in ((f"one threshold ({glob:.2f})", glob), ("one per family", per), ("the app's 0.65", 0.65),
+                          ("0.70", 0.70), ("0.75", 0.75), ("0.80", 0.80), ("0.85", 0.85), ("0.90", 0.90)):
             share, right = write_stats(p_te, y[te], th)
             lines.append(f"| {label} | {share:.1%} | {right:.1%} |")
         lines += ["", "Per-family thresholds: " + ", ".join(f"{families[j]} {per[j]:.2f}" for j in range(n) if per[j] < 2), ""]
