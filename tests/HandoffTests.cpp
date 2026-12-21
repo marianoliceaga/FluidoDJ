@@ -372,6 +372,9 @@ public:
                                                                                  : engine.getAlbumWall().getDeck (1).getTrack();
         const auto keep = controller.getState().index;
 
+        // AlbumWall's channel in FX 2: after Take Over the deck is, and AlbumWall isn't.
+        engine.setFxAssigned (AudioEngine::fxAlbumWall, 1, true);
+
         levels.clear();
         expect (controller.takeOver());
         expect (controller.isTakenOver());
@@ -382,6 +385,8 @@ public:
         expect (! controller.isPlaying(), "AlbumWall stopped");
         expect (! engine.getAlbumWall().getDeck (0).isPlaying() && ! engine.getAlbumWall().getDeck (1).isPlaying());
         expectEquals (controller.keepIndex(), keep, "the plan stays");
+        expect (engine.isFxAssigned (0, 1) && ! engine.isFxAssigned (0, 0), "the deck took AlbumWall's FX units");
+        expect (! engine.isFxAssigned (AudioEngine::fxAlbumWall, 1), "AlbumWall left them");
         expectEquals (silentBlocks, 0);
 
         const auto average = [] (const std::vector<double>& l, size_t from, size_t to)
@@ -408,6 +413,8 @@ public:
         expect (! controller.isHandingOver());
         expect (controller.isPlaying(), "AlbumWall plays again");
         expect (! engine.getDeck (0).hasTrack(), "the deck is free again");
+        expect (engine.isFxAssigned (AudioEngine::fxAlbumWall, 1), "AlbumWall took the deck's FX unit back");
+        expect (! engine.isFxAssigned (0, 1), "the deck left it");
         expectEquals (silentBlocks, 0);
 
         const auto& plan = controller.getSession().getPlan();

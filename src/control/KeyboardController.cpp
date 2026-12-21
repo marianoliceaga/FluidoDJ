@@ -225,14 +225,14 @@ void KeyboardController::trigger (Action action, int deckIndex)
         case Action::albumWallToggle:  if (onAlbumWallToggle != nullptr) onAlbumWallToggle(); break;
         case Action::fxToggle:
         {
-            auto& fx = engine.getFx (deckIndex);
+            auto& fx = engine.getFxUnit (deckIndex);
             fx.on = ! fx.on.load();
             engine.getDeck (deckIndex).sendChangeMessage();
             break;
         }
         case Action::fxNext:
         {
-            auto& fx = engine.getFx (deckIndex);
+            auto& fx = engine.getFxUnit (deckIndex);
             fx.type = (fx.type.load() + 1) % DeckFx::numTypes;
             engine.getDeck (deckIndex).sendChangeMessage();
             break;
@@ -309,10 +309,10 @@ void KeyboardController::step (const Held& h, double amount)
         case Action::volumeAUp:       nudgeAtomic (engine.getChannel (0).volume,  delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
         case Action::volumeBDown:     nudgeAtomic (engine.getChannel (1).volume, -delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
         case Action::volumeBUp:       nudgeAtomic (engine.getChannel (1).volume,  delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
-        case Action::fxWetDown:       nudgeAtomic (engine.getFx (h.deck).dryWet, -delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
-        case Action::fxWetUp:         nudgeAtomic (engine.getFx (h.deck).dryWet,  delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
-        case Action::fxAmountDown:    nudgeAtomic (engine.getFx (h.deck).amount, -delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
-        case Action::fxAmountUp:      nudgeAtomic (engine.getFx (h.deck).amount,  delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
+        case Action::fxWetDown:       nudgeAtomic (engine.getFxUnit (h.deck).dryWet, -delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
+        case Action::fxWetUp:         nudgeAtomic (engine.getFxUnit (h.deck).dryWet,  delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
+        case Action::fxAmountDown:    nudgeAtomic (engine.getFxUnit (h.deck).amount, -delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
+        case Action::fxAmountUp:      nudgeAtomic (engine.getFxUnit (h.deck).amount,  delta (volumeStep, volumeRate), 0.0f, 1.0f); break;
         default: break;
     }
 }

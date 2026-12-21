@@ -91,7 +91,7 @@ Espacio o Q/W actúan sobre esa bandeja. Hacé clic en una bandeja o apretá `Ta
 como el layout Browser de Traktor. Cómodo para preparar un set. Apretalo de nuevo para volver.
 
 La ventana se adapta a pantallas chicas (hasta 1366×768): en una notebook, las filas de
-hotcues, loop y FX de cada bandeja pasan a ser pestañas.
+hotcues y loop de cada bandeja pasan a ser pestañas.
 
 ## Bandejas
 
@@ -188,8 +188,17 @@ un control MIDI.
 
 ### Efectos
 
-Una unidad de efectos por bandeja, después del fader del canal (las colas del delay y la reverb
-siguen sonando cuando bajás el fader).
+Dos unidades de efectos, **FX 1** y **FX 2**, están en una fila arriba del mixer. Cada una
+tiene su botón de activar, el efecto, Dry/Wet y parámetro. Cada canal (bandeja A, bandeja B
+y AlbumWall) tiene botones **1** y **2** al lado de su CUE: encendido, el canal pasa por esa
+unidad. Un canal en las dos pasa por el FX 1 y después por el FX 2. La bandeja A arranca en
+el FX 1 y la B en el FX 2; AlbumWall no arranca en ninguna.
+
+Las unidades van después de los faders (las colas del delay y la reverb siguen sonando
+cuando bajás el fader o sacás el canal de la unidad). Delay, Gater y Beatmasher siguen el
+tempo del master de sync; si no hay, el del canal de la unidad que suena (el más fuerte si
+suenan varios). La letra al lado de cada unidad (A, B o AW) muestra qué tempo sigue. Tomar
+el control y Volver a AlbumWall llevan la asignación de FX junto con el tema.
 
 | Efecto | Parámetro |
 |---|---|
@@ -199,8 +208,9 @@ siguen sonando cuando bajás el fader).
 | Beatmasher | Largo del fragmento que se repite (de 1 a 1/8 de beat) |
 | Gater | Ritmo del corte sobre la grilla (de 1/2 a 1/16 de beat) |
 
-Teclas: `F` activar/desactivar, `G` cambiar efecto, `A` / `D` Dry/Wet, `Y` / `U` parámetro.
-Doble clic en una perilla la restablece.
+Teclas (manejan el FX 1 cuando la bandeja A tiene el foco y el FX 2 cuando lo tiene la B):
+`F` activar/desactivar, `G` cambiar efecto, `A` / `D` Dry/Wet, `Y` / `U` parámetro. Doble
+clic en un control lo restablece.
 
 ## Mixer
 
@@ -617,7 +627,7 @@ La misma distribución en todos, hasta donde sus controles lo permiten:
 | **SHIFT + LOAD** | **AlbumWall: tomar el control / volver** |
 | LOOP IN / OUT, RELOOP/EXIT, 4 BEAT | Entrada de loop, salida de loop, loop activar/desactivar |
 | CUE/LOOP CALL ◀ ▶ | Beatjump atrás / adelante |
-| Botones y perillas de FX | El efecto de la bandeja: activar/desactivar, cambiar efecto, parámetro, Dry/Wet |
+| Botones y perillas de FX | Lado izquierdo FX 1, lado derecho FX 2: activar/desactivar, cambiar efecto, parámetro, Dry/Wet |
 
 Los pads, según el modo:
 
@@ -631,9 +641,8 @@ Los pads, según el modo:
 
 Notas por modelo:
 
-- **DDJ-RB**: SHIFT + botón de modo de pads da BEAT JUMP. FX1 y FX2 son los efectos de la
-  bandeja 1 y la 2.
-- **DDJ-400 / DDJ-FLX4**: la llave CH SELECT manda el BEAT FX a la bandeja 1, la 2 o las dos.
+- **DDJ-RB**: SHIFT + botón de modo de pads da BEAT JUMP. FX1 y FX2 manejan el FX 1 y el FX 2.
+- **DDJ-400 / DDJ-FLX4**: BEAT FX maneja el FX 1, y la llave CH SELECT le asigna la bandeja 1, la 2 o las dos.
 - **DDJ-200**: no tiene navegador, LOAD, trim ni perilla Master (los temas se cargan desde el
   programa). Los pads son hotcues; SHIFT + pad toca el sampler.
 - **DDJ-FLX2**: no tiene navegador ni LOAD. Modos de pads con SHIFT + BEAT SYNC y un pad.

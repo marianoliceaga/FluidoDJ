@@ -67,7 +67,7 @@ Take Over and Back to AlbumWall
 
 Two decks for mixing by hand
 - Sync, key lock, harmonic mixing, hotcues, loops and quantize.
-- One effect unit per deck: delay, echo, reverb, beatmasher and gater.
+- Two shared effect units, any channel into either or both: delay, echo, reverb, beatmasher and gater.
 - Full control with mouse and keyboard, MIDI Learn for your controller.
 - ASIO and WASAPI audio, headphone cue, master recording to WAV or MP3.
 
@@ -140,7 +140,7 @@ Tomar el control y Volver a AlbumWall
 
 Dos bandejas para mezclar a mano
 - Sync, key lock, mezcla armónica, hotcues, loops y quantize.
-- Una unidad de efectos por bandeja: delay, echo, reverb, beatmasher y gater.
+- Dos unidades de efectos compartidas, cualquier canal en una o las dos: delay, echo, reverb, beatmasher y gater.
 - Control total con mouse y teclado, MIDI Learn para tu controlador.
 - Audio ASIO y WASAPI, pre-escucha con auriculares, grabación del master en WAV o MP3.
 

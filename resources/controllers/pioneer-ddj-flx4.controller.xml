@@ -20,7 +20,7 @@
     <MAP cc="0x17" target="mixer.filter@0"/>
     <MAP cc="0x18" target="mixer.filter@1"/>
   </GLOBAL>
-  <!-- FX: one unit; the FX CH SELECT switch (CH1, CH2, CH1&CH2) turns each deck on or off. -->
+  <!-- FX drives FX 1; the FX CH SELECT switch (CH1, CH2, CH1&CH2) assigns each deck to it. -->
   <GLOBAL ch="5">
     <MAP note="0x10" target="fx.route@0"/>
     <MAP note="0x47" target="deck.fx" deck="fx"/>

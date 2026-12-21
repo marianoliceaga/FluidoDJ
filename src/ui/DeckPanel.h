@@ -52,12 +52,15 @@ public:
 
     // Tracks dragged from the library
     bool isInterestedInDragSource (const SourceDetails&) override;
+    /** Whether the user folded the hotcue / loop rows away. */
+    bool areRowsFolded() const { return rowsFolded; }
+
     void itemDragEnter (const SourceDetails&) override;
     void itemDragExit (const SourceDetails&) override;
     void itemDropped (const SourceDetails&) override;
 
 private:
-    enum class Tab { cues, loop, fx };
+    enum class Tab { cues, loop };
 
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     void timerCallback() override;
@@ -68,7 +71,6 @@ private:
     void selectTab (Tab);
     void layoutCueRow (juce::Rectangle<int>);
     void layoutLoopRow (juce::Rectangle<int>, bool withGridButton);
-    void layoutFxRow (juce::Rectangle<int>);
     void layoutGridRow (juce::Rectangle<int>);
     void layoutMicro();
     bool hasFocus() const { return focus.get() == index; }
@@ -95,7 +97,7 @@ private:
     PhaseMeter phaseMeter { accent };
 
     // Compact mode: one row at a time.
-    juce::TextButton tabCues, tabLoop, tabFx;
+    juce::TextButton tabCues, tabLoop;
     IconButton tabGrid;
 
     /** Hotcue button: click = set / jump, right-click = delete. */
@@ -114,11 +116,6 @@ private:
     IconButton loopSizeButton, jumpBackButton, jumpForwardButton, gridButton;
     juce::Label gridLabel;
 
-    // FX unit: ON, effect, Dry/Wet, parameter
-    juce::TextButton fxButton;
-    juce::ComboBox fxType;
-    juce::Slider fxWet, fxAmount;
-    ParameterSync fxSync;
     WaveformOverview overview;
     juce::Slider tempoFader;
     TransportButton cueButton, playButton;

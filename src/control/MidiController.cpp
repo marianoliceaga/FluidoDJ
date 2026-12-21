@@ -551,9 +551,11 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
         return true;
     }
 
+    // A controller's single FX section (Beat FX) is FX 1; its channel select switch
+    // assigns the decks to it.
     if (id == MidiSpecial::fxRoute)
     {
-        fxRoute[(size_t) juce::jlimit (0, 1, m.target.deck)] = down;
+        engine.setFxAssigned (juce::jlimit (0, 1, m.target.deck), 0, down);
         ledsSent.clear();
         return true;
     }
@@ -562,8 +564,8 @@ bool MidiController::applySpecial (const juce::String& device, const MidiMapping
     {
         if (down)
         {
-            fxRoute[0] = m.target.deck != 1;
-            fxRoute[1] = m.target.deck != 0;
+            engine.setFxAssigned (AudioEngine::fxDeckA, 0, m.target.deck != 1);
+            engine.setFxAssigned (AudioEngine::fxDeckB, 0, m.target.deck != 0);
             ledsSent.clear();
         }
         return true;
@@ -582,11 +584,7 @@ std::vector<int> MidiController::decksFor (const MidiTarget& t) const
     if (t.deck != MidiTarget::fxDecks)
         return { t.deck };
 
-    std::vector<int> decks;
-    for (int d = 0; d < 2; ++d)
-        if (fxRoute[(size_t) d])
-            decks.push_back (d);
-    return decks;
+    return { 0 }; // the controller's single FX section drives FX 1
 }
 
 std::optional<float> MidiController::valueOf (const juce::String& device, const MidiMapping& m, const juce::MidiMessage& message)
@@ -698,8 +696,8 @@ std::optional<float> MidiController::getParameter (const MidiTarget& t) const
     if (id == MidiParams::low)     return toCentred (channel.lowDb, ChannelStrip::eqMinDb, 0.0f, ChannelStrip::eqMaxDb);
     if (id == MidiParams::filter)  return (channel.filter + 1.0f) * 0.5f;
     if (id == MidiParams::volume)  return channel.volume.load();
-    if (id == MidiParams::fxWet)   return e.getFx (deck).dryWet.load();
-    if (id == MidiParams::fxAmount) return e.getFx (deck).amount.load();
+    if (id == MidiParams::fxWet)   return e.getFxUnit (deck).dryWet.load();
+    if (id == MidiParams::fxAmount) return e.getFxUnit (deck).amount.load();
     if (id == MidiParams::crossfader)   return (master.crossfader + 1.0f) * 0.5f;
     if (id == MidiParams::masterVolume) return master.masterVolume.load();
     if (id == MidiParams::cueMix)       return master.cueMix.load();
@@ -726,8 +724,8 @@ void MidiController::setParameter (const MidiTarget& t, float v)
     else if (id == MidiParams::low)     channel.lowDb  = fromCentred (v, ChannelStrip::eqMinDb, 0.0f, ChannelStrip::eqMaxDb);
     else if (id == MidiParams::filter)  channel.filter = v * 2.0f - 1.0f;
     else if (id == MidiParams::volume)  channel.volume = v;
-    else if (id == MidiParams::fxWet)   engine.getFx (deck).dryWet = v;
-    else if (id == MidiParams::fxAmount) engine.getFx (deck).amount = v;
+    else if (id == MidiParams::fxWet)   engine.getFxUnit (deck).dryWet = v;
+    else if (id == MidiParams::fxAmount) engine.getFxUnit (deck).amount = v;
     else if (id == MidiParams::crossfader)   master.crossfader = v * 2.0f - 1.0f;
     else if (id == MidiParams::masterVolume) master.masterVolume = v;
     else if (id == MidiParams::cueMix)       master.cueMix = v;
@@ -769,7 +767,7 @@ std::optional<bool> MidiController::getLedState (const MidiTarget& t) const
         case Action::setMaster:     return e.getMasterDeck() == d;
         case Action::keyLockToggle: return deck.isKeyLocked();
         case Action::loopToggle:    return deck.isLooping();
-        case Action::fxToggle:      return e.getFx (d).on.load();
+        case Action::fxToggle:      return e.getFxUnit (d).on.load();
         case Action::killLow:       return e.getChannel (d).killLow.load();
         case Action::killMid:       return e.getChannel (d).killMid.load();
         case Action::killHigh:      return e.getChannel (d).killHigh.load();

@@ -8,7 +8,9 @@
 namespace bati
 {
 
-/** The effect unit of a deck: one effect at a time, post-fader.
+/** An effect processor: one effect at a time. The mixer's FX units each run a few of
+    these on the channels assigned to them (see AudioEngine), all reading the unit's
+    parameters through setSource().
 
     Delay, Echo and Reverb let their tails ring out when switched off; Beatmasher and
     Gater go back to the dry signal at once. Time-based effects follow the deck's tempo
@@ -29,6 +31,9 @@ public:
     };
 
     Params params;
+
+    /** Reads its settings from another processor's (shared) parameters instead of its own. */
+    void setSource (const Params& shared) noexcept { source = &shared; }
 
     void prepare (double sampleRate, int maxBlockSize);
 
@@ -53,6 +58,7 @@ private:
     static bool hasTail (int type) noexcept { return type == delay || type == echo || type == reverb; }
     void reset() noexcept;
 
+    const Params* source = &params;
     double sampleRate = 44100.0;
     int currentType = -1;
     bool wasOn = false;

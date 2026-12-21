@@ -379,6 +379,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/EngineSyncTests.cpp
     tests/CueLoopTests.cpp
     tests/FxTests.cpp
+    tests/FxRoutingTests.cpp
     tests/ImportMidiTests.cpp
     tests/ControllerTests.cpp
     tests/StreamingTests.cpp
