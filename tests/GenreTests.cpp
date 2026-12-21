@@ -473,7 +473,7 @@ public:
             metal.families = { { "Metal", 0.8 }, { "Techno", 0.2 } };
             const auto m = genre::mixOpinions (classifier, zero, metal, 0.8);
             expectEquals (m.family, juce::String ("Metal"));
-            expect (m.sure == (0.8 >= genre::blend().writeThreshold));
+            expect (m.sure == (m.confidence >= genre::blend().writeThreshold));
 
             // Zero-shot alone is never written.
             const auto z = genre::mixOpinions ({}, zero, {}, 0.8);

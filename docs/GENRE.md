@@ -253,8 +253,8 @@ ellas (las conoce mejor); las demás familias quedan con lo que dice la Colecci�
 el clasificador de fábrica con su "Otros" repartido por el texto. El texto solo nunca se escribe.
 La Colección es un clasificador chico (regresión softmax, todas las familias pesan igual) que la
 app entrena en la PC cuando la cola está quieta, como mucho cada diez minutos; hasta que entrena
-votan los 15 vecinos más parecidos. El género se escribe en el archivo desde una confianza de 0,65
-(`genre::blend()`).
+votan los 15 vecinos más parecidos. El género se escribe en el archivo desde una confianza de 0,80
+(`genre::blend()`; era 0,65 hasta la medición del 21/12/2026, ver más abajo).
 
 **Medición en la biblioteca de TekTek (20/12/2026).** 3.305 temas con género propio, 26 familias
 (20 con 20 temas o más), artistas que nunca están de los dos lados (5 tandas):
@@ -295,6 +295,29 @@ así que también le enseña a la detección.
 con género propio (hasta 400 por familia, repartidos entre artistas), calcula sus huellas con
 CLAP y con `laion/larger_clap_music`, y mide por familia el clasificador, el texto, los vecinos y
 la mezcla, con artistas que nunca están de los dos lados. El informe solo tiene números.
+
+## Medición con un grupo de prueba fijo (21/12/2026)
+
+`tools/genre/improve_genre.py` separa una vez un grupo de prueba: un artista de cada cinco (por
+un hash del nombre), sin ninguno de los 818 temas con que se entrenó el clasificador de fábrica.
+Todo se entrena con los demás artistas y se mide contra ese grupo (477 temas, 88 artistas). La
+medición del 20/12 estaba inflada por esos temas: la app acierta el **45,7 %** (balanceado
+47,6 %), no el 50,5 %, y desde 0,65 escribía el 14 % de los temas con solo 79 % de aciertos. Por
+eso el umbral pasó a 0,80 (2,5 % de los temas, 92 % de aciertos en el grupo de prueba).
+
+| Qué se probó | Acierto | Resultado |
+|---|---|---|
+| La app (30 s del medio) | 45,7 % | Base |
+| La Colección escucha 6 tramos del 20 % al 80 % (promedio y variación); la fábrica, el medio | **48,6 %** | Rock pasa de 19 % a 40 %; el análisis tarda 3 veces más (9 tramos) |
+| Lo mismo con 3 del medio + 3 repartidos (2 veces más lento) | 46,5 % | No alcanza |
+| Todo con 6 tramos repartidos (la fábrica con los 2 centrales) | 42,1 % | La fábrica necesita el medio, como se entrenó |
+| Sumar tempo, pulso, graves y dinámica | 46,8 % | Diferencia chica, dentro del ruido |
+| Un umbral por familia | | Escribe más, pero con 71 % de aciertos |
+| Compartir la adivinanza dentro del disco | 45,7 % | No mejora el acierto |
+
+`improve_genre.py suspects` arma una lista de temas cuya etiqueta parece equivocada (un
+clasificador que no vio al artista está seguro de otra familia) para que el usuario la revise: en
+esta biblioteca, 245 de 3.157, sobre todo Metal, Punk y Rock mezclados.
 
 ## Pendiente
 
