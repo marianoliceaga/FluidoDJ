@@ -390,7 +390,7 @@ next one by matching beats and keys.
 
 | Field | Meaning |
 |---|---|
-| **Styles** | The styles to play, separated by commas (*house, techno*), or chosen with *Add a style*. Empty = any style |
+| **Styles** | The styles to play, separated by commas (*house, techno*), or chosen with *Add a style*. Empty = any style. Tracks without a genre are never left out |
 | **Length** | *Total*: minutes of the session (up to 12 hours). *By segments*: the session lasts what its segments add up to |
 | **Endless** | Never ends: AlbumWall plans the next part as it plays |
 | **BPM** | The overall tempo range (minimum and maximum), or empty |

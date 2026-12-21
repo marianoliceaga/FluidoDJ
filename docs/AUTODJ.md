@@ -58,8 +58,10 @@ the AlbumWall tab's last values. (Stage 6's temporary "Arrancar AlbumWall" butto
 
 Sources:
 
-- **Library**: tracks with a BPM, styled by their genre and its family. Tracks without a BPM
-  whose genre fits the styles (all of them, with no style chosen; at most 200 per
+- **Library**: tracks with a BPM, styled by their genre and its family. A track without a
+  genre is never left out by the styles: the planner counts it as a requested style. Tracks
+  without a BPM whose genre fits the styles, or that have no genre (all of them, with no
+  style chosen; at most 200 per
   session) go to the analysis queue, which writes the BPM and key to the file as usual; each
   one joins the session when it is done.
 - **Audius**: up to six styles, each in every tempo window of the session, plus the half
@@ -69,8 +71,11 @@ Sources:
 - **Internet Archive**: a search per style. It has no BPM: up to 16 tracks per search are
   downloaded and analysed in the background and join the plan when done.
 - **Playlist** (playlist only): the tracks of the ticked playlists, and of every playlist
-  inside a ticked folder. It replaces the other three sources, and the form's styles are
-  ignored. AlbumWall still orders the tracks by BPM, key and curve. The playlist's tracks
+  inside a ticked folder. It replaces the other three sources. The form's styles (and
+  each segment's) filter the playlist; empty means all of it. The playlist's own tracks may
+  always be neighbouring styles (cost `CostWeights::style`), so they come before any
+  Collection stand-in, and the stand-ins are held to the chosen styles like any track (their
+  neighbours only once the planner relaxes). AlbumWall still orders the tracks by BPM, key and curve. The playlist's tracks
   are not held to the BPM range (the curve still is), and without a BPM the curve centres
   on the playlist's tempos. Every other Collection track is in the pool as a *fallback*:
   the planner adds a cost (`CostWeights::fallback`) to each one, so they are only planned

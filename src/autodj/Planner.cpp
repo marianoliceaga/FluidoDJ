@@ -414,21 +414,24 @@ namespace
             return { lo * (1.0 - tol), hi * (1.0 + tol) };
         }
 
-        /** 0 for a requested style, 1 for a neighbour (when allowed), -1 when not eligible. */
+        /** 0 for a requested style, 1 for a neighbour (when allowed), -1 when not eligible.
+            A track without a genre is never left out by the styles: it counts as requested.
+            In a playlist session the playlist's own tracks may always be neighbours, so that
+            they come before any Collection stand-in. */
         int styleCost (const TrackOption& option, int segment) const
         {
             if (segment < 0 || segment >= (int) segmentStyles.size())
                 return 0;
 
             const auto& requested = segmentStyles[(size_t) segment];
-            if (requested.empty())
+            if (requested.empty() || option.styles.isEmpty())
                 return 0;
 
             for (const auto& st : option.styles)
                 if (requested.count (st) > 0)
                     return 0;
 
-            if (level.neighbourStyles)
+            if (level.neighbourStyles || (setup.spec->playlist && ! option.track->fallback))
                 for (const auto& st : option.styles)
                     if (segmentNeighbours[(size_t) segment].count (st) > 0)
                         return 1;
@@ -666,7 +669,7 @@ namespace
 
     bool stylesMatch (const CandidateTrack& track, const std::set<juce::String>& wanted)
     {
-        if (wanted.empty())
+        if (wanted.empty() || track.styles.isEmpty())
             return true;
 
         for (const auto& st : track.styles)

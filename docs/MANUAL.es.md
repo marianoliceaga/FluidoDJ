@@ -397,7 +397,7 @@ siguiente emparejando beats y tonalidades.
 
 | Campo | Significado |
 |---|---|
-| **Estilos** | Los estilos a tocar, separados por comas (*house, techno*), o elegidos con *Agregar un estilo*. Vacío = cualquier estilo |
+| **Estilos** | Los estilos a tocar, separados por comas (*house, techno*), o elegidos con *Agregar un estilo*. Vacío = cualquier estilo. Los temas sin género nunca quedan afuera |
 | **Duración** | *Total*: minutos de la sesión (hasta 12 horas). *Por tramos*: la sesión dura lo que suman sus tramos |
 | **Sin fin** | No termina nunca: AlbumWall planifica lo que sigue sobre la marcha |
 | **BPM** | El rango general de tempo (mínimo y máximo), o vacío |

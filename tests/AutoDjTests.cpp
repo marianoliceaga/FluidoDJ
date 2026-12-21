@@ -1493,6 +1493,85 @@ public:
             expectEquals (countFallback (plan), 0);
         }
 
+        beginTest ("Styles filter the playlist: genre-less tracks stay, neighbours before the Collection");
+        {
+            const auto styled = [] (const TrackPtr& t, juce::StringArray st)
+            {
+                auto copy = std::make_shared<CandidateTrack> (*t);
+                copy->styles = st;
+                return TrackPtr (copy);
+            };
+
+            TrackPool pool;
+            for (int i = 0; i < 3; ++i)
+                pool.push_back (styled (make ("ph" + juce::String (i), 126.0, false), { "house" }));
+            for (int i = 0; i < 3; ++i)
+                pool.push_back (styled (make ("pt" + juce::String (i), 126.0, false), { "tech house" }));
+            for (int i = 0; i < 2; ++i)
+                pool.push_back (styled (make ("pn" + juce::String (i), 126.0, false), {}));
+            for (int i = 0; i < 6; ++i)
+                pool.push_back (styled (make ("pc" + juce::String (i), 126.0, false), { "cumbia" }));
+            for (int i = 0; i < 30; ++i)
+                pool.push_back (styled (make ("ch" + juce::String (i), 126.0, true), { "house" }));
+            for (int i = 0; i < 30; ++i)
+                pool.push_back (styled (make ("cc" + juce::String (i), 126.0, true), { "cumbia" }));
+
+            SessionSpec spec;
+            spec.playlist = true;
+            spec.styles = { "house" };
+            spec.durationSec = 3600.0;
+            spec.shape = CurveShape::flat;
+
+            for (auto seed : { 1u, 2u, 42u })
+            {
+                spec.seed = seed;
+                const auto plan = planMix (spec, pool);
+                std::set<juce::String> ids;
+                for (const auto& e : plan.entries)
+                    ids.insert (e.track->id);
+
+                for (const auto& id : { "ph0", "ph1", "ph2", "pt0", "pt1", "pt2", "pn0", "pn1" })
+                    expect (ids.count (id) == 1, juce::String ("planned: ") + id);
+                for (const auto& e : plan.entries)
+                {
+                    expect (! e.track->id.startsWith ("pc") && ! e.track->id.startsWith ("cc"), "cumbia left out: " + e.track->id);
+                    if (e.track->fallback)
+                        expect (e.track->id.startsWith ("ch"));
+                }
+                expect (countFallback (plan) > 0, "the hour is longer than the filtered playlist");
+
+                // Every playlist track comes before the first stand-in.
+                auto seenFallback = false;
+                for (const auto& e : plan.entries)
+                {
+                    expect (! (seenFallback && ! e.track->fallback), "playlist track after a stand-in");
+                    seenFallback = seenFallback || e.track->fallback;
+                }
+            }
+        }
+
+        beginTest ("Tracks without a genre are not left out by the styles");
+        {
+            TrackPool pool;
+            for (int i = 0; i < 12; ++i)
+            {
+                auto t = std::make_shared<CandidateTrack> (*make ("n" + juce::String (i), 128.0, false));
+                t->styles = i < 6 ? juce::StringArray { "techno" } : juce::StringArray {};
+                pool.push_back (t);
+            }
+
+            SessionSpec spec;
+            spec.styles = { "techno" };
+            spec.durationSec = 3600.0;
+            spec.shape = CurveShape::flat;
+            spec.seed = 9;
+            const auto plan = planMix (spec, pool);
+            int genreLess = 0;
+            for (const auto& e : plan.entries)
+                genreLess += e.track->styles.isEmpty() ? 1 : 0;
+            expect (genreLess > 0);
+        }
+
         beginTest ("Back to AlbumWall follows with a playlist track while there is one");
         {
             TrackPool pool { make ("close", 128.0, true), make ("listed", 124.0, false) };
