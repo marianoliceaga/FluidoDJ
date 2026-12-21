@@ -190,6 +190,11 @@ def views(E, R):
     out["6 spread windows"] = (spread, spread)
     out["all 9 windows"] = (all9, all9)
     out["6 spread, mean + spread"] = (np.hstack([spread, spread_sd]), spread)
+    # 2x today's time: the app's three middle windows plus three spread ones away from the middle
+    # (centres 20 %, 32 % and 80 %); the shipped classifier keeps hearing the middle three
+    six = E[:, [0, 1, 2, 3, 4, 8]]
+    out["middle + 3 spread (2x), mean + spread"] = (np.hstack([unit(six.mean(1)), six.std(1)]), unit(six.mean(1)))
+    out["middle + 3 spread (2x)"] = (unit(six.mean(1)), unit(six.mean(1)))
     for w in (0.05, 0.15):
         out[f"middle + rhythm x{w}"] = (np.hstack([mid, w * rz]), mid)
         out[f"6 spread + rhythm x{w}"] = (np.hstack([spread, w * rz]), spread)
