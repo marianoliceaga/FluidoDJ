@@ -1,0 +1,414 @@
+genre,family
+Pop,Pop
+Synth-pop,Pop
+Electropop,Pop
+Hyperpop,Pop
+Bedroom pop,Pop
+Art pop,Pop
+Indie pop,Pop
+Dream pop,Pop
+Dance-pop,Pop
+Bubblegum pop,Pop
+Baroque pop,Pop
+Chamber pop,Pop
+Power pop,Pop
+Jangle pop,Pop
+Tweepop,Pop
+Sophisti-pop,Pop
+Chillwave,Pop
+Hypnagogic pop,Pop
+K-pop,Pop
+J-pop,Pop
+C-pop,Pop
+City pop,Pop
+Shibuya-kei,Pop
+Pop latino,Pop
+Europop,Pop
+Afro-pop,Pop
+Rock,Rock
+Rock alternativo,Rock
+Indie rock,Rock
+Garage rock,Rock
+Garage rock revival,Rock
+Hard rock,Rock
+Classic rock,Rock
+Blues rock,Rock
+Psychedelic rock,Rock
+Progressive rock,Rock
+Art rock,Rock
+Krautrock,Rock
+Space rock,Rock
+Post-rock,Rock
+Math rock,Rock
+Noise rock,Rock
+Shoegaze,Rock
+Slowcore,Rock
+Sadcore,Rock
+Grunge,Rock
+Post-grunge,Rock
+Stoner rock,Rock
+Desert rock,Rock
+Sludge rock,Rock
+Surf rock,Rock
+Rockabilly,Rock
+Psychobilly,Rock
+Glam rock,Rock
+Arena rock,Rock
+Soft rock,Rock
+Yacht rock,Rock
+Heartland rock,Rock
+Southern rock,Rock
+Folk rock,Rock
+Country rock,Rock
+Madchester,Rock
+Britpop,Rock
+Trip-rock,Rock
+Punk rock,"Punk, Emo y Post-punk"
+Hardcore punk,"Punk, Emo y Post-punk"
+Post-hardcore,"Punk, Emo y Post-punk"
+Melodic hardcore,"Punk, Emo y Post-punk"
+Skate punk,"Punk, Emo y Post-punk"
+Pop punk,"Punk, Emo y Post-punk"
+Emo,"Punk, Emo y Post-punk"
+Midwest emo,"Punk, Emo y Post-punk"
+Screamo,"Punk, Emo y Post-punk"
+Post-punk,"Punk, Emo y Post-punk"
+Post-punk revival,"Punk, Emo y Post-punk"
+Goth rock,"Punk, Emo y Post-punk"
+Deathrock,"Punk, Emo y Post-punk"
+No wave,"Punk, Emo y Post-punk"
+New wave,"Punk, Emo y Post-punk"
+Nintendocore,"Punk, Emo y Post-punk"
+Metal,Metal
+Heavy metal,Metal
+Speed metal,Metal
+Thrash metal,Metal
+Groove metal,Metal
+Power metal,Metal
+Symphonic metal,Metal
+Progressive metal,Metal
+Djent,Metal
+Death metal,Metal
+Melodic death metal,Metal
+Technical death metal,Metal
+Brutal death metal,Metal
+Deathcore,Metal
+Black metal,Metal
+Atmospheric black metal,Metal
+Depressive suicidal black metal,Metal
+Blackgaze,Metal
+Doom metal,Metal
+Funeral doom,Metal
+Sludge metal,Metal
+Stoner metal,Metal
+Drone metal,Metal
+Gothic metal,Metal
+Folk metal,Metal
+Viking metal,Metal
+Industrial metal,Metal
+Nu metal,Metal
+Alternative metal,Metal
+Metalcore,Metal
+Mathcore,Metal
+Rap metal,Metal
+Synthwave,Synth y Dark Wave
+Outrun,Synth y Dark Wave
+Darksynth,Synth y Dark Wave
+Retrowave,Synth y Dark Wave
+Vaporwave,Synth y Dark Wave
+Future funk,Synth y Dark Wave
+Mallsoft,Synth y Dark Wave
+Slushwave,Synth y Dark Wave
+Coldwave,Synth y Dark Wave
+Darkwave,Synth y Dark Wave
+EBM,Synth y Dark Wave
+Aggrotech,Synth y Dark Wave
+Futurepop,Synth y Dark Wave
+Witch house,Synth y Dark Wave
+Hardwave,Synth y Dark Wave
+Hip-hop,Hip-hop y R&B
+Rap,Hip-hop y R&B
+Old school hip-hop,Hip-hop y R&B
+Golden age hip-hop,Hip-hop y R&B
+Boom bap,Hip-hop y R&B
+East Coast hip-hop,Hip-hop y R&B
+West Coast hip-hop,Hip-hop y R&B
+Southern hip-hop,Hip-hop y R&B
+Dirty South,Hip-hop y R&B
+G-funk,Hip-hop y R&B
+Crunk,Hip-hop y R&B
+Trap,Hip-hop y R&B
+UK trap,Hip-hop y R&B
+Drill,Hip-hop y R&B
+Chicago drill,Hip-hop y R&B
+Plugg,Hip-hop y R&B
+Pluggnb,Hip-hop y R&B
+Rage,Hip-hop y R&B
+Hyperpop rap,Hip-hop y R&B
+Cloud rap,Hip-hop y R&B
+Lo-fi hip-hop,Hip-hop y R&B
+Instrumental hip-hop,Hip-hop y R&B
+Jazz rap,Hip-hop y R&B
+Conscious rap,Hip-hop y R&B
+Alternative hip-hop,Hip-hop y R&B
+Experimental hip-hop,Hip-hop y R&B
+Industrial hip-hop,Hip-hop y R&B
+Abstract hip-hop,Hip-hop y R&B
+Horrorcore,Hip-hop y R&B
+Nerdcore,Hip-hop y R&B
+Mumble rap,Hip-hop y R&B
+Melodic rap,Hip-hop y R&B
+Emo rap,Hip-hop y R&B
+Memphis rap,Hip-hop y R&B
+UK hip-hop,Hip-hop y R&B
+R&B,Hip-hop y R&B
+R&B contemporáneo,Hip-hop y R&B
+R&B alternativo,Hip-hop y R&B
+PBR&B,Hip-hop y R&B
+New jack swing,Hip-hop y R&B
+Trap soul,Hip-hop y R&B
+Quiet storm,Hip-hop y R&B
+Soul,Soul y Funk
+Neo-soul,Soul y Funk
+Blue-eyed soul,Soul y Funk
+Northern soul,Soul y Funk
+Psychedelic soul,Soul y Funk
+Funk,Soul y Funk
+P-funk,Soul y Funk
+Go-go,Soul y Funk
+Gospel,Soul y Funk
+Jazz,Jazz y Blues
+Smooth jazz,Jazz y Blues
+Jazz fusión,Jazz y Blues
+Nu jazz,Jazz y Blues
+Acid jazz,Jazz y Blues
+Free jazz,Jazz y Blues
+Modal jazz,Jazz y Blues
+Hard bop,Jazz y Blues
+Bebop,Jazz y Blues
+Swing,Jazz y Blues
+Blues,Jazz y Blues
+Electric blues,Jazz y Blues
+Delta blues,Jazz y Blues
+Chicago blues,Jazz y Blues
+Folk,Folk y Country
+Indie folk,Folk y Country
+Freak folk,Folk y Country
+Neofolk,Folk y Country
+Anti-folk,Folk y Country
+Folktronica,Folk y Country
+Chamber folk,Folk y Country
+Americana,Folk y Country
+Country,Folk y Country
+Contemporary country,Folk y Country
+Alt-country,Folk y Country
+Outlaw country,Folk y Country
+Country pop,Folk y Country
+Bro-country,Folk y Country
+Bluegrass,Folk y Country
+Bardcore,Folk y Country
+Downtempo,Ambient y Downtempo
+Trip-hop,Ambient y Downtempo
+Ambient,Ambient y Downtempo
+Dark ambient,Ambient y Downtempo
+Drone,Ambient y Downtempo
+Space music,Ambient y Downtempo
+New age,Ambient y Downtempo
+Chillout,Ambient y Downtempo
+Psydub,Ambient y Downtempo
+Psybient,Ambient y Downtempo
+Lo-fi beats,Ambient y Downtempo
+Dungeon synth,Ambient y Downtempo
+Electronica,Ambient y Downtempo
+IDM,IDM y Experimental
+Braindance,IDM y Experimental
+Glitch,IDM y Experimental
+Deconstructed club,IDM y Experimental
+Chiptune,IDM y Experimental
+Bitpop,IDM y Experimental
+Post-industrial,IDM y Experimental
+Noise,IDM y Experimental
+Harsh noise,IDM y Experimental
+Musique concrète,IDM y Experimental
+Experimental,IDM y Experimental
+Electrónica (a secas),IDM y Experimental
+House,House
+Deep house,House
+Tech house,House
+Progressive house,House
+Future house,House
+Bass house,House
+Acid house,House
+Chicago house,House
+Electro house,House
+French house,House
+Filter house,House
+Outsider house,House
+Lo-fi house,House
+Tribal house,House
+Afro house,House
+Funky house,House
+Amapiano,House
+Gqom,House
+Electro swing,House
+Minimal techno,Minimal
+Microhouse,Minimal
+Techno,Techno
+Acid techno,Techno
+Industrial techno,Techno
+Hard techno,Techno
+Hypertechno,Techno
+Schranz,Techno
+Dub techno,Techno
+Melodic techno,Techno
+Detroit techno,Techno
+Ambient techno,Techno
+Ghettotech,Techno
+Disco,Disco y afines
+Nu-disco,Disco y afines
+Italo disco,Disco y afines
+Space disco,Disco y afines
+Eurodisco,Disco y afines
+Hi-NRG,Disco y afines
+Boogie,Disco y afines
+Balearic beat,Disco y afines
+Trance,Trance
+Progressive trance,Trance
+Uplifting trance,Trance
+Psytrance,Trance
+Goa trance,Trance
+Full-on,Trance
+Dark psytrance,Trance
+Acid trance,Trance
+Hard trance,Trance
+Vocal trance,Trance
+Tech trance,Trance
+Drum and bass,Drum & Bass
+Liquid funk,Drum & Bass
+Neurofunk,Drum & Bass
+Jump up,Drum & Bass
+Rollers,Drum & Bass
+Jungle,Drum & Bass
+Ragga jungle,Drum & Bass
+Intelligent drum and bass,Drum & Bass
+Breakcore,Drum & Bass
+Dubstep,UK Bass y Club
+Riddim,UK Bass y Club
+Deep dubstep,UK Bass y Club
+Brostep,UK Bass y Club
+Wave,UK Bass y Club
+UK garage,UK Bass y Club
+2-step,UK Bass y Club
+Speed garage,UK Bass y Club
+Bassline,UK Bass y Club
+Grime,UK Bass y Club
+UK drill,UK Bass y Club
+Brooklyn drill,UK Bass y Club
+Jersey club,UK Bass y Club
+Baltimore club,UK Bass y Club
+Philly club,UK Bass y Club
+Footwork,UK Bass y Club
+Juke,UK Bass y Club
+Breakbeat,Breakbeats
+Big beat,Breakbeats
+Nu skool breaks,Breakbeats
+Glitch hop,Breakbeats
+Electro,Electro
+Electroclash,Electro
+Future bass,EDM y Crossover
+Color bass,EDM y Crossover
+Trap EDM,EDM y Crossover
+Festival trap,EDM y Crossover
+Tropical house,EDM y Crossover
+Moombahton,EDM y Crossover
+Moombahcore,EDM y Crossover
+Phonk,EDM y Crossover
+Drift phonk,EDM y Crossover
+Hardstyle,Hard Dance
+Rawstyle,Hard Dance
+Euphoric hardstyle,Hard Dance
+Hardcore techno,Hard Dance
+Gabber,Hard Dance
+Uptempo,Hard Dance
+Frenchcore,Hard Dance
+Happy hardcore,Hard Dance
+UK hardcore,Hard Dance
+Reggaetón,Latino y urbano
+Reggaetón viejo,Latino y urbano
+Neoperreo,Latino y urbano
+Dembow,Latino y urbano
+Trap latino,Latino y urbano
+Latin trap,Latino y urbano
+RKT,Latino y urbano
+Cachengue,Latino y urbano
+Turreo,Latino y urbano
+Funk carioca,Latino y urbano
+Brega funk,Latino y urbano
+Baile funk,Latino y urbano
+Cumbia,Cumbia y Cuarteto
+Cumbia villera,Cumbia y Cuarteto
+Cumbia santafesina,Cumbia y Cuarteto
+Cumbia colombiana,Cumbia y Cuarteto
+Cumbia sonidera,Cumbia y Cuarteto
+Cumbia rebajada,Cumbia y Cuarteto
+Cumbia 420,Cumbia y Cuarteto
+Chicha,Cumbia y Cuarteto
+Electrocumbia,Cumbia y Cuarteto
+Cuarteto,Cumbia y Cuarteto
+Bachata,Tropical y Caribe
+Salsa,Tropical y Caribe
+Salsa dura,Tropical y Caribe
+Salsa romántica,Tropical y Caribe
+Timba,Tropical y Caribe
+Son cubano,Tropical y Caribe
+Merengue,Tropical y Caribe
+Mambo,Tropical y Caribe
+Cha-cha-chá,Tropical y Caribe
+Bolero,Tropical y Caribe
+Vallenato,Tropical y Caribe
+Champeta,Tropical y Caribe
+Tango,Folklore y Tango
+Milonga,Folklore y Tango
+Chamamé,Folklore y Tango
+Chacarera,Folklore y Tango
+Zamba,Folklore y Tango
+Folklore argentino,Folklore y Tango
+Trova,Folklore y Tango
+Nueva canción,Folklore y Tango
+Tango electrónico,Tango Electrónico
+Ranchera,Regional mexicano
+Norteño,Regional mexicano
+Banda,Regional mexicano
+Corridos,Regional mexicano
+Corridos tumbados,Regional mexicano
+Sierreño,Regional mexicano
+Huapango,Regional mexicano
+Samba,Brasil
+Pagode,Brasil
+Bossa nova,Brasil
+MPB,Brasil
+Tropicália,Brasil
+Axé,Brasil
+Forró,Brasil
+Sertanejo,Brasil
+Reggae,Reggae y Ska
+Roots reggae,Reggae y Ska
+Dub,Reggae y Ska
+Lovers rock,Reggae y Ska
+Ragga,Reggae y Ska
+Ska,Reggae y Ska
+Rocksteady,Reggae y Ska
+2 tone,Reggae y Ska
+Third wave ska,Reggae y Ska
+Afrobeats,Afro y global
+Afrobeat,Afro y global
+Highlife,Afro y global
+Jùjú,Afro y global
+Kwaito,Afro y global
+Kuduro,Afro y global
+Dancehall,Afro y global
+Bouyon,Afro y global
+Zouk,Afro y global
+Soca,Afro y global
+Calypso,Afro y global
+Konpa,Afro y global

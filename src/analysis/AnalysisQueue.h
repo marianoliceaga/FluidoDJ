@@ -5,6 +5,7 @@
 
 #include "audio/AudioEngine.h"
 #include "genre/Discogs.h"
+#include "genre/GenreMemory.h"
 #include "genre/GenreModel.h"
 #include "genre/StyleCatalog.h"
 #include "library/Library.h"
@@ -36,7 +37,9 @@ namespace bati
     "?". Replacing looks the genre up again and keeps the old one when nothing is found.
     The genre's typical tempo settles half or double BPM readings. */
 class AnalysisQueue : public juce::ChangeBroadcaster,
-                      private juce::Thread
+                      private juce::Thread,
+                      private juce::ChangeListener,
+                      private juce::Timer
 {
 public:
     AnalysisQueue (Library&, AudioEngine&);
@@ -91,8 +94,28 @@ public:
     using GenreModel = std::function<genre::Prediction (const std::vector<float>& input)>;
     void setGenreModel (GenreModel);
 
+    /** What the app learns from the Collection (genre/GenreMemory.h), or nullptr. With it,
+        every CLAP embedding the analysis makes is kept, the Collection's own genres vote
+        on new tracks, and while the queue is idle the thread embeds tracks with an own
+        genre (up to learnPerFamily a family) so the vote has examples. */
+    void setGenreMemory (genre::GenreMemory*);
+    static constexpr int learnPerFamily = 400;
+
+    /** Tracks embedded by the idle learning so far (this session). */
+    int getLearned() const { return learned.load(); }
+
 private:
     void run() override;
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    void timerCallback() override;
+
+    /** Embeds one Collection track for the memory, when there is one to do. Analysis
+        thread only. Returns false when there was nothing to learn. */
+    bool learnOne();
+
+    /** Retrains the Collection's classifier when its examples changed (idle, throttled).
+        Analysis thread only. */
+    bool trainMemory();
 
     /** A genre for a track whose tags have none, from Discogs: once per artist and
         title per session, and only with the lookup on. Analysis thread only. */
@@ -131,6 +154,13 @@ private:
     std::function<bool()> onlineAllowed; // guarded by lock
     GenreLookup genreLookup;             // guarded by lock
     GenreModel genreModel;               // guarded by lock
+    bool defaultGenreModel = true;       // guarded by lock
+    genre::GenreMemory* memory = nullptr; // guarded by lock (set once, before use)
+    juce::Array<juce::File> toLearn;     // analysis thread only
+    juce::StringArray learnFailed;       // analysis thread only
+    juce::uint32 toLearnRefreshed = 0;   // analysis thread only
+    juce::uint32 lastTrained = 0;        // analysis thread only
+    std::atomic<int> learned { 0 };
     juce::StringArray triedOnline;    // analysis thread only
 
     JUCE_DECLARE_WEAK_REFERENCEABLE (AnalysisQueue)

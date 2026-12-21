@@ -103,6 +103,13 @@ Database::Statement& Database::Statement::bindNull (int index)
     return *this;
 }
 
+Database::Statement& Database::Statement::bind (int index, const juce::MemoryBlock& value)
+{
+    if (stmt != nullptr)
+        sqlite3_bind_blob (stmt, index, value.getData(), (int) value.getSize(), SQLITE_TRANSIENT);
+    return *this;
+}
+
 bool Database::Statement::step()
 {
     return stmt != nullptr && sqlite3_step (stmt) == SQLITE_ROW;
@@ -142,6 +149,15 @@ juce::int64 Database::Statement::getInt (int column) const
 double Database::Statement::getDouble (int column) const
 {
     return stmt != nullptr ? sqlite3_column_double (stmt, column) : 0.0;
+}
+
+juce::MemoryBlock Database::Statement::getBlob (int column) const
+{
+    if (stmt == nullptr)
+        return {};
+    const auto* data = sqlite3_column_blob (stmt, column);
+    const auto size = sqlite3_column_bytes (stmt, column);
+    return data != nullptr && size > 0 ? juce::MemoryBlock (data, (size_t) size) : juce::MemoryBlock();
 }
 
 } // namespace bati

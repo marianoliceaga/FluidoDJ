@@ -2,6 +2,8 @@
 
 #include "genre/GenreFeatures.h"
 
+#include <algorithm>
+#include <cmath>
 #include <map>
 
 namespace bati::genre
@@ -24,6 +26,22 @@ juce::String tagTextForFamily (const juce::String& family)
         { "Latino y urbano", "Latin" },
         { "Afro y global", "Afrobeats" },
         { "Hip-hop y R&B", "Hip-Hop" },
+        { "Pop", "Pop" },
+        { "Rock", "Rock" },
+        { "Punk, Emo y Post-punk", "Punk" },
+        { "Metal", "Metal" },
+        { "Synth y Dark Wave", "Synthwave" },
+        { "Soul y Funk", "Soul" },
+        { "Jazz y Blues", "Jazz" },
+        { "Folk y Country", "Folk" },
+        { "Ambient y Downtempo", "Ambient" },
+        { "IDM y Experimental", "IDM" },
+        { "Cumbia y Cuarteto", "Cumbia" },
+        { "Tropical y Caribe", "Salsa" },
+        { "Folklore y Tango", "Folklore" },
+        { "Regional mexicano", "Regional Mexicano" },
+        { "Brasil", "MPB" },
+        { "Reggae y Ska", "Reggae" },
         { juce::String::fromUTF8 ("Tango Electr\xc3\xb3nico"), juce::String::fromUTF8 ("Tango Electr\xc3\xb3nico") },
     };
     const auto it = tags.find (family);
@@ -44,7 +62,7 @@ Prediction predict (const std::vector<float>& features, const ModelData& m)
     return m.featureVersion == featureVersion ? runModel (features, m) : Prediction {};
 }
 
-Prediction runModel (const std::vector<float>& features, const ModelData& m)
+std::vector<std::pair<juce::String, double>> runModelProbabilities (const std::vector<float>& features, const ModelData& m)
 {
     const auto inputs = (int) m.mean.size();
     const auto classes = (int) m.classes.size();
@@ -84,10 +102,22 @@ Prediction runModel (const std::vector<float>& features, const ModelData& m)
     for (auto& l : logits)
         total += (l = std::exp (l - top));
 
-    const auto best = (int) (std::max_element (logits.begin(), logits.end()) - logits.begin());
+    std::vector<std::pair<juce::String, double>> out;
+    for (int c = 0; c < classes; ++c)
+        out.emplace_back (juce::String::fromUTF8 (m.classes[(size_t) c]), logits[(size_t) c] / total);
+    std::sort (out.begin(), out.end(), [] (const auto& a, const auto& b) { return a.second > b.second; });
+    return out;
+}
+
+Prediction runModel (const std::vector<float>& features, const ModelData& m)
+{
+    const auto probabilities = runModelProbabilities (features, m);
+    if (probabilities.empty())
+        return {};
+
     Prediction p;
-    p.family = juce::String::fromUTF8 (m.classes[(size_t) best]);
-    p.confidence = logits[(size_t) best] / total;
+    p.family = probabilities.front().first;
+    p.confidence = probabilities.front().second;
     p.sure = p.confidence >= m.writeThreshold;
     return p;
 }

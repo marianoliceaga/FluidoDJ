@@ -26,6 +26,8 @@ AnalysisQueue::AnalysisQueue (Library& l, AudioEngine& e)
 
 AnalysisQueue::~AnalysisQueue()
 {
+    library.removeChangeListener (this);
+    stopTimer();
     cancelAll();
     signalThreadShouldExit();
     wakeUp.signal();
@@ -78,6 +80,96 @@ void AnalysisQueue::setGenreModel (GenreModel model)
 {
     const juce::ScopedLock sl (lock);
     genreModel = std::move (model);
+    defaultGenreModel = false;
+}
+
+void AnalysisQueue::setGenreMemory (genre::GenreMemory* m)
+{
+    {
+        const juce::ScopedLock sl (lock);
+        memory = m;
+    }
+    library.removeChangeListener (this);
+    if (m != nullptr)
+    {
+        m->updateLabels (library.getTracks());
+        library.addChangeListener (this);
+    }
+}
+
+void AnalysisQueue::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    startTimer (2000); // scans send many changes: take the labels once they settle
+}
+
+void AnalysisQueue::timerCallback()
+{
+    stopTimer();
+    genre::GenreMemory* m = nullptr;
+    {
+        const juce::ScopedLock sl (lock);
+        m = memory;
+    }
+    if (m != nullptr)
+        m->updateLabels (library.getTracks());
+}
+
+bool AnalysisQueue::trainMemory()
+{
+    genre::GenreMemory* m = nullptr;
+    {
+        const juce::ScopedLock sl (lock);
+        m = memory;
+    }
+    // Training takes seconds: at most every ten minutes, and only when idle.
+    const auto now = juce::Time::getMillisecondCounter();
+    if (m == nullptr || (lastTrained != 0 && now - lastTrained < 600000))
+        return false;
+    lastTrained = now;
+    return m->trainIfChanged();
+}
+
+bool AnalysisQueue::learnOne()
+{
+    genre::GenreMemory* m = nullptr;
+    {
+        const juce::ScopedLock sl (lock);
+        m = memory;
+    }
+    if (m == nullptr || ! genre::clap::isAvailable())
+        return false;
+
+    // The list is cheap to make; take it again now and then for new tags and files.
+    const auto now = juce::Time::getMillisecondCounter();
+    if (toLearn.isEmpty() ? now - toLearnRefreshed > 60000 : now - toLearnRefreshed > 600000)
+    {
+        toLearn = m->tracksToLearn (learnPerFamily);
+        toLearnRefreshed = now;
+    }
+
+    while (! toLearn.isEmpty())
+    {
+        const auto file = toLearn.removeAndReturn (0);
+        if (learnFailed.contains (file.getFullPathName()) || m->hasEmbedding (file) || ! file.existsAsFile())
+            continue;
+
+        auto embedding = genre::clap::embedFile (file, formats);
+        if (embedding.empty())
+        {
+            learnFailed.add (file.getFullPathName());
+            continue;
+        }
+
+        ++learned;
+        juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, e = std::move (embedding)]
+        {
+            if (auto* queue = weak.get())
+                if (queue->memory != nullptr && queue->library.findTrack (file) != nullptr)
+                    queue->memory->remember (file, e);
+        });
+        return true;
+    }
+    return false;
 }
 
 AnalysisQueue::GenreGuess AnalysisQueue::resolveGenre (const TrackInfo& info, const juce::File& file,
@@ -97,14 +189,27 @@ AnalysisQueue::GenreGuess AnalysisQueue::resolveGenre (const TrackInfo& info, co
     else
     {
         GenreModel model;
+        genre::GenreMemory* m = nullptr;
+        bool useDefault = false;
         {
             const juce::ScopedLock sl (lock);
             model = genreModel;
+            m = memory;
+            useDefault = defaultGenreModel;
         }
 
         if (model != nullptr)
         {
-            const auto prediction = model (features());
+            const auto input = features();
+            if (m != nullptr && (int) input.size() == genre::clap::embeddingSize)
+                juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, input]
+                {
+                    if (auto* queue = weak.get())
+                        if (queue->memory != nullptr && queue->library.findTrack (file) != nullptr)
+                            queue->memory->remember (file, input);
+                });
+
+            const auto prediction = useDefault ? genre::predictWithBestModel (input, m, file) : model (input);
             if (const auto text = prediction.tagText(); text.isNotEmpty())
                 guess = { text, prediction.sure ? "FluidoDJ" : "FluidoDJ?", {}, true, {} };
         }
@@ -397,7 +502,8 @@ void AnalysisQueue::run()
         if (file == juce::File())
         {
             working = false;
-            wakeUp.wait (500);
+            if (! learnOne() && ! trainMemory())
+                wakeUp.wait (500);
             continue;
         }
 

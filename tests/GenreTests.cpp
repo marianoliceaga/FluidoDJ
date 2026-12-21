@@ -1,6 +1,11 @@
 #include <juce_core/juce_core.h>
 
+#include <random>
+
 #include "genre/ClapGenre.h"
+#include "genre/ClapText.h"
+#include "genre/GenreMemory.h"
+#include "library/Database.h"
 #include "genre/Discogs.h"
 #include "genre/GenreFeatures.h"
 #include "genre/GenreModel.h"
@@ -29,7 +34,9 @@ public:
         expectEquals (families().joinIntoString ("|"),
                       u ("House|Minimal|Disco y afines|Techno|Trance|Breakbeats|Electro|UK Bass y Club|"
                          "Drum & Bass|Hard Dance|EDM y Crossover|Latino y urbano|Afro y global|Hip-hop y R&B|"
-                         "Tango Electr\xc3\xb3nico|Otros"));
+                         "Pop|Rock|Punk, Emo y Post-punk|Metal|Synth y Dark Wave|Soul y Funk|Jazz y Blues|"
+                         "Folk y Country|Ambient y Downtempo|IDM y Experimental|Cumbia y Cuarteto|Tropical y Caribe|"
+                         "Folklore y Tango|Regional mexicano|Brasil|Reggae y Ska|Tango Electr\xc3\xb3nico|Otros"));
 
         beginTest ("every style once, whatever the spelling");
         {
@@ -44,11 +51,11 @@ public:
                 }
             expectEquals (keys.size(), total);
 
-            expectEquals (familyOf ("Synth Pop"), juce::String ("Disco y afines"));
+            expectEquals (familyOf ("Synth Pop"), juce::String ("Pop"));
             expectEquals (familyOf ("Hip Hop"), juce::String ("Hip-hop y R&B"));
             expectEquals (familyOf ("Reggaeton"), juce::String ("Latino y urbano"));
             expectEquals (familyOf ("trap latino"), juce::String ("Latino y urbano"));
-            expectEquals (familyOf ("Bachata"), juce::String (otherFamily));
+            expectEquals (familyOf ("Bachata"), juce::String ("Tropical y Caribe"));
             expect (familyOf ("desconocido").isEmpty());
         }
 
@@ -88,7 +95,7 @@ public:
             expect (has (neighbours ("Bass House"), { "uk garage", "bassline" }));
             expectEquals (neighbours ("vallenato").joinIntoString ("|"), juce::String ("cumbia|cumbia colombiana"));
             expect (neighbours ("cumbia").contains ("vallenato"));
-            expectEquals (neighbours ("Cumbia Villera").joinIntoString ("|"), juce::String ("cumbia|cumbia argentina|rkt|turreo"));
+            expect (has (neighbours ("Cumbia Villera"), { "cumbia", "cumbia argentina", "rkt", "turreo" }));
             expect (neighbours ("desconocido").isEmpty());
         }
 
@@ -139,17 +146,20 @@ public:
                 { "Hip-Hop/Rap", "Hip-hop y R&B" },
                 { "R&B", "Hip-hop y R&B" },
                 { "Reggaet\xc3\xb3n", "Latino y urbano" },
-                { "Cumbia", "Latino y urbano" },
+                { "Cumbia", "Cumbia y Cuarteto" },
+                { "Cumbia Villera", "Cumbia y Cuarteto" },
+                { "Cuarteto", "Cumbia y Cuarteto" },
                 { "Latin", "Latino y urbano" },
                 { "Latin Trap", "Latino y urbano" },
                 { "Drum & Bass", "Drum & Bass" },
                 { "Psy-Trance", "Trance" },
                 { "Dance & EDM", "EDM y Crossover" },
-                { "Funk / Soul", "Disco y afines" },
+                { "Funk / Soul", "Soul y Funk" },
                 { "Nu-Disco", "Disco y afines" },
                 { "Dubstep", "UK Bass y Club" },
                 { "Hardstyle", "Hard Dance" },
-                { "Reggae", "Afro y global" },
+                { "Reggae", "Reggae y Ska" },
+                { "Roots Reggae", "Reggae y Ska" },
                 { "Electro", "Electro" },
                 { "Nu Rave", "Electro" },
                 { "Breakbeats", "Breakbeats" },
@@ -164,10 +174,32 @@ public:
                 { "Tango Electronico", "Tango Electr\xc3\xb3nico" },
                 { "Electro Tango", "Tango Electr\xc3\xb3nico" },
                 { "Electronic Tango", "Tango Electr\xc3\xb3nico" },
-                { "Tango", "Otros" },
+                { "Tango", "Folklore y Tango" },
+                { "Folklore Argentino", "Folklore y Tango" },
                 { "Hip Hop", "Hip-hop y R&B" },
-                { "Rock", "Otros" },
-                { "Jazz", "Otros" },
+                { "Rock", "Rock" },
+                { "Alternative Rock", "Rock" },
+                { "Indie", "Rock" },
+                { "Heavy Metal", "Metal" },
+                { "Melodic Death Metal", "Metal" },
+                { "Pop Punk", "Punk, Emo y Post-punk" },
+                { "Post-Punk", "Punk, Emo y Post-punk" },
+                { "Pop", "Pop" },
+                { "K-Pop", "Pop" },
+                { "Synthwave", "Synth y Dark Wave" },
+                { "EBM", "Synth y Dark Wave" },
+                { "Ambient", "Ambient y Downtempo" },
+                { "Trip-Hop", "Ambient y Downtempo" },
+                { "IDM", "IDM y Experimental" },
+                { "Country", "Folk y Country" },
+                { "Salsa", "Tropical y Caribe" },
+                { "Corridos Tumbados", "Regional mexicano" },
+                { "Bossa Nova", "Brasil" },
+                { "Neo-Soul", "Soul y Funk" },
+                { "Smooth Jazz", "Jazz y Blues" },
+                { "Blues", "Jazz y Blues" },
+                { "Jazz", "Jazz y Blues" },
+                { "Polka", "Otros" },
                 { "Electronic", "" },
                 { "", "" },
             };
@@ -315,6 +347,139 @@ public:
             expect (! p.sure);
 
             expect (genre::predict (std::vector<float> (3, 0.0f), m).family.isEmpty(), "wrong size");
+        }
+
+        beginTest ("zero-shot genres: every family of the table, and a genre's own text finds it");
+        {
+            const auto& genres = genre::clap::textGenres();
+            expect (genres.size() > 400);
+            const auto table = styles::families();
+            for (const auto& g : genres)
+            {
+                expect (table.contains (juce::String::fromUTF8 (g.family)), g.name);
+                expectEquals ((int) g.values.size(), genre::clap::embeddingSize, g.name);
+            }
+
+            const auto asAudio = [&] (const char* name)
+            {
+                for (const auto& g : genres)
+                    if (juce::String (g.name) == name)
+                    {
+                        std::vector<float> e;
+                        for (auto v : g.values)
+                            e.push_back (v * g.scale);
+                        return e;
+                    }
+                return std::vector<float>();
+            };
+            for (const auto* name : { "Techno", "Heavy metal", "Cumbia", "Bossa nova" })
+            {
+                const auto z = genre::clap::zeroShot (asAudio (name));
+                expectEquals (z.genre, juce::String (name));
+                expect (! z.families.empty() && z.families.front().second > 0.0);
+            }
+            expect (genre::clap::zeroShot (std::vector<float> (3, 1.0f)).genre.isEmpty(), "wrong size");
+        }
+
+        beginTest ("the Collection's memory: kept in the database, own genres vote, guesses don't");
+        {
+            using genre::GenreMemory;
+            const auto dir = juce::File::createTempFile ("memory");
+            dir.createDirectory();
+            const auto dbFile = dir.getChildFile ("library.db");
+
+            // Two clusters of embeddings: "techno" near axis 0, "rock" near axis 1.
+            std::mt19937 rng (3);
+            std::normal_distribution<float> noise (0.0f, 0.05f);
+            const auto around = [&] (int axis)
+            {
+                std::vector<float> e ((size_t) genre::clap::embeddingSize);
+                for (auto& v : e)
+                    v = noise (rng);
+                e[(size_t) axis] += 1.0f;
+                return e;
+            };
+
+            std::vector<TrackInfo> tracks;
+            {
+                Database db (dbFile.getFullPathName());
+                GenreMemory memory (db, 7);
+                for (int i = 0; i < 40; ++i)
+                {
+                    TrackInfo t;
+                    t.file = dir.getChildFile ("t" + juce::String (i) + ".mp3");
+                    t.artist = "Artist " + juce::String (i % 8);
+                    t.genre = i % 2 == 0 ? "Techno" : "Indie Rock";
+                    if (i == 38)
+                        t.genreSource = "FluidoDJ?"; // a guess: never an example
+                    tracks.push_back (t);
+                    if (i < 36)
+                        memory.remember (t.file, around (i % 2));
+                }
+                memory.updateLabels (tracks);
+                expectEquals (memory.counts().labelled, 39);
+                expectEquals (memory.counts().learned, 36);
+                expectEquals (memory.tracksToLearn (300).size(), 3); // 36, 37, 39 (38 is a guess)
+                expectEquals (memory.tracksToLearn (18).size(), 0);  // both families have 18
+            }
+
+            Database db (dbFile.getFullPathName());
+            GenreMemory memory (db, 7);
+            memory.updateLabels (tracks);
+            expectEquals (memory.counts().learned, 36, "read back from the database");
+
+            const auto rock = memory.vote (around (1));
+            expect (! rock.isEmpty());
+            expectEquals (rock.families.front().first, juce::String ("Rock"));
+            expectEquals (memory.vote (around (0)).families.front().first, juce::String ("Techno"));
+
+            GenreMemory otherEncoder (db, 8);
+            otherEncoder.updateLabels (tracks);
+            expect (otherEncoder.vote (around (1)).isEmpty(), "embeddings of another encoder are ignored");
+
+            expect (memory.classify (around (1)).isEmpty(), "not trained yet");
+            expect (memory.trainIfChanged());
+            expect (! memory.trainIfChanged(), "nothing changed since");
+            expectEquals (memory.classify (around (1)).families.front().first, juce::String ("Rock"));
+            expectEquals (memory.classify (around (0)).families.front().first, juce::String ("Techno"));
+
+            memory.forget (tracks[0].file);
+            expectEquals (memory.counts().learned, 35);
+            dir.deleteRecursively();
+        }
+
+        beginTest ("mixing the classifier, zero-shot and the Collection");
+        {
+            const std::vector<std::pair<juce::String, double>> classifier {
+                { "Otros", 0.7 }, { "Techno", 0.2 }, { "House", 0.1 } };
+            genre::clap::ZeroShot zero;
+            zero.families = { { "Rock", 0.6 }, { "Metal", 0.3 }, { "Techno", 0.1 } };
+
+            // Alone, the classifier's "Otros" goes to Rock and Metal as zero-shot sees them.
+            const auto alone = genre::mixOpinions (classifier, zero, {}, 0.8);
+            expectEquals (alone.family, juce::String ("Rock"));
+            expectWithinAbsoluteError (alone.confidence, 0.7 * 0.6 / 0.9, 1e-9);
+            expect (! alone.sure);
+
+            // The Collection says it's dance music: the classifier picks which.
+            genre::GenreMemory::Vote dance;
+            dance.families = { { "Techno", 0.5 }, { "House", 0.4 }, { "Metal", 0.1 } };
+            const auto gated = genre::mixOpinions (classifier, zero, dance, 0.8);
+            expectEquals (gated.family, juce::String ("Techno"));
+            expectWithinAbsoluteError (gated.confidence, 0.9 * 2.0 / 3.0, 1e-9);
+
+            // The Collection says Metal, which the classifier doesn't know.
+            genre::GenreMemory::Vote metal;
+            metal.families = { { "Metal", 0.8 }, { "Techno", 0.2 } };
+            const auto m = genre::mixOpinions (classifier, zero, metal, 0.8);
+            expectEquals (m.family, juce::String ("Metal"));
+            expect (m.sure == (0.8 >= genre::blend().writeThreshold));
+
+            // Zero-shot alone is never written.
+            const auto z = genre::mixOpinions ({}, zero, {}, 0.8);
+            expectEquals (z.family, juce::String ("Rock"));
+            expect (! z.sure);
+            expect (genre::mixOpinions ({}, {}, {}, 0.8).family.isEmpty());
         }
 
         beginTest ("tag text maps back to its family");

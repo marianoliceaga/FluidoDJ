@@ -1,5 +1,7 @@
 #pragma once
 
+#include "genre/ClapText.h"
+#include "genre/GenreMemory.h"
 #include "genre/GenreModel.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -47,6 +49,31 @@ Prediction predict (const std::vector<float>& embedding);
 
 namespace bati::genre
 {
+
+/** How the three CLAP opinions are put together (measured on the user's library with
+    tools/genre/eval_genre.py, see docs/GENRE.md):
+      - with the Collection's opinion (the classifier trained on the PC, or its closest
+        tracks' vote until that has trained): the Collection decides how much goes to the
+        shipped classifier's families, and the shipped classifier splits that share among
+        them; other families keep the Collection's probability ("gated");
+      - without it: the shipped classifier, its "Otros" share split over the families it
+        doesn't know (Pop, Rock, Metal, ...) as zero-shot ranks them;
+      - without a classifier either: zero-shot alone, never written to the tags. */
+struct Blend
+{
+    double writeThreshold; // with the Collection; the classifier alone uses its own
+};
+
+const Blend& blend();
+
+/** The rules above, from the three opinions (any of them may be empty). */
+Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& classifier,
+                        const clap::ZeroShot&, const GenreMemory::Vote& collection,
+                        double classifierThreshold);
+
+/** The mix above for a CLAP embedding; `self` (the track itself) is left out of the
+    Collection's vote. Without CLAP it is predictWithBestModel (input). */
+Prediction predictWithBestModel (const std::vector<float>& input, const GenreMemory* memory, const juce::File& self = {});
 
 /** What the best model the app has needs: CLAP's embedding when CLAP is available (and
     the audio is long enough), else genre::extract()'s features. */

@@ -6,6 +6,7 @@
 #include "audio/AudioEngine.h"
 #include "i18n/Localisation.h"
 #include "analysis/AnalysisQueue.h"
+#include "genre/ClapGenre.h"
 #include "library/Database.h"
 #include "library/History.h"
 #include "library/Library.h"
@@ -229,6 +230,8 @@ public:
         history->beginSession();
         playTracker = std::make_unique<PlayTracker> (*audioEngine, *history);
         analysis = std::make_unique<AnalysisQueue> (*library, *audioEngine);
+        genreMemory = std::make_unique<genre::GenreMemory> (*database, genre::clap::embeddingVersion);
+        analysis->setGenreMemory (genreMemory.get());
         analysis->setOnlineGenreLookup ([s = settings.get()] { return discogs::isAvailable() && s->getOnlineGenreLookup(); });
         streaming = std::make_unique<StreamingService> (*audioEngine);
 
@@ -320,6 +323,7 @@ public:
         mainWindow = nullptr;
         streaming = nullptr;
         analysis = nullptr;
+        genreMemory = nullptr;
         playTracker = nullptr;
         history = nullptr;
         library = nullptr;
@@ -354,6 +358,7 @@ private:
     std::unique_ptr<Library> library;
     std::unique_ptr<History> history;
     std::unique_ptr<PlayTracker> playTracker;
+    std::unique_ptr<genre::GenreMemory> genreMemory;
     std::unique_ptr<AnalysisQueue> analysis;
     std::unique_ptr<StreamingService> streaming;
     std::unique_ptr<MainWindow> mainWindow;

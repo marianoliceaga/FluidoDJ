@@ -1,4 +1,8 @@
 #include "genre/ClapGenre.h"
+
+#include "genre/StyleCatalog.h"
+
+#include <map>
 #include "audio/TrackRepair.h"
 
 #include "genre/GenreFeatures.h"
@@ -238,9 +242,100 @@ std::vector<float> modelInputFromFile (const juce::File& file, juce::AudioFormat
 
 Prediction predictWithBestModel (const std::vector<float>& input)
 {
-    if ((int) input.size() == clap::embeddingSize && clap::isAvailable())
-        return clap::predict (input);
-    return isModelAvailable() ? predict (input) : Prediction {};
+    return predictWithBestModel (input, nullptr);
+}
+
+const Blend& blend()
+{
+    // From the measurement on the own library (20/12/2026, eval_genre.py, "gated"): from
+    // 0.65, 85 % of the guesses were right, on 15 % of the tracks.
+    static const Blend b { 0.65 };
+    return b;
+}
+
+Prediction predictWithBestModel (const std::vector<float>& input, const GenreMemory* memory, const juce::File& self)
+{
+    if ((int) input.size() != clap::embeddingSize || ! clap::isAvailable())
+        return isModelAvailable() ? predict (input) : Prediction {};
+
+    const auto& m = clap::classifierData();
+    if (m.featureVersion != clap::embeddingVersion)
+        return {};
+
+    // What the Collection says: the classifier trained on it on the PC, or (until that
+    // has run) the closest tracks' vote.
+    auto collection = memory != nullptr ? memory->classify (input) : GenreMemory::Vote {};
+    if (collection.isEmpty() && memory != nullptr)
+        collection = memory->vote (input, self);
+    return mixOpinions (runModelProbabilities (input, m), clap::zeroShot (input), collection, m.writeThreshold);
+}
+
+Prediction mixOpinions (const std::vector<std::pair<juce::String, double>>& classifier,
+                        const clap::ZeroShot& zero, const GenreMemory::Vote& collection,
+                        double classifierThreshold)
+{
+    std::map<juce::String, double> result;
+    double threshold = classifierThreshold;
+
+    std::map<juce::String, double> known; // the shipped classifier's families, without "Otros"
+    double other = 0.0;
+    for (const auto& [family, p] : classifier)
+        (family == styles::otherFamily ? other : known[family]) += p;
+
+    if (! collection.isEmpty())
+    {
+        // Gated: the Collection decides how much goes to the classifier's families, and the
+        // classifier splits that share among them (it knows them better). Families it
+        // doesn't know keep the Collection's own probability.
+        double knownTotal = 0.0;
+        for (const auto& [family, p] : known)
+            knownTotal += p;
+
+        double gate = 0.0;
+        for (const auto& [family, p] : collection.families)
+        {
+            if (known.count (family) > 0)
+                gate += p;
+            else
+                result[family] += p;
+        }
+        for (const auto& [family, p] : known)
+            result[family] += knownTotal > 0.0 ? gate * p / knownTotal : 0.0;
+        threshold = blend().writeThreshold;
+    }
+    else
+    {
+        // The classifier alone: its "Otros" goes to the families it never learned, as
+        // zero-shot sees them.
+        result = known;
+        double unknownTotal = 0.0;
+        for (const auto& [family, p] : zero.families)
+            if (known.count (family) == 0)
+                unknownTotal += p;
+        for (const auto& [family, p] : zero.families)
+            if (known.count (family) == 0 && unknownTotal > 0.0 && other > 0.0)
+                result[family] += other * p / unknownTotal;
+        if (unknownTotal <= 0.0 && other > 0.0)
+            result[styles::otherFamily] += other;
+
+        // No classifier either: zero-shot alone, never sure enough to write.
+        if (result.empty())
+        {
+            for (const auto& [family, p] : zero.families)
+                result[family] = p;
+            threshold = 2.0;
+        }
+    }
+
+    if (result.empty())
+        return {};
+
+    const auto best = std::max_element (result.begin(), result.end(), [] (const auto& a, const auto& b) { return a.second < b.second; });
+    Prediction p;
+    p.family = best->first;
+    p.confidence = best->second;
+    p.sure = p.confidence >= threshold;
+    return p;
 }
 
 } // namespace bati::genre

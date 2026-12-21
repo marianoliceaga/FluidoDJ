@@ -54,6 +54,9 @@ Prediction predict (const std::vector<float>& features, const ModelData& = model
     embedding): the caller checks that the model fits them. Empty when the sizes differ. */
 Prediction runModel (const std::vector<float>& inputs, const ModelData&);
 
+/** Every family's probability from a model (best first); empty when the sizes differ. */
+std::vector<std::pair<juce::String, double>> runModelProbabilities (const std::vector<float>& inputs, const ModelData&);
+
 /** The genre tag text for a family (see Prediction::tagText). */
 juce::String tagTextForFamily (const juce::String& family);
 

@@ -157,6 +157,8 @@ private:
     void showPlaylistMenu (juce::int64 id, bool folder);
     void showExplorerMenu (const juce::File&);
     void askName (const juce::String& title, const juce::String& initial, std::function<void (juce::String)>);
+    /** Writes a genre chosen by hand into the files' tags and the library (as their own). */
+    void setGenre (const juce::Array<juce::File>&, const juce::String& genre);
     void importPlaylists (juce::int64 parent);
     void exportPlaylist (juce::int64 id, bool m3u);
     /** Adds files to a playlist, and files not in the Collection to it. */
