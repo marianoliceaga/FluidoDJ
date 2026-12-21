@@ -230,7 +230,7 @@ public:
         history->beginSession();
         playTracker = std::make_unique<PlayTracker> (*audioEngine, *history);
         analysis = std::make_unique<AnalysisQueue> (*library, *audioEngine);
-        genreMemory = std::make_unique<genre::GenreMemory> (*database, genre::clap::embeddingVersion);
+        genreMemory = std::make_unique<genre::GenreMemory> (*database, genre::clap::collectionVersion);
         analysis->setGenreMemory (genreMemory.get());
         analysis->setOnlineGenreLookup ([s = settings.get()] { return discogs::isAvailable() && s->getOnlineGenreLookup(); });
         streaming = std::make_unique<StreamingService> (*audioEngine);

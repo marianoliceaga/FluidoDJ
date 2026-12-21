@@ -51,7 +51,8 @@ public:
         bool isEmpty() const { return families.empty(); }
     };
 
-    /** The families of the closest learned tracks, weighted by similarity. Empty when
+    /** The families of the closest learned tracks (cosine of the first 512 numbers),
+        weighted by similarity. Empty when
         fewer than minExamples tracks are learned. `except` leaves a track out (itself). */
     Vote vote (const std::vector<float>& embedding, const juce::File& except = {}) const;
 
@@ -70,7 +71,7 @@ public:
 private:
     struct Entry
     {
-        std::vector<float> unit;   // normalised embedding
+        std::vector<float> unit;   // the example: its first 512 numbers normalised, the rest as given
         juce::String family;       // empty = not labelled
         juce::String artist;
     };

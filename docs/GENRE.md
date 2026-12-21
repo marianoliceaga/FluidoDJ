@@ -197,12 +197,13 @@ respaldo.
   Apache 2.0, que permite el uso comercial) convierte cada ventana de 10 segundos en una huella
   de 512 números. Una red chica entrenada por nosotros (`src/genre/ClapModelData.cpp`) elige la
   familia a partir de la huella. La app toma hasta tres ventanas de los 30 segundos del medio,
-  a 48 kHz, y promedia las huellas.
+  a 48 kHz, y promedia las huellas. Desde el 21/12/2026 toma además seis ventanas repartidas
+  entre el 20 % y el 80 % del tema, que usa solo la Colección (ver más abajo).
 - **Cómo corre.** Con ONNX Runtime 1.32 (Microsoft, MIT), que se baja al compilar desde su
   paquete oficial de NuGet. `onnxruntime.dll` se carga recién cuando hace falta: si falta ella,
   el runtime de Visual C++ o el modelo, la app arranca igual y usa el modelo anterior. Corre en
   un solo hilo, el del análisis (prioridad baja), para no competir con el audio en vivo:
-  unos 2,7 segundos por tema.
+  unos 2,7 segundos por tema con las tres ventanas del medio, unos 8 con las nueve.
 - **El archivo del modelo.** `clap_audio.onnx` (69 MB) va al lado de `FluidoDJ.exe`. No se sube
   al repositorio: lo generan `tools/genre/clap_export.py` (exporta el codificador con su etapa
   de espectrograma, comprobando que da lo mismo que el original) y `tools/genre/clap_fp16.py`
@@ -239,12 +240,15 @@ La detección sin conexión ahora junta tres opiniones sobre la huella CLAP del 
    de código). La app compara la huella del tema con todas y suma las de cada familia
    (`genre/ClapText.h`). Así reconoce géneros sin un solo tema de ejemplo. Con géneros de nombre
    raro (Midwest emo, Tweepop) el texto ayuda poco: el modelo no los conoce.
-3. **La Colección del usuario** (`genre/GenreMemory.h`). Cada huella que calcula el análisis se
-   guarda en la biblioteca (tabla `genre_embeddings`, 512 bytes por tema). Los temas cuyo género
+3. **La Colección del usuario** (`genre/GenreMemory.h`). Aprende de las seis ventanas repartidas
+   (el promedio de sus huellas y cuánto varían, `clap::collectionView`); el clasificador de
+   fábrica y el texto siguen escuchando el medio. Cada ejemplo se guarda en la biblioteca (tabla
+   `genre_embeddings`, 1 KB por tema; los de la versión anterior, solo con el medio, se ignoran y
+   se vuelven a calcular). Los temas cuyo género
    vino con el archivo o se puso a mano votan, con sus 15 vecinos más parecidos, por la familia de
    un tema nuevo. Las adivinanzas de la app y los géneros de Discogs no cuentan. Mientras la cola
    de análisis está quieta, la app calcula la huella de hasta 400 temas con género propio por
-   familia (repartidos entre artistas), unos 3 segundos cada uno, para tener ejemplos. Con menos
+   familia (repartidos entre artistas), unos 8 segundos cada uno, para tener ejemplos. Con menos
    de 30 ejemplos la Colección no vota.
 
 **Cómo se juntan** (elegido por la medición de abajo). Con la Colección entrenada, ella decide
@@ -308,7 +312,7 @@ eso el umbral pasó a 0,80 (2,5 % de los temas, 92 % de aciertos en el grupo de 
 | Qué se probó | Acierto | Resultado |
 |---|---|---|
 | La app (30 s del medio) | 45,7 % | Base |
-| La Colección escucha 6 tramos del 20 % al 80 % (promedio y variación); la fábrica, el medio | **48,6 %** | Rock pasa de 19 % a 40 %; el análisis tarda 3 veces más (9 tramos) |
+| La Colección escucha 6 tramos del 20 % al 80 % (promedio y variación); la fábrica, el medio | **48,6 %** | Rock pasa de 19 % a 40 %; el análisis tarda 3 veces más (9 tramos). **Es lo que hace la app desde el 21/12/2026** |
 | Lo mismo con 3 del medio + 3 repartidos (2 veces más lento) | 46,5 % | No alcanza |
 | Todo con 6 tramos repartidos (la fábrica con los 2 centrales) | 42,1 % | La fábrica necesita el medio, como se entrenó |
 | Sumar tempo, pulso, graves y dinámica | 46,8 % | Diferencia chica, dentro del ruido |
