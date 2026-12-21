@@ -57,7 +57,7 @@ public:
     double getInterfaceScale() const;
     void setInterfaceScale (double);
 
-    /** Hotcue / loop / FX rows of a deck folded away by the user. */
+    /** Hotcue / loop rows of a deck folded away by the user. */
     bool getDeckRowsFolded (int deck) const;
     void setDeckRowsFolded (int deck, bool);
 

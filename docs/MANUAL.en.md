@@ -91,7 +91,7 @@ or Q/W act on that deck. Click a deck or press `Tab` to switch.
 BPM, key, CUE, PLAY, SYNC, MASTER, KEY, Load and the track's waveform) and no mixer, as in
 Traktor's Browser layout. Handy for preparing a set. Press it again to go back.
 
-The window adapts to small screens (down to 1366×768): on a laptop the hotcue, loop and FX
+The window adapts to small screens (down to 1366×768): on a laptop the hotcue and loop
 rows of each deck become tabs.
 
 ## Decks
@@ -188,8 +188,17 @@ mark it. Both can be mapped to a key or a MIDI control.
 
 ### Effects
 
-One effect unit per deck, after the channel fader (the tails of delay and reverb keep sounding
-when you pull the fader down).
+Two effect units, **FX 1** and **FX 2**, sit in a row on top of the mixer. Each has its
+on/off button, effect, Dry/Wet and parameter. Every channel (deck A, deck B and AlbumWall)
+has **1** and **2** buttons next to its CUE button: lit, the channel goes through that unit.
+A channel in both goes through FX 1, then FX 2. Deck A starts in FX 1 and deck B in FX 2;
+AlbumWall starts in neither.
+
+The units are after the channel faders (the tails of delay and reverb keep sounding when
+you pull the fader down or take the channel out of the unit). Delay, Gater and Beatmasher
+follow the tempo of the sync master; with none, of the channel in the unit that plays (the
+louder one when several do). The letter next to each unit (A, B or AW) shows whose tempo
+it follows. Take Over and Back to AlbumWall carry the FX assignment along with the track.
 
 | Effect | Parameter |
 |---|---|
@@ -199,8 +208,8 @@ when you pull the fader down).
 | Beatmasher | Length of the repeated slice (1 to 1/8 beat) |
 | Gater | Gate rhythm on the grid (1/2 to 1/16 beat) |
 
-Keys: `F` on/off, `G` next effect, `A` / `D` Dry/Wet, `Y` / `U` parameter. Double-click a
-knob to reset it.
+Keys (they drive FX 1 when deck A has the focus and FX 2 when deck B has it): `F` on/off,
+`G` next effect, `A` / `D` Dry/Wet, `Y` / `U` parameter. Double-click a control to reset it.
 
 ## Mixer
 
@@ -601,7 +610,7 @@ The same layout on every controller, as far as its controls allow:
 | **SHIFT + LOAD** | **AlbumWall: Take Over / Back** |
 | LOOP IN / OUT, RELOOP/EXIT, 4 BEAT | Loop in, loop out, loop on/off |
 | CUE/LOOP CALL ◀ ▶ | Beatjump back / forward |
-| FX buttons and knobs | The deck's effect: on/off, next effect, parameter, Dry/Wet |
+| FX buttons and knobs | Left side FX 1, right side FX 2: on/off, next effect, parameter, Dry/Wet |
 
 Pads, by pad mode:
 
@@ -615,9 +624,8 @@ Pads, by pad mode:
 
 Notes by model:
 
-- **DDJ-RB**: SHIFT + pad mode button gives BEAT JUMP. FX1 and FX2 are the effects of deck 1
-  and deck 2.
-- **DDJ-400 / DDJ-FLX4**: the CH SELECT switch sends the BEAT FX to deck 1, deck 2 or both.
+- **DDJ-RB**: SHIFT + pad mode button gives BEAT JUMP. FX1 and FX2 drive FX 1 and FX 2.
+- **DDJ-400 / DDJ-FLX4**: BEAT FX drives FX 1, and the CH SELECT switch assigns deck 1, deck 2 or both to it.
 - **DDJ-200**: no browser, LOAD, trim or master knob (load tracks from the app). Pads are
   hotcues; SHIFT + pad plays the sampler.
 - **DDJ-FLX2**: no browser or LOAD. Pad modes with SHIFT + BEAT SYNC and a pad. **SMART FADER**

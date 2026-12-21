@@ -1486,7 +1486,11 @@ bool AlbumWallController::takeOver()
     if (deck.getTempoRange() < std::abs (tempo))
         deck.setTempoRange (rangeFor (tempo));
     deck.setTempo (tempo);
-    engine.getFx (target).on = false;
+
+    // The FX assignment moves with the track: the deck goes into AlbumWall's FX units
+    // (AlbumWall leaves them when the crossfade is over).
+    for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+        engine.setFxAssigned (target, u, engine.isFxAssigned (AudioEngine::fxAlbumWall, u));
 
     // The deck's channel sounds like AlbumWall's: same EQ, filter and fader, and the gain
     // makes up for the levelling, Normalizar and the crossfader.
@@ -1637,6 +1641,11 @@ bool AlbumWallController::resumeFrom (int deckIndex)
         strip.volume = deckStrip.volume.load();
 
     copySound (deckStrip, strip);
+
+    // The FX assignment moves with the track (the deck leaves its units after the crossfade).
+    for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+        engine.setFxAssigned (AudioEngine::fxAlbumWall, u, engine.isFxAssigned (deckIndex, u));
+
     const auto deckGain = ChannelStrip::faderToGain (deckStrip.volume) * (deckIndex == 0 ? xfA : xfB)
                         * std::pow (10.0, deckStrip.gainDb.load() / 20.0);
     const auto ownGain = ChannelStrip::faderToGain (strip.volume) * side * std::pow (10.0, strip.gainDb.load() / 20.0);
@@ -1670,6 +1679,8 @@ bool AlbumWallController::resumeFrom (int deckIndex)
         for (int v = 0; v < AlbumWallChannel::numVoices; ++v)
             channel.setHandoverGain (v, 1.0);
         deck.setPlaying (false);
+        for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+            engine.setFxAssigned (deckIndex, u, false);
     }
 
     startTimer (100);
@@ -1688,12 +1699,16 @@ void AlbumWallController::finishHandover()
     {
         // AlbumWall lets go of the track (the deck has it) and keeps its plan.
         player->stop();
+        for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+            engine.setFxAssigned (AudioEngine::fxAlbumWall, u, false);
         deck.sendChangeMessage();
     }
     else
     {
         // The deck is free again.
         deck.setPlaying (false);
+        for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+            engine.setFxAssigned (h.deck, u, false);
         deck.setTrack (nullptr);
         engine.setDeckHandoverGain (h.deck, 1.0f);
     }

@@ -319,7 +319,7 @@ void MainComponent::resized()
     //== Decks and mixer: as high as the decks need (less when their rows are folded);
     //   a tall window shares its extra height between them and the library.
     const auto deckNeeds = juce::jmax (deckA.getPreferredHeight(), deckB.getPreferredHeight());
-    const auto rowsShown = deckNeeds >= MixerPanel::getPreferredHeight (compact);
+    const auto rowsShown = ! (deckA.areRowsFolded() && deckB.areRowsFolded());
     auto decksHeight = juce::jmax (deckNeeds, rowsShown ? MixerPanel::getPreferredHeight (compact)
                                                          : MixerPanel::getMinimumHeight());
 

@@ -51,7 +51,25 @@ public:
     Deck& getDeck (int index)                        { return decks[(size_t) index]; }
     ChannelStrip::Params& getChannel (int index)     { return strips[(size_t) index].params; }
     MasterParams& getMaster()                        { return master; }
-    DeckFx::Params& getFx (int index)                { return fx[(size_t) index].params; }
+
+    //== FX units ==================================================================
+    /** Two shared FX units on the mixer. Any channel (deck A, deck B, AlbumWall) can be
+        assigned to either or both, after its fader; a channel in both goes through FX 1,
+        then FX 2. Delay and beat effects follow the sync master's tempo, or else the
+        assigned channel that plays (the louder one when several do). */
+    static constexpr int numFxUnits = 2;
+    enum FxChannel { fxDeckA = 0, fxDeckB, fxAlbumWall, numFxChannels };
+
+    DeckFx::Params& getFxUnit (int unit)             { return fxUnits[(size_t) juce::jlimit (0, numFxUnits - 1, unit)]; }
+    std::atomic<bool>& getFxAssign (int channel, int unit)
+    {
+        return fxAssign[(size_t) juce::jlimit (0, numFxChannels - 1, channel)][(size_t) juce::jlimit (0, numFxUnits - 1, unit)];
+    }
+    bool isFxAssigned (int channel, int unit)        { return getFxAssign (channel, unit).load(); }
+    void setFxAssigned (int channel, int unit, bool on) { getFxAssign (channel, unit) = on; }
+
+    /** The channel a unit takes its tempo from right now (-1: none), for the panel. */
+    int getFxTempoChannel (int unit) const           { return fxTempoChannel[(size_t) juce::jlimit (0, numFxUnits - 1, unit)].load(); }
 
     //== AlbumWall's channel ========================================================
     AlbumWallChannel& getAlbumWall()                 { return albumWall; }
@@ -221,7 +239,21 @@ private:
 
     std::array<Deck, numDecks> decks;
     std::array<ChannelStrip, numDecks> strips;
-    std::array<DeckFx, numDecks> fx;
+    std::array<DeckFx::Params, numFxUnits> fxUnits;
+    std::array<std::array<std::atomic<bool>, numFxUnits>, numFxChannels> fxAssign {};
+    std::array<std::atomic<int>, numFxUnits> fxTempoChannel {};
+    // Signal paths: channels in FX 1 only, FX 2 only, or both (FX 1 then FX 2).
+    enum FxPath { fxPathOne = 0, fxPathTwo, fxPathBoth, numFxPaths };
+    DeckFx fxOne, fxTwo, fxBothOne, fxBothTwo;
+    juce::AudioBuffer<float> fxBuses[numFxPaths];
+    void routeToFx (int channel, const float* left, const float* right, int numSamples) noexcept;
+    void processFx (int numSamples) noexcept;
+    std::array<float, numFxChannels> fxLevel {};
+    std::array<bool, numFxChannels> fxPlaying {};
+    struct BeatClock { double secondsPerBeat = 0.5, beat = 0.0; bool known = false; };
+    static BeatClock beatClockOf (const Deck&) noexcept;
+    BeatClock fxClock (int unit, const float* channelLevels) noexcept;
+    std::array<BeatClock, numFxUnits> lastFxClock {};
     AlbumWallChannel albumWall;
     ChannelStrip albumWallStrip;
     std::atomic<int> albumWallAssign { 0 };

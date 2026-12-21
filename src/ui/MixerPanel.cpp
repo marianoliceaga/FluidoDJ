@@ -39,8 +39,11 @@ MixerPanel::MixerPanel (AudioEngine& e, Localisation& l, AlbumWallController& a)
     channels[0] = std::make_unique<Channel> ([&e] { return e.takePeak (AudioEngine::meterDeckA); });
     channels[1] = std::make_unique<Channel> ([&e] { return e.takePeak (AudioEngine::meterDeckB); });
 
-    setupChannel (*channels[0], engine.getChannel (0), Palette::deckA);
-    setupChannel (*channels[1], engine.getChannel (1), Palette::deckB);
+    setupChannel (*channels[0], engine.getChannel (0), Palette::deckA, AudioEngine::fxDeckA);
+    setupChannel (*channels[1], engine.getChannel (1), Palette::deckB, AudioEngine::fxDeckB);
+
+    for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+        setupFxUnit (u);
 
     auto& masterParams = engine.getMaster();
 
@@ -105,7 +108,7 @@ MixerPanel::~MixerPanel()
 void MixerPanel::setupAlbumWall()
 {
     albumWallChannel = std::make_unique<Channel> ([this] { return engine.takePeak (AudioEngine::meterAlbumWall); });
-    setupChannel (*albumWallChannel, engine.getAlbumWallStrip(), Palette::albumWall);
+    setupChannel (*albumWallChannel, engine.getAlbumWallStrip(), Palette::albumWall, AudioEngine::fxAlbumWall);
 
     albumWallPlay.setColour (juce::TextButton::buttonOnColourId, Palette::albumWall.darker (0.3f));
     albumWallPlay.onClick = [this] { albumWall.playPause(); showAlbumWallState (albumWall.getState()); };
@@ -214,9 +217,104 @@ void MixerPanel::updateHandoverButtons()
 void MixerPanel::timerCallback()
 {
     updateHandoverButtons();
+    refreshFxUnits();
 }
 
-void MixerPanel::setupChannel (Channel& channel, ChannelStrip::Params& params, juce::Colour accent)
+void MixerPanel::setupFxUnit (int unit)
+{
+    auto& ui = fxUnits[(size_t) unit];
+    auto& params = engine.getFxUnit (unit);
+    const auto colour = Palette::accent;
+
+    ui.on.setClickingTogglesState (true);
+    ui.on.setColour (juce::TextButton::buttonOnColourId, colour.darker (0.2f));
+    sync.bind (ui.on, params.on);
+
+    setupFader (ui.wet, juce::Slider::LinearBar, 0.0, 1.0, 0.5);
+    ui.wet.textFromValueFunction = [] (double v) { return "D/W " + juce::String (juce::roundToInt (v * 100.0)) + "%"; };
+    setupFader (ui.amount, juce::Slider::LinearBar, 0.0, 1.0, 0.5);
+    ui.amount.textFromValueFunction = [&params] (double v) { return DeckFx::describeAmount (params.type.load(), (float) v); };
+
+    for (auto* slider : { &ui.wet, &ui.amount })
+    {
+        slider->setTextBoxStyle (juce::Slider::TextBoxLeft, true, 0, 0);
+        slider->setColour (juce::Slider::trackColourId, colour.withAlpha (0.45f));
+    }
+
+    sync.bind (ui.wet, params.dryWet);
+    sync.bind (ui.amount, params.amount);
+
+    ui.type.onChange = [&ui, &params]
+    {
+        if (const auto id = ui.type.getSelectedId(); id > 0)
+            params.type = id - 1;
+        ui.amount.updateText();
+    };
+
+    ui.tempo.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    ui.tempo.setJustificationType (juce::Justification::centred);
+
+    // The old per-deck FX targets now mean FX 1 (deck A, left side) and FX 2 (deck B, right side).
+    setMidiTarget (ui.on, "deck.fx", unit);
+    setMidiTarget (ui.type, "deck.fxNext", unit);
+    setMidiTarget (ui.wet, "fx.wet", unit);
+    setMidiTarget (ui.amount, "fx.amount", unit);
+
+    for (auto* c : std::initializer_list<juce::Component*> { &ui.on, &ui.type, &ui.wet, &ui.amount, &ui.tempo })
+        addAndMakeVisible (c);
+}
+
+void MixerPanel::refreshFxUnits()
+{
+    for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+    {
+        auto& ui = fxUnits[(size_t) u];
+
+        if (const auto type = engine.getFxUnit (u).type.load(); ui.type.getSelectedId() != type + 1)
+        {
+            ui.type.setSelectedId (type + 1, juce::dontSendNotification);
+            ui.amount.updateText();
+        }
+
+        const auto channel = engine.getFxTempoChannel (u);
+        const auto text = channel == AudioEngine::fxDeckA ? juce::String ("A")
+                        : channel == AudioEngine::fxDeckB ? juce::String ("B")
+                        : channel == AudioEngine::fxAlbumWall ? juce::String ("AW")
+                        : juce::String();
+        const auto colour = channel == AudioEngine::fxDeckA ? Palette::deckA
+                          : channel == AudioEngine::fxDeckB ? Palette::deckB
+                          : Palette::albumWall;
+        if (ui.tempo.getText() != text)
+        {
+            ui.tempo.setText (text, juce::dontSendNotification);
+            ui.tempo.setColour (juce::Label::textColourId, colour);
+        }
+    }
+
+    // Assignments can change from the keyboard, MIDI or Take Over.
+    int c = 0;
+    for (auto* channel : { channels[0].get(), channels[1].get(), albumWallChannel.get() })
+    {
+        for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+            channel->fxAssign[(size_t) u].setToggleState (engine.isFxAssigned (c, u), juce::dontSendNotification);
+        ++c;
+    }
+}
+
+void MixerPanel::layoutFxUnit (FxUnit& ui, juce::Rectangle<int> row)
+{
+    ui.on.setBounds (row.removeFromLeft (54));
+    row.removeFromLeft (4);
+    ui.tempo.setBounds (row.removeFromRight (26));
+    row.removeFromRight (2);
+    ui.type.setBounds (row.removeFromLeft (juce::jlimit (90, 120, row.getWidth() / 3)));
+    row.removeFromLeft (4);
+    ui.wet.setBounds (row.removeFromLeft ((row.getWidth() - 4) / 2));
+    row.removeFromLeft (4);
+    ui.amount.setBounds (row);
+}
+
+void MixerPanel::setupChannel (Channel& channel, ChannelStrip::Params& params, juce::Colour accent, int fxChannel)
 {
     using R = Channel::Row;
 
@@ -249,6 +347,17 @@ void MixerPanel::setupChannel (Channel& channel, ChannelStrip::Params& params, j
         row.knob.setColour (juce::Slider::rotarySliderFillColourId, accent);
         addAndMakeVisible (row.label);
         addAndMakeVisible (row.knob);
+    }
+
+    for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+    {
+        auto& b = channel.fxAssign[(size_t) u];
+        b.setButtonText (juce::String (u + 1));
+        b.setClickingTogglesState (true);
+        b.setColour (juce::TextButton::buttonOnColourId, Palette::accent.darker (0.2f));
+        b.setToggleState (engine.isFxAssigned (fxChannel, u), juce::dontSendNotification);
+        b.onClick = [this, &b, fxChannel, u] { engine.setFxAssigned (fxChannel, u, b.getToggleState()); };
+        addAndMakeVisible (b);
     }
 
     channel.cue.setIcon (Icons::headphones());
@@ -301,6 +410,28 @@ void MixerPanel::retranslate()
         for (auto& row : channel->rows)
             if (row.kill != nullptr)
                 row.kill->setTooltip (TRANS ("Kill"));
+
+        for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+            channel->fxAssign[(size_t) u].setTooltip (TRANS ("Send this channel through FX %d").replace ("%d", juce::String (u + 1)));
+    }
+
+    for (int u = 0; u < AudioEngine::numFxUnits; ++u)
+    {
+        auto& ui = fxUnits[(size_t) u];
+        const auto selected = engine.getFxUnit (u).type.load();
+        ui.type.clear (juce::dontSendNotification);
+        for (int t = 0; t < DeckFx::numTypes; ++t)
+            ui.type.addItem (DeckFx::getTypeName (t), t + 1);
+        ui.type.setSelectedId (selected + 1, juce::dontSendNotification);
+
+        const auto keys = u == 0 ? juce::String (" (F)") : juce::String();
+        ui.on.setButtonText ("FX " + juce::String (u + 1));
+        ui.on.setTooltip (TRANS ("FX %d on/off").replace ("%d", juce::String (u + 1)));
+        ui.type.setTooltip (TRANS ("Effect of FX %d").replace ("%d", juce::String (u + 1)));
+        ui.wet.setTooltip (TRANS ("FX Dry/Wet (double-click resets)"));
+        ui.amount.setTooltip (TRANS ("FX parameter (double-click resets)"));
+        ui.tempo.setTooltip (TRANS ("Whose tempo FX %d follows: the sync master, or else the louder channel in it that plays").replace ("%d", juce::String (u + 1)));
+        ui.amount.updateText();
     }
 
     masterVolume.label.setText (TRANS ("Master"), juce::dontSendNotification);
@@ -327,12 +458,12 @@ void MixerPanel::retranslate()
 int MixerPanel::getPreferredHeight (bool compact)
 {
     const auto rowHeight = compact ? 38 : 46;
-    return 2 * padding + Channel::numRows * rowHeight + 4 + cueHeight + 6 + bottomHeight;
+    return 2 * padding + fxRowHeight + 8 + Channel::numRows * rowHeight + 4 + cueHeight + 6 + bottomHeight;
 }
 
 int MixerPanel::getMinimumHeight()
 {
-    return 2 * padding + Channel::numRows * 32 + 4 + cueHeight + 6 + bottomHeight;
+    return 2 * padding + fxRowHeight + 8 + Channel::numRows * 32 + 4 + cueHeight + 6 + bottomHeight;
 }
 
 void MixerPanel::paint (juce::Graphics& g)
@@ -348,15 +479,18 @@ void MixerPanel::paint (juce::Graphics& g)
     g.drawText ("B", row.withX (row.getRight() + 4.0f).withWidth (20.0f), juce::Justification::centred);
 
     // AlbumWall's column: a separator and its colour on top.
+    const auto stripsTop = (float) (padding + fxRowHeight + 8);
     const auto albumWallX = (float) (getWidth() - padding - albumWallWidth);
     g.setColour (Palette::outline.withAlpha (0.7f));
-    g.fillRect (albumWallX - 6.0f, (float) padding + 4.0f, 1.0f, (float) (getHeight() - 2 * padding) - 8.0f);
+    g.fillRect ((float) padding, stripsTop - 5.0f, (float) (getWidth() - 2 * padding), 1.0f); // under the FX units
+    g.fillRect ((float) getWidth() * 0.5f, (float) padding + 4.0f, 1.0f, (float) fxRowHeight - 8.0f); // between them
+    g.fillRect (albumWallX - 6.0f, stripsTop + 4.0f, 1.0f, (float) getHeight() - stripsTop - (float) padding - 8.0f);
     g.setColour (Palette::albumWall);
-    g.fillRect (albumWallX, (float) padding, (float) albumWallWidth, 2.0f);
+    g.fillRect (albumWallX, stripsTop, (float) albumWallWidth, 2.0f);
 
     // Thin separators around the master column.
     const auto centreX = (float) (getWidth() - albumWallWidth - 12) * 0.5f;
-    const auto top = (float) padding + 4.0f, bottom = (float) crossfader.getY() - 8.0f;
+    const auto top = stripsTop + 4.0f, bottom = (float) crossfader.getY() - 8.0f;
     g.setColour (Palette::outline.withAlpha (0.7f));
     g.fillRect (centreX - (float) centreWidth * 0.5f - 1.0f, top, 1.0f, bottom - top);
     g.fillRect (centreX + (float) centreWidth * 0.5f, top, 1.0f, bottom - top);
@@ -380,7 +514,17 @@ void MixerPanel::layoutChannel (Channel& channel, juce::Rectangle<int> area, boo
 
     (faderOnRight ? area.removeFromRight (4) : area.removeFromLeft (4));
 
-    channel.cue.setBounds (area.removeFromBottom (cueHeight).reduced (6, 0));
+    {
+        auto row = area.removeFromBottom (cueHeight).reduced (2, 0);
+        const auto assignWidth = juce::jmin (26, row.getWidth() / 5);
+        for (auto& b : channel.fxAssign)
+        {
+            b.setBounds (row.removeFromLeft (assignWidth));
+            row.removeFromLeft (3);
+        }
+        row.removeFromLeft (2);
+        channel.cue.setBounds (row);
+    }
     area.removeFromBottom (4);
 
     const auto rowHeight = juce::jmin (56, area.getHeight() / Channel::numRows);
@@ -432,6 +576,14 @@ void MixerPanel::layoutAlbumWall (juce::Rectangle<int> area, juce::Rectangle<int
 void MixerPanel::resized()
 {
     auto area = getLocalBounds().reduced (padding);
+
+    {
+        auto row = area.removeFromTop (fxRowHeight);
+        const auto half = (row.getWidth() - 16) / 2;
+        layoutFxUnit (fxUnits[0], row.removeFromLeft (half));
+        layoutFxUnit (fxUnits[1], row.removeFromRight (half));
+        area.removeFromTop (8);
+    }
 
     auto albumWallArea = area.removeFromRight (albumWallWidth);
     area.removeFromRight (12);

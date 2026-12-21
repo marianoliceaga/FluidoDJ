@@ -16,7 +16,7 @@
     <MAP cc="0x1F" target="master.crossfader"/>
     <MAP cc="0x17" target="mixer.filter@0"/>
     <MAP cc="0x18" target="mixer.filter@1"/>
-    <!-- TRANSITION FX: the effect on both decks -->
+    <!-- TRANSITION FX: FX 1 on both decks -->
     <MAP note="0x59" target="fx.routeOnly@-1"/>
     <MAP note="0x59" target="deck.fx" deck="fx"/>
     <MAP note="0x5A" target="deck.fxNext" deck="fx"/>

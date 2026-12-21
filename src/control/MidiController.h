@@ -84,8 +84,8 @@ public:
     /** True when a HID controller's MIDI twin (see ControllerPreset::twin) is open as well. */
     bool hasMidiTwin (const juce::String& hidDevice) const;
 
-    /** Decks the FX controls of one-FX-section controllers drive (the FX channel switch). */
-    bool isFxRouted (int deck) const { return fxRoute[(size_t) juce::jlimit (0, 1, deck)]; }
+    /** Whether a deck is in FX 1, the unit that one-FX-section controllers drive (their FX channel switch assigns it). */
+    bool isFxRouted (int deck) const { return engine.isFxAssigned (juce::jlimit (0, 1, deck), 0); }
 
     //== Value helpers (also used by tests) ========================================
     /** Parameter value as 0..1, the way a knob or fader sends it. */
@@ -152,7 +152,6 @@ private:
     // Connected devices with a known model (by input name).
     std::map<juce::String, ControllerState> controllers;
     juce::StringArray presetsOff;
-    std::array<bool, 2> fxRoute { true, true };
 
     // Jog wheels: nudge until the wheel stops for a moment.
     std::array<double, 2> lastJogMs { 0.0, 0.0 };

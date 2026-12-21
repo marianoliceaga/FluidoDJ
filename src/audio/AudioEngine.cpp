@@ -41,6 +41,16 @@ AudioEngine::AudioEngine (Settings& s)
     for (auto& g : deckHandover)
         g = 1.0f;
 
+    // FX units: deck A starts in FX 1 and deck B in FX 2, like the old per-deck FX.
+    fxOne.setSource (fxUnits[0]);
+    fxTwo.setSource (fxUnits[1]);
+    fxBothOne.setSource (fxUnits[0]);
+    fxBothTwo.setSource (fxUnits[1]);
+    fxAssign[fxDeckA][0] = true;
+    fxAssign[fxDeckB][1] = true;
+    for (auto& c : fxTempoChannel)
+        c = -1;
+
     masterPair = settings.getMasterOutputPair();
     cuePair    = settings.getCueOutputPair();
 }
@@ -380,6 +390,124 @@ void AudioEngine::setRouting (int newMasterPair, int newCuePair)
     settings.setOutputPairs (newMasterPair, newCuePair);
 }
 
+//== FX units (audio thread) ======================================================
+AudioEngine::BeatClock AudioEngine::beatClockOf (const Deck& deck) noexcept
+{
+    BeatClock clock;
+    const auto bpm = deck.getBpm();
+
+    if (bpm > 0.0)
+    {
+        const auto speed = juce::jmax (0.05, 1.0 + deck.getTempo());
+        clock.secondsPerBeat = 60.0 / (bpm * speed);
+        clock.beat = (deck.getPositionSeconds() - juce::jmax (0.0, deck.getFirstBeat())) * bpm / 60.0;
+        clock.known = true;
+    }
+
+    return clock;
+}
+
+void AudioEngine::routeToFx (int channel, const float* left, const float* right, int numSamples) noexcept
+{
+    auto level = 0.0f;
+    for (int i = 0; i < numSamples; ++i)
+        level += left[i] * left[i] + right[i] * right[i];
+    fxLevel[(size_t) channel] = level;
+
+    if (channel == fxAlbumWall)
+    {
+        fxPlaying[(size_t) channel] = false;
+        for (int v = 0; v < AlbumWallChannel::numVoices; ++v)
+            if (albumWall.getDeck (v).isPlaying() && albumWall.getGain (v) > 0.0)
+                fxPlaying[(size_t) channel] = true;
+    }
+    else
+    {
+        fxPlaying[(size_t) channel] = decks[(size_t) channel].isPlaying();
+    }
+
+    const auto one = fxAssign[(size_t) channel][0].load();
+    const auto two = fxAssign[(size_t) channel][1].load();
+    auto& bus = one && two ? fxBuses[fxPathBoth]
+              : one        ? fxBuses[fxPathOne]
+              : two        ? fxBuses[fxPathTwo]
+                           : masterBus;
+
+    bus.addFrom (0, 0, left, numSamples);
+    bus.addFrom (1, 0, right, numSamples);
+}
+
+AudioEngine::BeatClock AudioEngine::fxClock (int unit, const float* levels) noexcept
+{
+    auto& last = lastFxClock[(size_t) unit];
+
+    auto clockOf = [this] (int channel) -> BeatClock
+    {
+        if (channel != fxAlbumWall)
+            return beatClockOf (decks[(size_t) channel]);
+
+        // AlbumWall: the louder of its two players that plays.
+        int best = -1;
+        for (int v = 0; v < AlbumWallChannel::numVoices; ++v)
+            if (albumWall.getDeck (v).isPlaying() && (best < 0 || albumWall.getGain (v) > albumWall.getGain (best)))
+                best = v;
+        return best >= 0 ? beatClockOf (albumWall.getDeck (best)) : BeatClock {};
+    };
+
+    // The sync master leads...
+    if (const auto m = masterDeck.load(); m >= 0 && m < numDecks)
+    {
+        if (const auto clock = clockOf (m); clock.known)
+        {
+            fxTempoChannel[(size_t) unit] = m;
+            return last = clock;
+        }
+    }
+
+    // ...or else the louder assigned channel that plays.
+    int best = -1;
+    BeatClock bestClock;
+    for (int c = 0; c < numFxChannels; ++c)
+    {
+        if (! fxAssign[(size_t) c][(size_t) unit].load() || ! fxPlaying[(size_t) c])
+            continue;
+
+        if (const auto clock = clockOf (c); clock.known && (best < 0 || levels[c] > levels[best]))
+        {
+            best = c;
+            bestClock = clock;
+        }
+    }
+
+    fxTempoChannel[(size_t) unit] = best;
+    if (best >= 0)
+        last = bestClock;
+    return last;
+}
+
+void AudioEngine::processFx (int numSamples) noexcept
+{
+    const auto clockOne = fxClock (0, fxLevel.data());
+    const auto clockTwo = fxClock (1, fxLevel.data());
+
+    auto run = [numSamples] (DeckFx& f, juce::AudioBuffer<float>& bus, const BeatClock& clock)
+    {
+        f.process (bus.getWritePointer (0), bus.getWritePointer (1), numSamples, clock.secondsPerBeat, clock.beat);
+    };
+
+    // Processed even with nothing assigned, so that echo and reverb tails ring out.
+    run (fxOne, fxBuses[fxPathOne], clockOne);
+    run (fxTwo, fxBuses[fxPathTwo], clockTwo);
+    run (fxBothOne, fxBuses[fxPathBoth], clockOne);
+    run (fxBothTwo, fxBuses[fxPathBoth], clockTwo);
+
+    for (auto& bus : fxBuses)
+    {
+        masterBus.addFrom (0, 0, bus, 0, 0, numSamples);
+        masterBus.addFrom (1, 0, bus, 1, 0, numSamples);
+    }
+}
+
 //== Audio thread ================================================================
 void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
 {
@@ -390,10 +518,14 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
     {
         decks[(size_t) i].prepare (sampleRate, blockSize);
         strips[(size_t) i].prepare (sampleRate, blockSize);
-        fx[(size_t) i].prepare (sampleRate, blockSize);
         deckBuffers[i].setSize (2, blockSize);
         deckOutGain[i].reset (sampleRate, 0.02);
     }
+
+    for (auto* f : { &fxOne, &fxTwo, &fxBothOne, &fxBothTwo })
+        f->prepare (sampleRate, blockSize);
+    for (auto& bus : fxBuses)
+        bus.setSize (2, blockSize);
 
     albumWall.prepare (sampleRate, blockSize);
     sampler.prepare (sampleRate);
@@ -443,6 +575,9 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
     masterBus.clear (0, numSamples);
     cueBus.clear (0, numSamples);
 
+    for (auto& bus : fxBuses)
+        bus.clear (0, numSamples);
+
     updateSync();
 
     if (handoverState.load() == 1)
@@ -482,26 +617,8 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
             right[i] *= g;
         }
 
-        // FX unit, post-fader: follows the deck's tempo and beat grid.
-        {
-            const auto& deck = decks[(size_t) d];
-            const auto bpm = deck.getBpm();
-            double secondsPerBeat = 0.5, beat = 0.0;
-
-            if (bpm > 0.0)
-            {
-                const auto speed = juce::jmax (0.05, 1.0 + deck.getTempo());
-                secondsPerBeat = 60.0 / (bpm * speed);
-                beat = (deck.getPositionSeconds() - juce::jmax (0.0, deck.getFirstBeat())) * bpm / 60.0;
-            }
-
-            fx[(size_t) d].process (left, right, numSamples, secondsPerBeat, beat);
-        }
-
         updatePeak ((Meter) d, left, right, numSamples);
-
-        masterBus.addFrom (0, 0, left, numSamples);
-        masterBus.addFrom (1, 0, right, numSamples);
+        routeToFx (d, left, right, numSamples);
     }
 
     // AlbumWall's channel: its own strip and fader; through the crossfader only when assigned.
@@ -529,9 +646,11 @@ void AudioEngine::processBlock (float* const* outputs, int numOutputs, int numSa
         }
 
         updatePeak (meterAlbumWall, left, right, numSamples);
-        masterBus.addFrom (0, 0, left, numSamples);
-        masterBus.addFrom (1, 0, right, numSamples);
+        routeToFx (fxAlbumWall, left, right, numSamples);
     }
+
+    // The FX units, after the faders.
+    processFx (numSamples);
 
     // Sampler pads, straight to the master.
     sampler.render (masterBus.getWritePointer (0), masterBus.getWritePointer (1), numSamples);

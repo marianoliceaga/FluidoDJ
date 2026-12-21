@@ -107,11 +107,10 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
     // Tabs (compact mode).
     tabCues.onClick = [this] { selectTab (Tab::cues); };
     tabLoop.onClick = [this] { selectTab (Tab::loop); };
-    tabFx.onClick   = [this] { selectTab (Tab::fx); };
     tabGrid.setIcon (Icons::grid());
     tabGrid.onClick = [this] { deck.setGridEditing (! deck.isGridEditing()); resized(); };
 
-    for (auto* t : std::initializer_list<juce::Button*> { &tabCues, &tabLoop, &tabFx, &tabGrid })
+    for (auto* t : std::initializer_list<juce::Button*> { &tabCues, &tabLoop, &tabGrid })
     {
         t->setColour (juce::TextButton::buttonColourId, Palette::panel);
         t->setColour (juce::TextButton::buttonOnColourId, accent);
@@ -163,39 +162,6 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
                                                              &beatHereButton, &barHereButton, &gridLabel })
         addChildComponent (c);
 
-    // FX unit
-    {
-        auto& fx = engine.getFx (index);
-        fxButton.setButtonText ("FX");
-        fxButton.setClickingTogglesState (true);
-        fxButton.setColour (juce::TextButton::buttonOnColourId, accent);
-
-        setupFader (fxWet, juce::Slider::LinearBar, 0.0, 1.0, 0.5);
-        fxWet.textFromValueFunction = [] (double v) { return "D/W " + juce::String (juce::roundToInt (v * 100.0)) + "%"; };
-        setupFader (fxAmount, juce::Slider::LinearBar, 0.0, 1.0, 0.5);
-        fxAmount.textFromValueFunction = [&fx] (double v) { return DeckFx::describeAmount (fx.type.load(), (float) v); };
-
-        for (auto* slider : { &fxWet, &fxAmount })
-        {
-            slider->setTextBoxStyle (juce::Slider::TextBoxLeft, true, 0, 0);
-            slider->setColour (juce::Slider::trackColourId, accent.withAlpha (0.45f));
-        }
-
-        fxType.onChange = [this, &fx]
-        {
-            if (const auto id = fxType.getSelectedId(); id > 0)
-                fx.type = id - 1;
-            fxAmount.updateText();
-        };
-
-        fxSync.bind (fxButton, fx.on);
-        fxSync.bind (fxWet, fx.dryWet);
-        fxSync.bind (fxAmount, fx.amount);
-
-        for (auto* c : std::initializer_list<juce::Component*> { &fxButton, &fxType, &fxWet, &fxAmount })
-            addChildComponent (c);
-    }
-
     // MIDI learn targets
     {
         const auto d = index;
@@ -220,10 +186,6 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
         setMidiTarget (jumpForwardButton, "deck.jumpForward", d);
         setMidiTarget (beatHereButton, "deck.beatHere", d);
         setMidiTarget (barHereButton, "deck.barHere", d);
-        setMidiTarget (fxButton, "deck.fx", d);
-        setMidiTarget (fxType, "deck.fxNext", d);
-        setMidiTarget (fxWet, "fx.wet", d);
-        setMidiTarget (fxAmount, "fx.amount", d);
     }
 
     keyShiftLabel.setFont (juce::FontOptions (12.5f, juce::Font::bold));
@@ -349,7 +311,7 @@ int DeckPanel::getPreferredHeight() const
     auto height = 2 * padding + s.header + 2 + s.info + 6 + s.buttons + 6 + phaseHeight + 4 + s.minOverview + 6 + s.transport;
 
     if (! rowsFolded)
-        height += 6 + (compact ? tabHeight + rowGap + s.row : 3 * s.row + 2 * rowGap);
+        height += 6 + (compact ? tabHeight + rowGap + s.row : 2 * s.row + rowGap);
 
     return height;
 }
@@ -474,20 +436,6 @@ void DeckPanel::layoutLoopRow (juce::Rectangle<int> row, bool withGridButton)
         gridButton.setBounds (gridButton.getBounds().withX (row.getRight() - gridButton.getWidth()));
 }
 
-void DeckPanel::layoutFxRow (juce::Rectangle<int> row)
-{
-    fxButton.setBounds (row.removeFromLeft (50));
-    row.removeFromLeft (6);
-    fxType.setBounds (row.removeFromLeft (juce::jlimit (96, 150, row.getWidth() / 3)));
-    row.removeFromLeft (6);
-    fxWet.setBounds (row.removeFromLeft ((row.getWidth() - 6) / 2));
-    row.removeFromLeft (6);
-    fxAmount.setBounds (row);
-
-    for (auto* c : std::initializer_list<juce::Component*> { &fxButton, &fxType, &fxWet, &fxAmount })
-        c->setVisible (true);
-}
-
 void DeckPanel::layoutGridRow (juce::Rectangle<int> row)
 {
     beatHereButton.setBounds (row.removeFromLeft (juce::jmin (130, row.getWidth() / 4)));
@@ -507,10 +455,9 @@ void DeckPanel::resized()
 
     if (micro)
     {
-        for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabFx, &tabGrid, &loopInButton, &loopOutButton,
+        for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabGrid, &loopInButton, &loopOutButton,
                                                                  &loopHalveButton, &loopSizeButton, &loopDoubleButton, &jumpBackButton,
-                                                                 &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel,
-                                                                 &fxButton, &fxType, &fxWet, &fxAmount })
+                                                                 &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel })
             c->setVisible (false);
 
         for (auto& b : hotcueButtons)
@@ -574,10 +521,9 @@ void DeckPanel::resized()
     playButton.setBounds (transport.removeFromRight (half));
     area.removeFromBottom (6);
 
-    for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabFx, &tabGrid, &loopInButton, &loopOutButton,
+    for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabGrid, &loopInButton, &loopOutButton,
                                                              &loopHalveButton, &loopSizeButton, &loopDoubleButton, &jumpBackButton,
-                                                             &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel,
-                                                             &fxButton, &fxType, &fxWet, &fxAmount })
+                                                             &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel })
         c->setVisible (false);
 
     for (auto& b : hotcueButtons)
@@ -597,11 +543,10 @@ void DeckPanel::resized()
 
             if (editingGrid)             layoutGridRow (row);
             else if (tab == Tab::cues)   layoutCueRow (row);
-            else if (tab == Tab::loop)   layoutLoopRow (row, false);
-            else                         layoutFxRow (row);
+            else                         layoutLoopRow (row, false);
 
-            const auto tabWidth = juce::jmin (84, (tabs.getWidth() - 12) / 4);
-            for (auto* t : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabFx, &tabGrid })
+            const auto tabWidth = juce::jmin (84, (tabs.getWidth() - 8) / 3);
+            for (auto* t : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabGrid })
             {
                 t->setBounds (tabs.removeFromLeft (tabWidth));
                 tabs.removeFromLeft (4);
@@ -610,9 +555,7 @@ void DeckPanel::resized()
         }
         else
         {
-            // All three rows; in GRID mode the grid tools take the hotcue row.
-            layoutFxRow (area.removeFromBottom (s.row));
-            area.removeFromBottom (rowGap);
+            // Both rows; in GRID mode the grid tools take the hotcue row.
             layoutLoopRow (area.removeFromBottom (s.row), true);
             area.removeFromBottom (rowGap);
 
@@ -654,7 +597,6 @@ void DeckPanel::retranslate()
     keyLockButton.setButtonText ("KEY");
     tabCues.setButtonText ("CUES");
     tabLoop.setButtonText ("LOOP");
-    tabFx.setButtonText ("FX");
     tabGrid.setButtonText ("GRID");
 
     syncButton.setTooltip (TRANS ("Sync on/off") + " (S)");
@@ -667,7 +609,6 @@ void DeckPanel::retranslate()
 
     tabCues.setTooltip (TRANS ("Show the hotcues"));
     tabLoop.setTooltip (TRANS ("Show loop and beatjump"));
-    tabFx.setTooltip (TRANS ("Show the effect"));
     tabGrid.setTooltip (TRANS ("Beat grid editing"));
 
     for (auto& b : hotcueButtons)
@@ -681,18 +622,6 @@ void DeckPanel::retranslate()
     jumpForwardButton.setTooltip (TRANS ("Beatjump forward") + juce::String::fromUTF8 (" (\xe2\x86\x92)"));
     gridButton.setTooltip (TRANS ("Beat grid editing"));
 
-    {
-        const auto selected = engine.getFx (index).type.load();
-        fxType.clear (juce::dontSendNotification);
-        for (int t = 0; t < DeckFx::numTypes; ++t)
-            fxType.addItem (DeckFx::getTypeName (t), t + 1);
-        fxType.setSelectedId (selected + 1, juce::dontSendNotification);
-    }
-    fxButton.setTooltip (TRANS ("FX on/off") + " (F)");
-    fxType.setTooltip (TRANS ("Next effect") + " (G)");
-    fxWet.setTooltip (TRANS ("FX Dry/Wet (double-click resets)") + " (A / D)");
-    fxAmount.setTooltip (TRANS ("FX parameter (double-click resets)") + " (Y / U)");
-    fxAmount.updateText();
     beatHereButton.setButtonText (TRANS ("Beat here"));
     beatHereButton.setTooltip (TRANS ("Make the current position a beat of the grid"));
     barHereButton.setButtonText (TRANS ("Bar here"));
@@ -772,19 +701,12 @@ void DeckPanel::timerCallback()
     tabGrid.setToggleState (editingGrid, juce::dontSendNotification);
     tabCues.setToggleState (! editingGrid && tab == Tab::cues, juce::dontSendNotification);
     tabLoop.setToggleState (! editingGrid && tab == Tab::loop, juce::dontSendNotification);
-    tabFx.setToggleState (! editingGrid && tab == Tab::fx, juce::dontSendNotification);
 
     // Grid editing was switched somewhere else (keyboard): show the right row.
     if (beatHereButton.isVisible() != (editingGrid && ! rowsFolded))
     {
         juce::Component::SafePointer<DeckPanel> safe (this);
         juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->resized(); });
-    }
-
-    if (const auto type = engine.getFx (index).type.load(); fxType.getSelectedId() != type + 1)
-    {
-        fxType.setSelectedId (type + 1, juce::dontSendNotification);
-        fxAmount.updateText();
     }
 
     masterButton.setToggleState (engine.getMasterDeck() == index, juce::dontSendNotification);
@@ -805,7 +727,7 @@ void DeckPanel::timerCallback()
     rangeButton.setButtonText (juce::String::fromUTF8 ("\xc2\xb1") + juce::String (juce::roundToInt (range * 100.0)) + "%");
 
     foldButton.setIcon (rowsFolded ? Icons::chevronDown() : Icons::chevronUp());
-    foldButton.setTooltip (rowsFolded ? TRANS ("Show hotcues, loop and FX") : TRANS ("Hide hotcues, loop and FX"));
+    foldButton.setTooltip (rowsFolded ? TRANS ("Show hotcues and loop") : TRANS ("Hide hotcues and loop"));
 }
 
 void DeckPanel::chooseFile()

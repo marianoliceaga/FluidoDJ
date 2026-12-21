@@ -99,10 +99,11 @@ void DeckFx::process (float* left, float* right, int numSamples, double secondsP
     if (! (secondsPerBeat > 0.0) || ! std::isfinite (secondsPerBeat))
         secondsPerBeat = 0.5;
 
-    const auto type   = juce::jlimit (0, numTypes - 1, params.type.load());
-    const auto on     = params.on.load();
-    const auto mix    = juce::jlimit (0.0f, 1.0f, params.dryWet.load());
-    const auto amount = juce::jlimit (0.0f, 1.0f, params.amount.load());
+    const auto& p     = *source;
+    const auto type   = juce::jlimit (0, numTypes - 1, p.type.load());
+    const auto on     = p.on.load();
+    const auto mix    = juce::jlimit (0.0f, 1.0f, p.dryWet.load());
+    const auto amount = juce::jlimit (0.0f, 1.0f, p.amount.load());
 
     if (type != currentType)
     {

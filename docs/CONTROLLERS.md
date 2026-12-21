@@ -189,7 +189,7 @@ The same layout on every controller, as far as its controls allow:
 | **SHIFT + LOAD** | **AlbumWall: Take Over / Back** (takes over when AlbumWall plays, goes back when taken over) |
 | LOOP IN / OUT, RELOOP/EXIT, 4 BEAT | Loop in, loop out, loop on/off. SHIFT + IN/OUT: halve/double (DDJ-400, FLX4) |
 | CUE/LOOP CALL ◀ ▶ | Beatjump back/forward |
-| FX buttons and knobs | The deck's FX: on/off, next effect, parameter (BEAT ◀ ▶), dry/wet (LEVEL/DEPTH) |
+| FX buttons and knobs | The mixer's shared FX units (deck 1 / left side = FX 1, deck 2 / right side = FX 2): on/off, next effect, parameter (BEAT ◀ ▶), dry/wet (LEVEL/DEPTH) |
 
 Pads, by pad mode:
 
@@ -210,10 +210,9 @@ the user picks an audio file in **Preferences > Sampler** (up to 30 seconds). Th
 ### Controller notes
 
 - **DDJ-RB**: pad modes HOT CUE, PAD FX1, SLICER (FluidoDJ has no slicer, so these pads hold
-  the loop controls), SAMPLER; SHIFT + mode button: BEAT JUMP. FX1 and FX2 are deck 1's and
-  deck 2's FX. SHIFT + LOOP IN: loop on/off; SHIFT + LOOP OUT: double.
-- **DDJ-400**: BEAT FX is one unit; the CH SELECT switch picks deck 1, deck 2 or both (MASTER).
-- **DDJ-FLX4**: as the DDJ-400; the FX CH SELECT switch turns the FX on deck 1, deck 2 or both.
+  the loop controls), SAMPLER; SHIFT + mode button: BEAT JUMP. FX1 and FX2 drive FX 1 and FX 2. SHIFT + LOOP IN: loop on/off; SHIFT + LOOP OUT: double.
+- **DDJ-400**: BEAT FX drives FX 1; the CH SELECT switch assigns deck 1, deck 2 or both (MASTER) to it.
+- **DDJ-FLX4**: as the DDJ-400; the FX CH SELECT switch assigns deck 1, deck 2 or both to FX 1.
 - **DDJ-200**: no browser, LOAD, trim or master knob. As in Traktor's browser, SHIFT + the
   left jog wheel moves through the library tree and SHIFT + PLAY on the left deck opens or
   closes the selected folder; SHIFT + the right jog wheel moves through the tracks (one row

@@ -20,7 +20,7 @@
     <MAP cc="0x17" target="mixer.filter@0"/>
     <MAP cc="0x18" target="mixer.filter@1"/>
   </GLOBAL>
-  <!-- BEAT FX: one unit; the CH SELECT switch picks the deck (MASTER = both). -->
+  <!-- BEAT FX drives FX 1; the CH SELECT switch assigns the deck to it (MASTER = both). -->
   <GLOBAL ch="5">
     <MAP note="0x10" target="fx.routeOnly@0"/>
     <MAP note="0x11" target="fx.routeOnly@1"/>
