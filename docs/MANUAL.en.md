@@ -1,6 +1,6 @@
 ---
 title: FluidoDJ User Manual
-subtitle: Version 1.0 · Windows
+subtitle: Windows · December 2026
 lang: en
 ---
 
@@ -58,6 +58,9 @@ soon as they are ready.
 
 > **Tip.** No music of your own? Tick **Audius** or **Internet Archive** under **Sources**:
 > AlbumWall finds free tracks of your styles on the internet.
+>
+> **Tip.** Want only the tracks of a playlist? Right-click it in the tree > **Play with
+> AlbumWall** (see [Playing from playlists](#playing-from-playlists)).
 
 ## 5. Take the mix by hand (optional)
 
@@ -114,7 +117,8 @@ The copy is saved in `%APPDATA%\FluidoDJ\Reparados` and your original file is ne
 loading the original plays the copy. A file with no audio left in it can't be repaired.
 
 The deck shows title, artist, BPM, key and time. Click the time to switch between elapsed and
-remaining.
+remaining. Right-click the track's name to see where the file is, with **Copy path** and
+**Show in folder** (for a streamed track, **Copy link**).
 
 ### Transport
 
@@ -238,7 +242,7 @@ and meter, plus:
 |---|---|
 | **Play / Pause** | Plays the AlbumWall session. With no session yet, makes one from the AlbumWall tab's last values |
 | **Skip** | Mixes into the next track now |
-| **Drop** | A drop on the next beat: build-up, one beat of silence, then the next track (*Drop into the next track*) or the same one again (*Drop this track again*) |
+| **Drop** | A drop on the next beat: build-up, one beat of silence, then the next track (*Drop into the next track*, which lands on that track's first drop: the first full kick after its first build-up) or the same one again (*Drop this track again*) |
 | **Normalize** | Levels every track to the same loudness and keeps the peaks under −3 dB |
 | **A / – / B** | Which side of the crossfader AlbumWall is on. With none, it goes straight to the master |
 | **Take Over** | See [Take Over and Back to AlbumWall](#take-over-and-back-to-albumwall) |
@@ -284,8 +288,9 @@ folders; the window remembers which ones are open.
   example to analyse them all at once. `Ctrl`-click and `Shift`-click select several.
 - Right-click a track for **Analyse BPM/Key/Genre**, **Analyse all tracks without
   BPM/Key/Genre/Grid**, **Analyse the grids of all tracks**, **Analyse a folder and its
-  subfolders...**, **Cancel analysis**, **Load on deck A / B**, **Add to playlist**, **Show in
-  Explorer** and **Remove from Collection** (in a playlist: **Remove from playlist**).
+  subfolders...**, **Cancel analysis**, **Set genre**, **Load on deck A / B**, **Add to
+  playlist**, **Show in Explorer** and **Remove from Collection** (in a playlist: **Remove from
+  playlist**).
 - **Analyse the grids of all tracks** finds the beat grid of every track the list shows (while
   searching, only the results) that has none. It writes only the grid: BPM, key and genre stay
   as they are, and a track with a BPM gets its grid at that BPM. Tracks with a grid are skipped.
@@ -312,13 +317,16 @@ folders; the window remembers which ones are open.
   the NML knows.
 - **Export as M3U...** and **Export as Traktor NML...** (right-click a playlist or folder) save
   them for other programs. The NML carries the tracks' BPM, key, grid and hotcues too.
+- **Play with AlbumWall** (right-click a playlist or folder) lets AlbumWall play from it (see
+  [Playing from playlists](#playing-from-playlists)).
 
 ### Keyboard and controllers in the tree
 
 `Shift + ↑` / `Shift + ↓` move through the tree and show what you land on; `Shift + →` opens a
 folder (or goes into it) and `Shift + ←` closes it (or goes up to its folder). On the
 **DDJ-200**, SHIFT + the left jog wheel moves through the tree, SHIFT + PLAY on the left deck
-opens or closes the folder, and SHIFT + the right jog wheel moves through the tracks. Any
+opens or closes the folder, SHIFT + the right jog wheel moves through the tracks, and SHIFT +
+CUE loads the selected track on that deck. Any
 controller can use these as MIDI Learn targets.
 
 ### Removing tracks from the Collection
@@ -336,13 +344,17 @@ folder...**, **Remove** and **Rescan** manage them. New files appear when you re
 app. Shortcuts (*.lnk*) and links inside a music folder are followed too, so a shortcut to a
 folder on another drive brings in that folder and its subfolders.
 
-### Importing from other DJ software
+### Importing from and exporting to other DJ software
 
-**Preferences > Library > Import collection...** reads a collection exported from iTunes
+**Preferences > Library > Import...** reads a collection exported from iTunes
 (*Library.xml*), Traktor (*collection.nml*) or Rekordbox (*File > Export Collection in xml
 format*). It adds the tracks and fills in BPM, key and beat grid only where FluidoDJ does not
 know them yet. Hotcues are not imported; playlists are imported from the tree (see
 [Playlists](#playlists)).
+
+**Preferences > Library > Export...** saves the whole Collection as a Traktor
+*collection.nml* or a Rekordbox XML, with BPM, key, grid and hotcues, so you can take your
+analysis to those programs.
 
 ### Analysis: BPM, key, genre and beat grid
 
@@ -370,10 +382,22 @@ The **genre** comes, in this order, from:
    to the file. When it is not sure, the library marks it in grey with a "?" (for example
    *House?*), so you know which ones to check.
 
-Genres are grouped into **families** (House, Minimal, Disco, Techno, Trance,
-Breakbeats, Electro, UK Bass, Drum & Bass, Hard Dance, EDM, Latin and urban, Afro and global,
-Hip-hop and R&B, Tango Electrónico, Other), which AlbumWall uses to choose tracks that go
-together.
+**The detector learns from your Collection.** The tracks whose genre came in the file or that
+you set by hand are examples for it: while the analysis is idle, FluidoDJ listens to some of
+them (a few seconds each) and learns what your genres sound like. The more tracks with a
+genre you have, the better it guesses the rest. Its own guesses and the genres from Discogs
+never count as examples.
+
+**Set genre by hand.** Select one or more tracks, right-click > **Set genre** and choose a
+family and one of its styles, or **Other genre...** to type it. It is written into the files
+and the detector learns from it.
+
+Genres are grouped into **families**, which AlbumWall uses to choose tracks that go together:
+House, Minimal, Disco, Techno, Trance, Breakbeats, Electro, UK Bass, Drum & Bass, Hard Dance,
+EDM, Latin and urban, Afro and global, Hip-hop and R&B, Pop, Rock, Punk and Emo, Metal, Synth
+and Dark Wave, Soul and Funk, Jazz and Blues, Folk and Country, Ambient and Downtempo, IDM and
+Experimental, Cumbia and Cuarteto, Tropical and Caribbean, Folklore and Tango, Regional
+Mexican, Brazil, Reggae and Ska, Tango Electrónico and Other.
 
 ### History
 
@@ -411,7 +435,7 @@ next one by matching beats and keys.
 | **Endless** | Never ends: AlbumWall plans the next part as it plays |
 | **BPM** | The overall tempo range (minimum and maximum), or empty |
 | **Curve** | How the tempo moves along the session: *Rising*, *Steady*, *Falling*, *In waves* |
-| **Sources** | **Library** (your collection), **Audius**, **Internet Archive** |
+| **Sources** | **Library** (your collection), **Audius**, **Internet Archive**, or **Playlist** (see below) |
 
 **By segments.** Build the session in parts with **Add segment**. Each segment has its minutes,
 its tempo and, optionally, its own styles:
@@ -436,6 +460,22 @@ repeating sooner) and says what it did in the notices under the chart.
 
 While a session plays, the button becomes **Apply from the current track**: change the form
 and the rest of the session is planned again from the track that is playing.
+
+### Playing from playlists
+
+Tick **Playlist** under **Sources** and press **Choose playlists...** to tick one or more
+playlists (a ticked folder brings every playlist in it). Or right-click a playlist or folder
+in the tree > **Play with AlbumWall**: it is chosen and AlbumWall starts (if a session is
+playing, it applies from the track that is playing).
+
+- **Playlist** replaces the other sources: Library, Audius and Internet Archive turn off.
+- AlbumWall still puts the tracks in its own order (tempo curve, key), not the playlist's.
+- **Styles** filter the playlist (empty = all of it), and each segment's styles too. Tracks
+  without a genre are never left out.
+- When the playlist runs out, or no track of it fits the curve, Collection tracks of the chosen
+  styles follow. **Back to AlbumWall** also prefers playlist tracks.
+- Playlist tracks that are not in the Collection are left out; the notices say how many, and
+  how many don't fit the BPM curve (leave **BPM** empty to follow the playlist's own tempo).
 
 ### The chart
 
@@ -584,13 +624,23 @@ app: it is found within a few seconds.
 
 ### Controllers that work right away
 
-These controllers have a **built-in mapping**: connect one and it works, with no setup.
+About 150 controllers have a **built-in mapping**: connect one and it works, with no setup.
+Among them:
 
 | Brand | Models |
 |---|---|
-| Pioneer DJ / AlphaTheta | DDJ-RB, DDJ-400, DDJ-FLX4, DDJ-200, DDJ-FLX2 |
-| Hercules | DJControl Inpulse 200 MK3, DJControl Starlight |
-| Numark | Mixtrack Go, Party Mix II |
+| Pioneer DJ / AlphaTheta | DDJ-RB, DDJ-400, DDJ-FLX4, DDJ-200, DDJ-FLX2, DDJ-SB, DDJ-SB2, DDJ-SB3, DDJ-SX, CDJ-350 / 850 / 2000 (MIDI and HID modes) |
+| Hercules | DJControl Inpulse 200 MK3 / 300 / 500, Starlight, Jogvision, Compact, MIX, AIR, Instinct, MP3, DJ Console (Mk1, Mk2, Mk4, RMX, RMX 2, 4-Mx), P32 DJ |
+| Numark | Mixtrack Go, Party Mix II, Mixtrack (Pro, 3, Platinum, Platinum FX, Pro FX), DJ2Go, DJ2GO2 Touch, NS4FX, NS6II, NS7, Mixstream Pro, N4 |
+| Native Instruments | Traktor Kontrol F1, S2 (Mk1, MK2, MK3), S3, S4 (MK2, MK3), X1 (MK1, MK2), Z1, MX2 |
+| Denon DJ | MC3000, MC4000, MC6000MK2, MC7000, DN-SC2000, DN-HS5500 |
+| Reloop, Vestax, Behringer | Terminal Mix, Mixage, Beatmix MK2, Jockey 3; VCI-100 / 300 / 400, Typhoon; CMD Micro, CMD STUDIO 2a / 4a, BCD2000 / 3000 |
+| Others | Roland DJ-505, Korg KAOSS DJ, Allen & Heath Xone:K1 / K2 / K3, Novation Launchpad, MIDI Fighter, Stanton, Gemini, American Audio, Ion, MixVibes... |
+
+The full list is in the app's documentation (*docs/CONTROLLERS.md*). Native Instruments
+Traktor controllers, the Pioneer CDJs in HID mode and a few others are **HID** devices, not
+MIDI: FluidoDJ opens them by itself, and they show up as *HID: model* in Preferences >
+Controllers, with MIDI Learn and lights working the same way.
 
 The built-in mappings were made from the MIDI messages each brand publishes and have not all
 been tried on every controller yet. If a control does something else, fix it with MIDI Learn
@@ -626,8 +676,10 @@ Notes by model:
 
 - **DDJ-RB**: SHIFT + pad mode button gives BEAT JUMP. FX1 and FX2 drive FX 1 and FX 2.
 - **DDJ-400 / DDJ-FLX4**: BEAT FX drives FX 1, and the CH SELECT switch assigns deck 1, deck 2 or both to it.
-- **DDJ-200**: no browser, LOAD, trim or master knob (load tracks from the app). Pads are
-  hotcues; SHIFT + pad plays the sampler.
+- **DDJ-200**: no browser, LOAD, trim or master knob. SHIFT + the jog wheels move through the
+  library (see [Keyboard and controllers in the tree](#keyboard-and-controllers-in-the-tree)) and
+  SHIFT + CUE loads the selected track on that deck. Pads are hotcues; SHIFT + pad plays the
+  sampler.
 - **DDJ-FLX2**: no browser or LOAD. Pad modes with SHIFT + BEAT SYNC and a pad. **SMART FADER**
   is AlbumWall Take Over / Back.
 - **Inpulse 200 MK3**: **ASSIST./PREP.** is AlbumWall Take Over / Back. SHIFT + HIGH: gain.
@@ -664,7 +716,7 @@ kills) light up on the controller. Assignments are saved automatically.
 |---|---|
 | **Audio** | Device type (ASIO, Windows Audio/WASAPI...), master output, headphones (cue) output, sample rate, buffer size, the device's control panel, test tone |
 | **Keyboard** | Shortcuts (see above) |
-| **Library** | Music folders, Rescan, Import collection, Restore removed tracks |
+| **Library** | Music folders, Rescan, Export and Import a collection (Traktor, Rekordbox, iTunes), Restore removed tracks |
 | **Controllers** | Connected MIDI controllers, built-in mappings on/off, back to the built-in mapping |
 | **Sampler** | The eight sampler sounds and the sampler level |
 | **General** | Language (Spanish, English or system default), key notation, library text size (Small, Medium or Large, the default), recording format and folder, look up missing genres online (Discogs) |
@@ -700,7 +752,8 @@ master and 3-4 as headphones. If the sound crackles, raise the buffer size.
 |---|---|
 | No sound | Preferences > Audio: check the device and the master output, press **Test**. Check the master and channel faders and the crossfader |
 | Crackles or drop-outs | Raise the buffer size; use ASIO; close other heavy programs |
-| A track has no BPM or the beats drift | Right-click > **Analyse BPM/Key**; fix the grid with **Beat here** / **Bar here** |
+| A track has no BPM or the beats drift | Right-click > **Analyse BPM/Key/Genre**; fix the grid with **Beat here** / **Bar here** |
+| A track has the wrong genre | Right-click > **Set genre**, or **Analyse BPM/Key/Genre** to look it up again |
 | "files could not be tagged (read-only?)" | The files or the folder are read-only. FluidoDJ keeps the analysis in its library anyway |
 | AlbumWall says there are not enough tracks | Add styles or sources, widen the BPM range or the tolerance, tick **Half and double tempo** |
 | Streaming says *could not connect* | Check the internet connection; the service may be down for a while |

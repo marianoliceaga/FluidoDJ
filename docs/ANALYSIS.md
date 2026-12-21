@@ -125,6 +125,8 @@ Tres pasos:
 | Se carga un tema en una bandeja (sin grilla todavía) | Analiza en segundo plano. Si es un archivo local, escribe en las etiquetas el BPM, la tonalidad y la grilla que les falten. Los temas de streaming solo lo muestran en la bandeja |
 | "Analizar todos los temas sin BPM/Key/Género/Grilla" | Completa solo lo que falta. Incluye los temas que ya tienen BPM y tonalidad pero no género o grilla (a esos se les busca el género o se decodifican para la grilla) |
 | "Analizar una carpeta y sus subcarpetas..." | Recorre la carpeta y completa solo lo que falta; los archivos que ya tienen BPM, tonalidad y grilla se saltean sin decodificarlos. No hace falta que la carpeta esté en la biblioteca |
+| "Analizar las grillas de todos los temas" (21/12/2026) | Los temas que muestra la lista (Colección, playlist, carpeta del Explorador o Historial; buscando, solo los resultados) que no tienen grilla. Calcula solo la grilla, al BPM que ya tiene el tema; BPM, tonalidad y género no se tocan (`AnalysisQueue::Mode::gridOnly`) |
+| "Analizar BPM/Key/Género/Grilla de los temas sin esos datos" en el árbol (21/12/2026) | En carpetas del Explorador (reemplaza a "Analizar esta carpeta y sus subcarpetas"), playlists y carpetas de playlists, con subcarpetas y playlists de adentro. Completa solo lo que falta; el número es cuántos temas de la Colección tienen algo pendiente (los archivos fuera de la Colección se analizan igual) |
 | "Analizar BPM/Key/Género" sobre temas elegidos | Es el pedido explícito: reemplaza BPM, tonalidad, género y grilla. Si no encuentra género, deja el que tenía |
 | Se corrige la grilla con Beat acá / Compás acá | Se guarda en la biblioteca y en las etiquetas del archivo |
 

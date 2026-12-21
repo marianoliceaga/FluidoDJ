@@ -28,16 +28,16 @@ atiende. Las decisiones heredadas de BatidoMix siguen en [BATIDOMIX-PLAN.md](BAT
 | Análisis por carpeta | Se mantiene como acción de la biblioteca (carpeta y subcarpetas) |
 | Compilación y tests | En la nube |
 
-## Puntos abiertos (con la recomendación tomada por ahora)
+## Puntos que estaban abiertos (y cómo quedaron)
 
-| Tema | Por ahora |
+| Tema | Cómo quedó |
 |---|---|
 | Servicio de búsqueda de género en internet | Discogs (elegido el 01/12/2026; ver [GENRE.md](GENRE.md)) |
-| Género con poca confianza | No se escribe en el archivo; se muestra con "?" en la biblioteca |
-| AlbumWall y el crossfader | El canal de AlbumWall no pasa por el crossfader (opción para asignarlo a A o B) |
+| Género con poca confianza | Se escribe en el archivo igual (TekTek, 03/12/2026); la biblioteca lo muestra en gris con "?" |
+| AlbumWall y el crossfader | El canal de AlbumWall no pasa por el crossfader; los botones A / – / B de la tira lo asignan a un lado |
 | Normalizar | Solo en el canal de AlbumWall |
-| Identidad en la Store | Hay que reservar el nombre FluidoDJ en Partner Center |
-| Política de privacidad | Hay que publicarla en una página propia de FluidoDJ |
+| Identidad en la Store | Reservada el 01/12/2026 (Store ID 9MWMQDD4XTHV); ver [STORE.md](STORE.md) |
+| Política de privacidad | Publicada en Google Sites el 01/12/2026 |
 
 ## Etapas
 
@@ -53,3 +53,33 @@ Cada etapa termina en un pull request.
 8. **Take Over y Back to AlbumWall.** Botones "Tomar el control" y "Volver a AlbumWall" en la tira, con teclado y MIDI. Ver [AUTODJ.md](AUTODJ.md).
 9. **Beatport**, cuando haya acuerdo de partner.
 10. **Release** con la identidad propia de FluidoDJ en la Store.
+
+**Estado al 21/12/2026.** Las etapas 1 a 8 y la 10 están hechas (PR #1 a #12). La primera versión publicada fue la 1.0.1
+(02/12/2026); la última, la 1.8.0 (21/12/2026), en GitHub, ideapixel.com.ar, Polar y la Store. La etapa 9 espera el acuerdo de partner con Beatport: el código está preparado y apagado
+(PR #27, [BEATPORT.md](BEATPORT.md)).
+
+## Después del plan
+
+Lo que se sumó después de las etapas, cada cosa con su PR:
+
+| Tema | PR |
+|---|---|
+| Manual en inglés y español, con botón Manual | #13 |
+| Ícono nuevo (disco blanco y negro) | #14 |
+| Columna Carpeta, Ctrl+A, análisis de género junto con BPM/Key | #15, #17 |
+| Controladores: 9 mapeos incorporados y sampler; después motor nuevo (scratch, 14 bits, LEDs) y unos 150 modelos MIDI y HID | #16, #28, #30, #31, #35, #36 |
+| Género con CLAP; más familias y detección que aprende de la Colección; género a mano | #18, #41 |
+| Atajos .lnk en las carpetas de música | #22 |
+| Nunca cargar sobre una bandeja que suena | #23 |
+| Drop de AlbumWall cae en el primer drop de la pista siguiente | #24 |
+| Aviso de por qué no carga un tema y reparación de archivos dañados | #25 |
+| Quitar temas de la Colección | #26 |
+| Prueba de 140 horas de reproducción | #29 |
+| Ruta del tema en la bandeja, exportar la colección (Traktor, Rekordbox) | #32 |
+| Grilla de beats anclada en el tiempo 1 | #33 |
+| AlbumWall por las bandejas A/B (#34), revertido en 1.6.0: vuelve a su canal propio | #34, #37 |
+| Librería como Traktor Pro: árbol, playlists, columnas, modo Browser | #38 |
+| Fuente Playlist de AlbumWall, con filtro de estilos | #39, #42 |
+| Tamaño de letra de la librería | #40 |
+| Analizar grillas y analizar lo que falta desde el árbol | #43 |
+| Dos unidades de efectos compartidas (FX 1 / FX 2) | #44 |
