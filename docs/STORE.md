@@ -107,13 +107,15 @@ Interface in English and Spanish. Your music and settings stay on your computer.
 
 DJ, auto DJ, mixer, party, DJ software, music mixing, BPM
 
-**Release notes (next version, after 1.8.0)**
+**Release notes (1.9.0)**
 
 - Two shared effect units, FX 1 and FX 2, on top of the mixer: deck A, deck B and AlbumWall
   can each go into either or both.
 - AlbumWall's Playlist source: the styles now filter the chosen playlists.
 - "Analyse the grids of all tracks" in the track list, and "Analyse BPM/Key/Genre/Grid of the
   tracks missing them" on folders and playlists in the tree.
+- Genre detection listens to more of each track to learn from your collection, and only writes
+  a genre when it is more certain.
 - Updated user manual in English and Spanish.
 
 **Copyright:** © 2026 Mariano Liceaga
@@ -195,13 +197,15 @@ Interfaz en español e inglés. Tu música y tu configuración quedan en tu comp
 
 DJ, auto DJ, mezclador, fiesta, software DJ, mezclar música, BPM
 
-**Notas de la versión (la próxima, después de la 1.8.0)**
+**Notas de la versión (1.9.0)**
 
 - Dos unidades de efectos compartidas, FX 1 y FX 2, arriba del mixer: la bandeja A, la B y
   AlbumWall pueden ir a una o a las dos.
 - Fuente Playlist de AlbumWall: ahora los estilos filtran las playlists elegidas.
 - "Analizar las grillas de todos los temas" en la lista de temas, y "Analizar BPM/Key/Género/
   Grilla de los temas sin esos datos" en carpetas y playlists del árbol.
+- La detección de género escucha más partes de cada tema para aprender de tu colección, y solo
+  escribe un género cuando está más segura.
 - Manual de uso actualizado en español e inglés.
 
 ## Capturas (1366×768 o más, PNG)

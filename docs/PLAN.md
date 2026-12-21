@@ -55,7 +55,7 @@ Cada etapa termina en un pull request.
 10. **Release** con la identidad propia de FluidoDJ en la Store.
 
 **Estado al 21/12/2026.** Las etapas 1 a 8 y la 10 están hechas (PR #1 a #12). La primera versión publicada fue la 1.0.1
-(02/12/2026); la última, la 1.8.0 (21/12/2026), en GitHub, ideapixel.com.ar, Polar y la Store. La etapa 9 espera el acuerdo de partner con Beatport: el código está preparado y apagado
+(02/12/2026); la última, la 1.9.0 (21/12/2026), en GitHub, ideapixel.com.ar, Polar y la Store. La etapa 9 espera el acuerdo de partner con Beatport: el código está preparado y apagado
 (PR #27, [BEATPORT.md](BEATPORT.md)).
 
 ## Después del plan
@@ -83,3 +83,4 @@ Lo que se sumó después de las etapas, cada cosa con su PR:
 | Tamaño de letra de la librería | #40 |
 | Analizar grillas y analizar lo que falta desde el árbol | #43 |
 | Dos unidades de efectos compartidas (FX 1 / FX 2) | #44 |
+| Género: umbral de confianza 0,80 y la Colección aprende de seis tramos de cada tema | #46, #48 |
