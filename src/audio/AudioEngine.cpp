@@ -364,6 +364,13 @@ void AudioEngine::updateTrackInfo (const juce::File& file, double bpm, const Mus
     }
 }
 
+void AudioEngine::updateTrackMarks (const juce::File& file, const PhraseMap& phrases, const VocalMap& vocals)
+{
+    for (auto& deck : decks)
+        if (auto track = deck.getTrack(); track != nullptr && track->file == file)
+            deck.setMarks (phrases, vocals);
+}
+
 //== Routing =====================================================================
 juce::StringArray AudioEngine::getOutputPairNames() const
 {

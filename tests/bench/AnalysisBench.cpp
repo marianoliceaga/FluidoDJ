@@ -12,6 +12,12 @@
 //       Scores the variable-tempo grids on tracks that drift or change tempo.
 //   FluidoDJAnalysisBench inspect <folder>
 //       Prints the tempo and grid of every file in a folder (for real recordings).
+//   FluidoDJAnalysisBench phrases <folder>
+//       Prints the phrases of every file in a folder and what they were decided on.
+//   FluidoDJAnalysisBench vocals <folder> [labels folder]
+//       Prints where every file in a folder has vocals (needs the Spleeter models next to
+//       the bench). With <name>.lab files ("start end sing|nosing" lines, in seconds, as
+//       the Jamendo corpus has them), also how much of the time is right.
 //
 // truth.csv columns: file,bpm,key,style[,downbeat]. Leave bpm or key empty when unknown;
 // the key can be in any notation the app reads ("Am", "8A", "F# minor"). downbeat is the
@@ -21,7 +27,9 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include "analysis/PhraseAnalyzer.h"
 #include "analysis/TrackAnalyzer.h"
+#include "analysis/VocalDetector.h"
 #include "SyntheticMusic.h"
 
 #include <future>
@@ -364,6 +372,97 @@ namespace
         }
         return 0;
     }
+
+    int phrases (const juce::File& folder)
+    {
+        static constexpr const char* names[] { "intro", "groove", "build", "drop", "break", "outro" };
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        auto files = folder.findChildFiles (juce::File::findFiles, true, "*.mp3;*.wav;*.flac;*.ogg");
+        files.sort();
+
+        for (const auto& file : files)
+        {
+            const auto audio = TrackAnalyzer::decodeMono (file, formats);
+            const auto n = (int) audio.samples.size();
+            const auto grids = TrackAnalyzer::detectGrids (audio.samples.data(), n, audio.sampleRate);
+            const auto grid = grids.map.isVariable() ? grids.map : TempoMap::fixed (grids.tempo.bpm, grids.tempo.firstBeat);
+
+            std::cout << file.getFileName() << "\t" << juce::String (grids.tempo.bpm, 2) << " BPM\n";
+            for (const auto& s : PhraseAnalyzer::findStretches (audio.samples.data(), n, audio.sampleRate, grid))
+                std::cout << "\t" << juce::String (s.start, 2) << "\t" << names[(size_t) s.kind] << "\t" << s.numBars << " bars\tbass "
+                          << juce::String (s.bassDb, 1) << "\tloudness " << juce::String (s.loudnessDb, 1) << "\ttexture " << juce::String (s.textureDb, 1) << "\trise "
+                          << juce::String (s.riseDb, 1) << "\n";
+            std::cout << std::flush;
+        }
+        return 0;
+    }
+
+    int vocals (const juce::File& folder, const juce::File& labels)
+    {
+        if (! VocalDetector::isAvailable())
+        {
+            std::cerr << "The Spleeter models or ONNX Runtime are missing\n";
+            return 1;
+        }
+
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        auto files = folder.findChildFiles (juce::File::findFiles, true, "*.mp3;*.wav;*.flac;*.ogg");
+        files.sort();
+        double right = 0.0, sung = 0.0, found = 0.0, both = 0.0, all = 0.0;
+
+        for (const auto& file : files)
+        {
+            const auto audio = TrackAnalyzer::decodeMono (file, formats);
+            const auto n = (int) audio.samples.size();
+            const auto started = juce::Time::getMillisecondCounterHiRes();
+            const auto map = VocalDetector::analyse (audio.samples.data(), n, audio.sampleRate);
+            const auto took = (juce::Time::getMillisecondCounterHiRes() - started) / 1000.0;
+            const auto seconds = n / audio.sampleRate;
+
+            auto covered = 0.0;
+            for (const auto& s : map.getStretches())
+                covered += s.end - s.start;
+            std::cout << file.getFileName() << "\t" << juce::String (took, 1) << " s\t" << juce::String (100.0 * covered / seconds, 0) << " % vocal";
+
+            if (const auto lab = labels.getChildFile (file.getFileNameWithoutExtension() + ".lab"); lab.existsAsFile())
+            {
+                juce::StringArray lines;
+                lab.readLines (lines);
+                std::vector<VocalMap::Stretch> truth;
+                for (const auto& line : lines)
+                    if (const auto cells = juce::StringArray::fromTokens (line, " \t", {}); cells.size() >= 3 && cells[2] == "sing")
+                        truth.push_back ({ cells[0].getDoubleValue(), cells[1].getDoubleValue() });
+
+                const VocalMap wanted (truth);
+                double hits = 0.0;
+                constexpr double step = 0.02;
+                for (double t = 0.0; t < seconds; t += step)
+                {
+                    const auto a = wanted.isVocalAt (t), b = map.isVocalAt (t);
+                    hits += a == b ? step : 0.0;
+                    sung += a ? step : 0.0;
+                    found += b ? step : 0.0;
+                    both += a && b ? step : 0.0;
+                }
+                right += hits;
+                all += seconds;
+                std::cout << "\t" << juce::String (100.0 * hits / seconds, 0) << " % right";
+            }
+            else
+            {
+                for (const auto& s : map.getStretches())
+                    std::cout << "\t" << juce::String (s.start, 1) << "-" << juce::String (s.end, 1);
+            }
+            std::cout << std::endl;
+        }
+
+        if (all > 0.0)
+            std::cout << "right " << juce::String (100.0 * right / all, 1) << " %, precision " << juce::String (100.0 * both / juce::jmax (0.001, found), 1)
+                      << " %, recall " << juce::String (100.0 * both / juce::jmax (0.001, sung), 1) << " %" << std::endl;
+        return 0;
+    }
 }
 
 int main (int argc, char* argv[])
@@ -390,6 +489,13 @@ int main (int argc, char* argv[])
     if (args.size() >= 2 && args[0] == "inspect")
         return inspect (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
 
-    std::cerr << "usage: FluidoDJAnalysisBench generate <folder> [count] | score <truth.csv> [results.csv] [--genre] | variable [per kind] | inspect <folder>\n";
+    if (args.size() >= 2 && args[0] == "phrases")
+        return phrases (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
+
+    if (args.size() >= 2 && args[0] == "vocals")
+        return vocals (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]),
+                       args.size() > 2 ? juce::File::getCurrentWorkingDirectory().getChildFile (args[2]) : juce::File());
+
+    std::cerr << "usage: FluidoDJAnalysisBench generate <folder> [count] | score <truth.csv> [results.csv] [--genre] | variable [per kind] | inspect <folder> | phrases <folder> | vocals <folder> [labels folder]\n";
     return 2;
 }

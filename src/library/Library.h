@@ -69,6 +69,10 @@ public:
     void applyAnalysis (const juce::File&, double bpm, const MusicalKey&, double firstBeat = -1.0,
                         const TempoMap& = {});
 
+    /** Stores the phrases and vocals that are known (TrackInfo::takeMarks), and the file's
+        new date/size if they were written to it. */
+    void applyMarks (const juce::File&, const PhraseMap&, const VocalMap&);
+
     /** Stores a genre found for a track (and the file's new date/size if it was written). */
     void applyGenre (const juce::File&, const juce::String& genre, const juce::String& source, const juce::String& url);
     int getScannedCount() const { return scannedCount; }

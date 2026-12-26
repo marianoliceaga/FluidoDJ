@@ -96,6 +96,33 @@ bool TagReader::writeTags (const juce::File& file, double bpm, const MusicalKey&
     }
 }
 
+bool TagReader::writeMarks (const juce::File& file, const PhraseMap& phrases, const VocalMap& vocals)
+{
+    try
+    {
+        const auto path = file.getFullPathName();
+        TagLib::FileRef ref (toPath (path), false);
+
+        if (ref.isNull() || ref.file() == nullptr || ref.file()->readOnly())
+            return false;
+
+        auto properties = ref.properties();
+        const auto set = [&properties] (const char* field, const juce::String& text)
+        {
+            if (text.isNotEmpty())
+                properties.replace (field, TagLib::StringList (TagLib::String (text.toRawUTF8(), TagLib::String::UTF8)));
+        };
+        set (phrasesField, phrases.toString());
+        set (vocalsField, vocals.toString());
+        ref.setProperties (properties);
+        return ref.save();
+    }
+    catch (...)
+    {
+        return false;
+    }
+}
+
 TrackInfo TagReader::read (const juce::File& file)
 {
     TrackInfo info;
@@ -122,6 +149,9 @@ TrackInfo TagReader::read (const juce::File& file)
         info.bpm = parseBpm (firstValue (properties, { "BPM", "TEMPO" }));
         info.key = MusicalKey::parse (firstValue (properties, { "INITIALKEY", "KEY" }));
         info.genre = firstValue (properties, { "GENRE" });
+
+        info.phrases = PhraseMap::fromString (firstValue (properties, { phrasesField }));
+        info.vocals = VocalMap::fromString (firstValue (properties, { vocalsField }));
 
         // FluidoDJ's beat grid, while the BPM tag is still the one it was made for (the
         // tag holds the tempo rounded to 2 decimals; another program may have changed it).

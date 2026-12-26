@@ -2,6 +2,8 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "library/TrackMarks.h"
+
 namespace bati
 {
 
@@ -24,6 +26,23 @@ namespace Palette
     inline const juce::Colour record     { 0xffff4b4b };
     inline const juce::Colour learn      { 0xffffd34d };
     inline const juce::Colour busy       { 0xffffee00 }; // bright yellow: work in progress (analysis)
+
+    inline const juce::Colour vocals     { 0xffff78dc }; // pink: where somebody sings
+
+    /** Colours of the phrases on the waveforms. */
+    inline juce::Colour phrase (PhraseKind kind)
+    {
+        switch (kind)
+        {
+            case PhraseKind::intro:
+            case PhraseKind::outro:     return juce::Colour (0xff6e7c96);
+            case PhraseKind::groove:    return juce::Colour (0xff2b9c68);
+            case PhraseKind::build:     return juce::Colour (0xffffaa28);
+            case PhraseKind::drop:      return juce::Colour (0xfff03c5a);
+            case PhraseKind::breakdown: return juce::Colour (0xff3c82eb);
+        }
+        return juce::Colour (0xff6e7c96);
+    }
 
     /** Colours of hotcues 1-8. */
     inline juce::Colour hotcue (int slot)

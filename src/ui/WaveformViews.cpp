@@ -87,6 +87,109 @@ namespace
         g.setColour (juce::Colours::white);
         g.fillRect (x - 1.0f, 0.0f, 2.0f, height);
     }
+
+    //== Phrases and vocals ======================================================
+    constexpr float overviewStripHeight = 7.0f, overviewVocalsHeight = 4.0f, vocalsHeight = 5.0f;
+
+    juce::String phraseName (PhraseKind kind)
+    {
+        switch (kind)
+        {
+            case PhraseKind::intro:     return TRANS ("Intro");
+            case PhraseKind::groove:    return TRANS ("Groove");
+            case PhraseKind::build:     return TRANS ("Build-up");
+            case PhraseKind::drop:      return TRANS ("Drop");
+            case PhraseKind::breakdown: return TRANS ("Break");
+            case PhraseKind::outro:     return TRANS ("Outro");
+        }
+        return {};
+    }
+
+    /** The strip of phrases across `area`, which shows the track from `leftTime`. With
+        names when there is room; the name of a phrase that starts off the left edge stays
+        in view. */
+    void drawPhrases (juce::Graphics& g, juce::Rectangle<float> area, const PhraseMap& map, double leftTime,
+                      double secondsPerPixel, double trackSeconds, bool names)
+    {
+        const auto& phrases = map.getPhrases();
+        g.setFont (juce::FontOptions (juce::jmin (11.5f, area.getHeight() - 2.0f), juce::Font::bold));
+
+        for (size_t i = 0; i < phrases.size(); ++i)
+        {
+            const auto end = i + 1 < phrases.size() ? phrases[i + 1].start : trackSeconds;
+            const auto x1 = area.getX() + (float) ((phrases[i].start - leftTime) / secondsPerPixel);
+            const auto x2 = area.getX() + (float) ((end - leftTime) / secondsPerPixel);
+            if (x2 <= area.getX() || x1 >= area.getRight())
+                continue;
+
+            const auto colour = Palette::phrase (phrases[i].kind);
+            const auto left = juce::jmax (area.getX(), x1), right = juce::jmin (area.getRight(), x2);
+            const juce::Rectangle<float> box (left, area.getY(), juce::jmax (1.0f, right - left - 1.0f), area.getHeight());
+            g.setColour (colour);
+            g.fillRect (box);
+
+            if (names)
+            {
+                g.setColour (colour.getPerceivedBrightness() > 0.68f ? Palette::background : juce::Colours::white);
+                g.drawText (phraseName (phrases[i].kind), box.withTrimmedLeft (6.0f), juce::Justification::centredLeft, false);
+            }
+        }
+    }
+
+    void drawVocals (juce::Graphics& g, juce::Rectangle<float> area, const VocalMap& map, double leftTime, double secondsPerPixel)
+    {
+        g.setColour (Palette::vocals);
+        for (const auto& s : map.getStretches())
+        {
+            const auto x1 = juce::jmax (area.getX(), area.getX() + (float) ((s.start - leftTime) / secondsPerPixel));
+            const auto x2 = juce::jmin (area.getRight(), area.getX() + (float) ((s.end - leftTime) / secondsPerPixel));
+            if (x2 > x1)
+                g.fillRect (x1, area.getY(), juce::jmax (1.0f, x2 - x1), area.getHeight());
+        }
+    }
+
+    /** Menu to correct the phrase at a time of the track. */
+    void showPhraseMenu (juce::Component& owner, Deck& deck, double seconds)
+    {
+        const auto map = deck.getPhrases();
+        const auto index = map.indexAt (seconds);
+        if (index < 0)
+            return;
+
+        enum { moveStart = 100, removeIt };
+        const auto kind = map.getPhrases()[(size_t) index].kind;
+        // Where the playhead is now, not when the menu is answered: the track may be playing.
+        const auto here = deck.nearestBeat (deck.getPositionSeconds());
+
+        juce::PopupMenu menu;
+        menu.addSectionHeader (TRANS ("Phrase"));
+        for (int k = 0; k < numPhraseKinds; ++k)
+        {
+            juce::PopupMenu::Item item (phraseName ((PhraseKind) k));
+            item.itemID = 1 + k;
+            item.isTicked = (int) kind == k;
+            item.colour = Palette::phrase ((PhraseKind) k).brighter (0.2f);
+            menu.addItem (item);
+        }
+        menu.addSeparator();
+        menu.addItem (moveStart, TRANS ("Start this phrase at the playhead"), map.canMoveStart (index, here));
+        menu.addItem (removeIt, TRANS ("Delete this phrase"));
+
+        juce::Component::SafePointer<juce::Component> safe (&owner);
+        menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [safe, &deck, map, index, here, kind, track = deck.getTrack()] (int result)
+        {
+            // Another track, or phrases that changed meanwhile: the answer is about the old ones.
+            if (result == 0 || safe == nullptr || deck.getTrack() != track || deck.getPhrases() != map)
+                return;
+
+            if (result == moveStart)
+                deck.editPhrases (map.withStart (index, here));
+            else if (result == removeIt)
+                deck.editPhrases (map.without (index));
+            else if (result - 1 != (int) kind)
+                deck.editPhrases (map.withKind (index, (PhraseKind) (result - 1)));
+        });
+    }
 }
 
 //== WaveformZoom ================================================================
@@ -102,8 +205,8 @@ void WaveformZoom::setSecondsVisible (double seconds)
 }
 
 //== WaveformOverview ============================================================
-WaveformOverview::WaveformOverview (Deck& d, juce::Colour accentColour)
-    : deck (d), accent (accentColour)
+WaveformOverview::WaveformOverview (Deck& d, const Settings& s, juce::Colour accentColour)
+    : deck (d), settings (s), accent (accentColour)
 {
     setMouseCursor (juce::MouseCursor::PointingHandCursor);
     deck.addChangeListener (this);
@@ -175,8 +278,12 @@ void WaveformOverview::paint (juce::Graphics& g)
     }
 
     const auto height = (float) getHeight();
-    const auto centreY = height * 0.5f;
-    const auto halfHeight = centreY - 2.0f;
+    const auto& info = deck.getTrack()->info;
+    const auto showPhrases = settings.getShowPhrases() && ! info.phrases.isEmpty();
+    const auto showVocals = settings.getShowVocals() && ! info.vocals.getStretches().empty();
+    const auto top = showVocals ? overviewVocalsHeight : 0.0f;
+    const auto centreY = (top + height - (showPhrases ? overviewStripHeight : 0.0f)) * 0.5f;
+    const auto halfHeight = centreY - top - 2.0f;
     const auto playheadX = (float) (deck.getDisplayPositionSeconds() / length * getWidth());
 
     // The part already played is drawn darker.
@@ -192,6 +299,12 @@ void WaveformOverview::paint (juce::Graphics& g)
         g.setColour (bright);
         g.fillRect (x, centreY - c.rms * halfHeight, 1.0f, c.rms * halfHeight * 2.0f);
     }
+
+    const auto secondsPerPixel = length / juce::jmax (1, getWidth());
+    if (showPhrases)
+        drawPhrases (g, bounds.withTop (height - overviewStripHeight), info.phrases, 0.0, secondsPerPixel, length, false);
+    if (showVocals)
+        drawVocals (g, bounds.withHeight (overviewVocalsHeight), info.vocals, 0.0, secondsPerPixel);
 
     drawMarker (g, (float) (deck.getCuePointSeconds() / length * getWidth()), height, Palette::cue);
 
@@ -218,12 +331,27 @@ void WaveformOverview::seekTo (float x)
         deck.seekToSeconds (juce::jlimit (0.0f, 1.0f, x / (float) getWidth()) * deck.getLengthSeconds());
 }
 
-void WaveformOverview::mouseDown (const juce::MouseEvent& e) { seekTo (e.position.x); }
-void WaveformOverview::mouseDrag (const juce::MouseEvent& e) { seekTo (e.position.x); }
+void WaveformOverview::mouseDown (const juce::MouseEvent& e)
+{
+    // A little taller than it looks, to be easier to hit.
+    menuShown = e.mods.isPopupMenu() && settings.getShowPhrases() && ! deck.getPhrases().isEmpty()
+             && e.position.y >= (float) getHeight() - 2.0f * overviewStripHeight;
+
+    if (menuShown)
+        showPhraseMenu (*this, deck, e.position.x / (float) juce::jmax (1, getWidth()) * deck.getLengthSeconds());
+    else
+        seekTo (e.position.x);
+}
+
+void WaveformOverview::mouseDrag (const juce::MouseEvent& e)
+{
+    if (! menuShown)
+        seekTo (e.position.x);
+}
 
 //== ScrollingWaveform ===========================================================
-ScrollingWaveform::ScrollingWaveform (Deck& d, WaveformZoom& z, juce::Colour accentColour, juce::String name)
-    : deck (d), zoom (z), accent (accentColour), deckName (std::move (name))
+ScrollingWaveform::ScrollingWaveform (Deck& d, WaveformZoom& z, const Settings& s, juce::Colour accentColour, juce::String name)
+    : deck (d), zoom (z), settings (s), accent (accentColour), deckName (std::move (name))
 {
     setMouseCursor (juce::MouseCursor::DraggingHandCursor);
     zoom.addChangeListener (this);
@@ -261,12 +389,21 @@ double ScrollingWaveform::secondsPerPixel() const
     return zoom.getSecondsVisible() / juce::jmax (1, getWidth());
 }
 
+float ScrollingWaveform::phraseStripHeight() const
+{
+    if (! settings.getShowPhrases() || deck.getTrack() == nullptr || deck.getTrack()->info.phrases.isEmpty())
+        return 0.0f;
+    return juce::jlimit (6.0f, 15.0f, (float) getHeight() * 0.18f);
+}
+
 void ScrollingWaveform::paint (juce::Graphics& g)
 {
     const auto w = getWidth();
     const auto h = (float) getHeight();
     const auto centreX = w * 0.5f;
-    const auto centreY = h * 0.5f;
+    const auto strip = phraseStripHeight();
+    const auto soundHeight = h - strip; // the phrases go under the waveform, not over it
+    const auto centreY = soundHeight * 0.5f;
     const auto bounds = getLocalBounds().toFloat();
 
     g.setColour (Palette::well);
@@ -288,7 +425,7 @@ void ScrollingWaveform::paint (juce::Graphics& g)
         // it stays sharp whatever the interface scale is.
         const auto scale = juce::jmax (1.0f, (float) g.getInternalContext().getPhysicalPixelScaleFactor());
         const auto pixelWidth  = juce::roundToInt ((float) w * scale) + 2;
-        const auto pixelHeight = juce::jmax (1, juce::roundToInt (h * scale));
+        const auto pixelHeight = juce::jmax (1, juce::roundToInt (soundHeight * scale));
         const auto sppPixel = spp / scale;
 
         if (image.getWidth() != pixelWidth || image.getHeight() != pixelHeight)
@@ -349,7 +486,12 @@ void ScrollingWaveform::paint (juce::Graphics& g)
         g.setImageResamplingQuality (juce::Graphics::mediumResamplingQuality);
         g.drawImageTransformed (image, juce::AffineTransform::translation (offset, 0.0f).scaled (1.0f / scale));
 
-        drawMarker (g, (float) ((deck.getCuePointSeconds() - leftTime) / spp), h, Palette::cue);
+        if (strip > 0.0f)
+            drawPhrases (g, bounds.withTop (soundHeight), track->info.phrases, leftTime, spp, track->getLengthSeconds(), strip >= 12.0f);
+        if (settings.getShowVocals())
+            drawVocals (g, bounds.withHeight (vocalsHeight), track->info.vocals, leftTime, spp);
+
+        drawMarker (g, (float) ((deck.getCuePointSeconds() - leftTime) / spp), soundHeight, Palette::cue);
 
         // Beat grid: thin lines on every beat, stronger on beat 1 of each bar; brighter
         // in GRID mode, where it is edited.
@@ -364,7 +506,7 @@ void ScrollingWaveform::paint (juce::Graphics& g)
                 const auto x = (float) ((grid.timeOfBeat ((double) k) - leftTime) / spp);
                 const auto bar = grid.beatInBar (k) == 0;
                 g.setColour (juce::Colours::white.withAlpha (editing ? (bar ? 0.75f : 0.32f) : (bar ? 0.42f : 0.14f)));
-                g.fillRect (x - 0.5f, 0.0f, bar && editing ? 2.0f : 1.0f, h);
+                g.fillRect (x - 0.5f, 0.0f, bar && editing ? 2.0f : 1.0f, soundHeight);
             }
 
             // The markers of a tempo that varies, while the grid is edited.
@@ -407,8 +549,8 @@ void ScrollingWaveform::paint (juce::Graphics& g)
             if (x < -20.0f || x > (float) w + 20.0f)
                 continue;
 
-            drawMarker (g, x, h, Palette::hotcue (i));
-            const juce::Rectangle<float> flag (x, h - 15.0f, 14.0f, 15.0f);
+            drawMarker (g, x, soundHeight, Palette::hotcue (i));
+            const juce::Rectangle<float> flag (x, soundHeight - 15.0f, 14.0f, 15.0f);
             g.setColour (Palette::hotcue (i));
             g.fillRoundedRectangle (flag, 2.0f);
             g.setColour (Palette::background);
@@ -443,13 +585,19 @@ void ScrollingWaveform::paint (juce::Graphics& g)
     }
 }
 
-void ScrollingWaveform::mouseDown (const juce::MouseEvent&)
+void ScrollingWaveform::mouseDown (const juce::MouseEvent& e)
 {
     if (onClicked != nullptr)
         onClicked();
 
     if (deck.getTrack() == nullptr)
         return;
+
+    if (const auto strip = phraseStripHeight(); e.mods.isPopupMenu() && strip > 0.0f && e.position.y >= (float) getHeight() - strip)
+    {
+        showPhraseMenu (*this, deck, deck.getDisplayPositionSeconds() + (e.position.x - getWidth() * 0.5) * secondsPerPixel());
+        return;
+    }
 
     if (deck.isPlaying())
     {
@@ -493,10 +641,11 @@ void ScrollingWaveform::mouseWheelMove (const juce::MouseEvent&, const juce::Mou
 }
 
 //== WaveformArea ================================================================
-WaveformArea::WaveformArea (Deck& deckA, Deck& deckB, WaveformZoom& z)
+WaveformArea::WaveformArea (Deck& deckA, Deck& deckB, WaveformZoom& z, Settings& s)
     : zoom (z),
-      waveA (deckA, z, Palette::deckA, "A"),
-      waveB (deckB, z, Palette::deckB, "B")
+      settings (s),
+      waveA (deckA, z, s, Palette::deckA, "A"),
+      waveB (deckB, z, s, Palette::deckB, "B")
 {
     zoomInButton.setIcon (Icons::zoomIn());
     zoomOutButton.setIcon (Icons::zoomOut());
@@ -514,6 +663,7 @@ WaveformArea::WaveformArea (Deck& deckA, Deck& deckB, WaveformZoom& z)
     waveB.onClicked = [this] { if (onDeckClicked != nullptr) onDeckClicked (1); };
 
     zoom.addChangeListener (this);
+    settings.addChangeListener (this);
     retranslate();
 }
 
@@ -525,11 +675,14 @@ void WaveformArea::setFocusedDeck (int deck)
 
 WaveformArea::~WaveformArea()
 {
+    settings.removeChangeListener (this);
     zoom.removeChangeListener (this);
 }
 
 void WaveformArea::changeListenerCallback (juce::ChangeBroadcaster*)
 {
+    waveA.repaint(); // phrases or vocals turned on or off
+    waveB.repaint();
     zoomLabel.setText (juce::String (zoom.getSecondsVisible(), 1) + " s", juce::dontSendNotification);
 }
 

@@ -249,8 +249,11 @@ public:
             if (! track->info.isStreamed())
             {
                 if (const auto* known = library->findTrack (track->file))
+                {
                     audioEngine->updateTrackInfo (track->file, known->bpm, known->key, known->firstBeat,
                                                   known->tempoMap);
+                    deck.setMarks (known->phrases, known->vocals);
+                }
 
                 deck.setHotcues (library->getHotcues (track->file));
             }
@@ -264,6 +267,9 @@ public:
                 if (known == nullptr || known->genre.isEmpty() || known->isGenreGuess())
                     analysis->findGenreOfLoaded (track);
             }
+
+            if (deck.hasBeatGrid()) // without one, they come after the grid
+                analysis->findMarksOfLoaded (track);
         };
 
         // Hotcues and grid edits are stored per file in the library.
@@ -275,6 +281,16 @@ public:
             {
                 if (const auto track = deck.getTrack(); track != nullptr && ! track->info.isStreamed())
                     library->setHotcues (track->file, deck.getHotcues());
+            };
+
+            deck.onPhrasesEdited = [this, &deck]
+            {
+                if (const auto track = deck.getTrack(); track != nullptr && ! track->info.isStreamed())
+                {
+                    library->applyMarks (track->file, track->info.phrases, {});
+                    analysis->savePhrases (track->file, track->info.phrases); // and in the file's tags
+                    audioEngine->updateTrackMarks (track->file, track->info.phrases, {}); // the other deck
+                }
             };
 
             deck.onGridChanged = [this, &deck]

@@ -79,7 +79,7 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
       library (lib),
       licence (lic),
       keyboard (e, deckFocus, waveformZoom, keyMap),
-      waveforms (e.getDeck (0), e.getDeck (1), waveformZoom),
+      waveforms (e.getDeck (0), e.getDeck (1), waveformZoom, s),
       deckA (e, 0, l, s, deckFocus, streaming),
       deckB (e, 1, l, s, deckFocus, streaming),
       albumWall (e, lib),

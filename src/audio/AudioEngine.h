@@ -173,6 +173,8 @@ public:
     /** Updates BPM/key shown for a file that is loaded on a deck (after analysis). */
     void updateTrackInfo (const juce::File&, double bpm, const MusicalKey&, double firstBeat = -1.0,
                           const TempoMap& = {});
+    /** The same for its phrases and vocals. */
+    void updateTrackMarks (const juce::File&, const PhraseMap&, const VocalMap&);
 
     /** Called on the message thread after a track is put on a deck. */
     std::function<void (int deckIndex)> onTrackLoaded;

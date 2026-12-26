@@ -88,9 +88,19 @@ GeneralPanel::GeneralPanel (Settings& s, Localisation& l)
     onlineGenresToggle.setEnabled (discogs::isAvailable());
     onlineGenresToggle.onClick = [this] { settings.setOnlineGenreLookup (onlineGenresToggle.getToggleState()); };
 
+    waveformLabel.setText (TRANS ("Waveforms") + ":", juce::dontSendNotification);
+    waveformLabel.setJustificationType (juce::Justification::centredRight);
+    phrasesToggle.setButtonText (TRANS ("Show the phrases (intro, build-up, drop...)"));
+    phrasesToggle.setToggleState (settings.getShowPhrases(), juce::dontSendNotification);
+    phrasesToggle.onClick = [this] { settings.setShowPhrases (phrasesToggle.getToggleState()); };
+    vocalsToggle.setButtonText (TRANS ("Show where the vocals are"));
+    vocalsToggle.setToggleState (settings.getShowVocals(), juce::dontSendNotification);
+    vocalsToggle.onClick = [this] { settings.setShowVocals (vocalsToggle.getToggleState()); };
+
     for (auto* c : std::initializer_list<juce::Component*> { &languageLabel, &languageBox, &notationLabel, &notationBox, &textSizeLabel, &textSizeBox,
                                                              &recordFormatLabel, &recordFormatBox, &recordFolderLabel, &recordFolderButton,
-                                                             &genresLabel, &onlineGenresToggle })
+                                                             &genresLabel, &onlineGenresToggle, &waveformLabel, &phrasesToggle,
+                                                             &secondWaveformLabel, &vocalsToggle })
         addAndMakeVisible (c);
 }
 
@@ -103,11 +113,13 @@ void GeneralPanel::resized()
                                std::pair<juce::Label*, juce::Component*> { &textSizeLabel, &textSizeBox },
                                std::pair<juce::Label*, juce::Component*> { &recordFormatLabel, &recordFormatBox },
                                std::pair<juce::Label*, juce::Component*> { &recordFolderLabel, &recordFolderButton },
-                               std::pair<juce::Label*, juce::Component*> { &genresLabel, &onlineGenresToggle } })
+                               std::pair<juce::Label*, juce::Component*> { &genresLabel, &onlineGenresToggle },
+                               std::pair<juce::Label*, juce::Component*> { &waveformLabel, &phrasesToggle },
+                               std::pair<juce::Label*, juce::Component*> { &secondWaveformLabel, &vocalsToggle } })
     {
         auto row = area.removeFromTop (28);
         label->setBounds (row.removeFromLeft (row.getWidth() / 3));
-        const auto wide = box == &recordFolderButton || box == &onlineGenresToggle;
+        const auto wide = box == &recordFolderButton || box == &onlineGenresToggle || box == &phrasesToggle || box == &vocalsToggle;
         const auto width = wide ? juce::jmin (row.getWidth() - 16, 420) : 240;
         box->setBounds (row.reduced (8, 0).withWidth (width));
         area.removeFromTop (10);

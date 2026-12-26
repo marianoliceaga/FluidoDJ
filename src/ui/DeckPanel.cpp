@@ -47,7 +47,7 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
       focus (f),
       streaming (st),
       accent (deckIndex == 0 ? Palette::deckA : Palette::deckB),
-      overview (e.getDeck (deckIndex), deckIndex == 0 ? Palette::deckA : Palette::deckB),
+      overview (e.getDeck (deckIndex), s, deckIndex == 0 ? Palette::deckA : Palette::deckB),
       cueButton (TransportButton::Kind::cue, Palette::cue),
       playButton (TransportButton::Kind::playPause, Palette::accent)
 {
@@ -606,7 +606,10 @@ void DeckPanel::changeListenerCallback (juce::ChangeBroadcaster* source)
     else if (source == &focus)
         repaint();
     else if (source == &settings)
+    {
         keyChip.repaint();
+        overview.repaint();
+    }
     else
         refreshTrackInfo();
 }
