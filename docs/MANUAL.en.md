@@ -141,6 +141,13 @@ remaining. Right-click the track's name to see where the file is, with **Copy pa
   (`Ctrl + =` / `Ctrl + -` too).
 - The overview (the whole track, on the deck) shows what has played. Click or drag on it to
   jump.
+- The coloured strip at the bottom shows the track's **phrases**: **Intro**, **Groove** (the beat
+  is there, but not the peak), **Build-up**, **Drop**, **Break** and **Outro**. The pink line at
+  the top shows where there are **vocals**, sung or spoken.
+- **Right-click a phrase** to correct it: rename it, make it start at the playhead (on the
+  nearest beat) or delete it. Your corrections are saved, and no analysis changes them again.
+- Both are found automatically and can be wrong. Phrases work best on dance music, and a synth
+  can show up as a vocal. Hide them in *Preferences > General*.
 
 ### Sync and Master
 
@@ -321,7 +328,7 @@ folders; the window remembers which ones are open.
 - `Ctrl + A` selects every track the list shows (while searching, only the results), for
   example to analyse them all at once. `Ctrl`-click and `Shift`-click select several.
 - Right-click a track for **Analyse BPM/Key/Genre**, **Analyse all tracks without
-  BPM/Key/Genre/Grid**, **Analyse the grids of all tracks**, **Find variable tempo**, **Analyse a folder and its
+  BPM/Key/Genre/Grid/Phrases/Vocals**, **Analyse the grids of all tracks**, **Find variable tempo**, **Analyse a folder and its
   subfolders...**, **Cancel analysis**, **Set genre**, **Load on deck A / B**, **Add to
   playlist**, **Show in Explorer** and **Remove from Collection** (in a playlist: **Remove from
   playlist**).
@@ -332,7 +339,7 @@ folders; the window remembers which ones are open.
   searching, only the results) that has none. It writes only the grid: BPM, key and genre stay
   as they are, and a track with a BPM gets its grid at that BPM. Tracks with a grid are skipped.
 - Right-click a playlist, a playlist folder (or **Playlists**) or an Explorer folder for
-  **Analyse BPM/Key/Genre/Grid of the tracks missing them**: every track in it (with its
+  **Analyse BPM/Key/Genre/Grid/Phrases/Vocals of the tracks missing them**: every track in it (with its
   subfolders, or the playlists inside the folder) that lacks any of those gets only what it
   lacks. The number shows how many Collection tracks are missing something.
 
@@ -404,8 +411,8 @@ works, the status line under the list shows the progress in yellow (*Analysing
 BPM/Key/Genre... 12 / 300*). If a file is read-only, the library says how many could not be
 tagged.
 
-- **Analyse all tracks without BPM/Key/Genre/Grid** also picks up tracks that already have BPM
-  and key but no genre or no grid (only what is missing is added; the BPM in the tags stays,
+- **Analyse all tracks without BPM/Key/Genre/Grid/Phrases/Vocals** also picks up tracks that
+  already have BPM and key but lack any of the others (only what is missing is added; the BPM in the tags stays,
   even when it is half or double, and the grid is built at that BPM).
 - **Analyse BPM/Key/Genre** on tracks you select looks their genre up again and **replaces**
   the one in the file. If nothing is found, the old genre stays. Use it to fix wrong genres.
@@ -758,7 +765,7 @@ kills) light up on the controller. Assignments are saved automatically.
 | **Library** | Music folders, Rescan, Export and Import a collection (Traktor, Rekordbox, iTunes), Restore removed tracks |
 | **Controllers** | Connected MIDI controllers, built-in mappings on/off, back to the built-in mapping |
 | **Sampler** | The eight sampler sounds and the sampler level |
-| **General** | Language (Spanish, English or system default), key notation, library text size (Small, Medium or Large, the default), recording format and folder, look up missing genres online (Discogs) |
+| **General** | Language (Spanish, English or system default), key notation, library text size (Small, Medium or Large, the default), recording format and folder, look up missing genres online (Discogs), show the phrases and vocals on the waveforms |
 
 **Audio tips.** Use ASIO if your sound card has a driver for it: it gives the lowest latency.
 With a DJ controller that has its own sound card, pick it as the device, with outputs 1-2 as

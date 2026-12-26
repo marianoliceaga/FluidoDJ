@@ -13,8 +13,9 @@ at the end of this file. Versions are the ones pinned in the build.
 | LAME | 3.100 | MP3 recording (`libmp3lame.dll`) | GNU Lesser General Public License 2 |
 | SQLite | 3.54.1 | Library database | Public domain |
 | HIDAPI | 0.16.0 | HID DJ controllers | BSD (one of its three license options) |
-| ONNX Runtime | 1.32.0 | Runs the CLAP genre model (`onnxruntime.dll`) | MIT |
+| ONNX Runtime | 1.32.0 | Runs the genre and vocal models (`onnxruntime.dll`) | MIT |
 | CLAP audio encoder (LAION, `laion/clap-htsat-unfused`) | 2023 | Offline genre detection (`clap_audio.onnx`) | Apache License 2.0 |
+| Spleeter, 2-stem models (Deezer) | 1.4 | Vocal detection (`spleeter_vocals.onnx`, `spleeter_accompaniment.onnx`) | MIT |
 
 Components included in JUCE: FLAC and Ogg Vorbis (BSD), zlib (zlib), libpng (zlib/libpng),
 the Independent JPEG Group's JPEG library (IJG), HarfBuzz (Old MIT) and SheenBidi (Apache 2.0).
@@ -74,6 +75,14 @@ SheenBidi). Modified by FluidoDJ: only the audio encoder is kept, converted to O
 log-mel input stage rebuilt as matrix products, and its larger weights stored as 16-bit
 floats (`clap_audio.onnx`, made by `tools/genre/clap_export.py` and `clap_fp16.py` in the
 source code). A small classifier trained by FluidoDJ turns its output into a style family.
+
+## Spleeter (MIT)
+
+Where a track has vocals is found with the 2-stem models of Spleeter by Deezer
+(<https://github.com/deezer/spleeter>; Hennequin et al., "Spleeter: a fast and efficient music
+source separation tool with pre-trained models", JOSS 2020), converted to ONNX with 16-bit
+weights by the sherpa-onnx project (<https://github.com/k2-fsa/sherpa-onnx>). MIT License (text
+below).
 
 ## ONNX Runtime
 
@@ -145,6 +154,30 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Spleeter (MIT)
+
+MIT License
+
+Copyright (c) 2019-present, Deezer SA.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ## ONNX Runtime (MIT)
 

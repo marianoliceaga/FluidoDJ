@@ -46,7 +46,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 ; Everything the release collects: the exe, the LAME and ONNX Runtime DLLs, the Visual C++
-; runtime they need, and the CLAP genre encoder (clap_audio.onnx).
+; runtime they need, the CLAP genre encoder (clap_audio.onnx) and the
+; vocal models (spleeter_*.onnx).
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\EULA.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion

@@ -162,16 +162,63 @@ lado de `FLUIDODJ_BEATGRID`, que lleva el promedio. En la biblioteca, en la colu
   GiantSteps), así que no hay medición con música real todavía. Se puede hacer con temas
   propios y un `truth.csv` (ver arriba).
 
+## Frases (26/12/2026)
+
+`src/analysis/PhraseAnalyzer.cpp`. Mide compás por compás, sobre la grilla del tema, el nivel de
+doce bandas de frecuencia; corta donde el sonido cambia (programación dinámica: los tramos más
+parejos con la menor cantidad de cortes, y con preferencia por tramos de 8 compases); y le pone
+nombre a cada tramo según los graves y cuánto del arreglo suena, siempre comparado con el propio
+tema:
+
+- **Break**: faltan los graves. **Subida** (build): el final de un break que crece, 16 compases
+  como mucho, justo antes de un drop.
+- **Drop**: los graves vuelven completos, al volumen más alto del tema, después de un tramo sin
+  ellos. Cuando el bombo entra por primera vez después de la intro es groove, salvo que haya una
+  subida. Los tramos que siguen a más de 32 compases del drop son groove.
+- **Groove**: hay ritmo y no es nada de lo anterior. **Intro** y **outro**: lo que suena antes y
+  después del arreglo completo.
+
+No se distingue estrofa de estribillo. `FluidoDJAnalysisBench phrases <carpeta>` muestra los
+tramos y las medidas de cada tema. No hay todavía una medición contra temas etiquetados: los
+umbrales se eligieron mirando 15 temas electrónicos de netlabels (Creative Commons) y una prueba
+automática controla un tema sintético con las seis frases.
+
+## Voces (26/12/2026)
+
+`src/analysis/VocalDetector.cpp`. Spleeter (Deezer, MIT) separa voz y acompañamiento; acá solo se
+usa qué parte de cada momento es voz, entre 150 Hz y 6 kHz. Cuenta como voz cuando llega a -16 dB
+de lo que suena y a -14 dB de los momentos fuertes del tema, por mayoría en un segundo.
+
+Medido con el corpus de Jamendo (Ramona 2008, 93 canciones Creative Commons etiquetadas):
+
+| Canciones | Tiempo bien | Precisión | Cobertura |
+|---|---|---|---|
+| Prueba (16) | 85,3 % | 91,8 % | 75,4 % |
+| Validación (16, con las que se eligieron los umbrales) | 80,4 % | 87,8 % | 70,7 % |
+
+Son casi todas canciones, no música de baile. Un umbral más bajo de volumen (-18 dB) acierta
+parecido (85,7 % en la prueba) y encuentra más voces, pero en temas electrónicos marca más sintetizadores
+como voz, así que se eligió el más estricto. Tarda unos 5 segundos por tema en un núcleo de la
+nube. `FluidoDJAnalysisBench vocals <carpeta> [etiquetas]` repite la medición; los modelos se
+bajan con `tools/vocals/fetch_models.py`. En Linux hace falta `-DFLUIDODJ_CLAP=ON`.
+
+**Dónde se guardan.** En la biblioteca y en el archivo, en campos propios: `FLUIDODJ_PHRASES`
+(`1;0.000:intro;30.720:drop`, o `1e;...` si se corrigió a mano) y `FLUIDODJ_VOCALS`
+(`1;12.30-20.15`; `1` solo si es instrumental). Los tiempos van en segundos, así que no dependen del
+formato de la grilla. Se calculan al final de cada análisis, después de guardar BPM, tonalidad y
+grilla, y se interrumpen si se carga un tema en una bandeja.
+
 ## Cuándo se analiza y qué se escribe
 
 | Cuándo | Qué hace |
 |---|---|
 | Se carga un tema en una bandeja (sin grilla todavía) | Analiza en segundo plano. Si es un archivo local, escribe en las etiquetas el BPM, la tonalidad y la grilla que les falten. Los temas de streaming solo lo muestran en la bandeja |
-| "Analizar todos los temas sin BPM/Key/Género/Grilla" | Completa solo lo que falta. Incluye los temas que ya tienen BPM y tonalidad pero no género o grilla (a esos se les busca el género o se decodifican para la grilla) |
+| "Analizar todos los temas sin BPM/Key/Género/Grilla/Frases/Voces" | Completa solo lo que falta. Incluye los temas que ya tienen BPM y tonalidad pero no género o grilla (a esos se les busca el género o se decodifican para la grilla) |
 | "Analizar una carpeta y sus subcarpetas..." | Recorre la carpeta y completa solo lo que falta; los archivos que ya tienen BPM, tonalidad y grilla se saltean sin decodificarlos. No hace falta que la carpeta esté en la biblioteca |
 | "Analizar las grillas de todos los temas" (21/12/2026) | Los temas que muestra la lista (Colección, playlist, carpeta del Explorador o Historial; buscando, solo los resultados) que no tienen grilla. Calcula solo la grilla, al BPM que ya tiene el tema; BPM, tonalidad y género no se tocan (`AnalysisQueue::Mode::gridOnly`) |
-| "Analizar BPM/Key/Género/Grilla de los temas sin esos datos" en el árbol (21/12/2026) | En carpetas del Explorador (reemplaza a "Analizar esta carpeta y sus subcarpetas"), playlists y carpetas de playlists, con subcarpetas y playlists de adentro. Completa solo lo que falta; el número es cuántos temas de la Colección tienen algo pendiente (los archivos fuera de la Colección se analizan igual) |
+| "Analizar BPM/Key/Género/Grilla/Frases/Voces de los temas sin esos datos" en el árbol (21/12/2026) | En carpetas del Explorador (reemplaza a "Analizar esta carpeta y sus subcarpetas"), playlists y carpetas de playlists, con subcarpetas y playlists de adentro. Completa solo lo que falta; el número es cuántos temas de la Colección tienen algo pendiente (los archivos fuera de la Colección se analizan igual) |
 | "Analizar BPM/Key/Género" sobre temas elegidos | Es el pedido explícito: reemplaza BPM, tonalidad, género y grilla. Si no encuentra género, deja el que tenía |
+| Se corrige una frase con clic derecho en la forma de onda | Se guarda en la biblioteca y en las etiquetas del archivo; ningún análisis la vuelve a cambiar |
 | Se corrige la grilla con Beat acá / Compás acá | Se guarda en la biblioteca y en las etiquetas del archivo |
 
 Un BPM de las etiquetas que difiere más de 0,5 del analizado (mitad, doble, o puesto a mano

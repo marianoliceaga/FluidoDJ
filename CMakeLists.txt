@@ -76,8 +76,8 @@ if(FLUIDODJ_CLAP)
 endif()
 
 # --- Spleeter (MIT, Deezer): where a track has vocals --------------------------------
-# Two files next to the executable, spleeter_vocals.onnx and spleeter_accompaniment.onnx (see
-# tools/vocals/README.md; never committed). -DFLUIDODJ_VOCAL_MODELS=folder copies them there
+# Two files next to the executable, spleeter_vocals.onnx and spleeter_accompaniment.onnx (from
+# tools/vocals/fetch_models.py; never committed). -DFLUIDODJ_VOCAL_MODELS=folder copies them there
 # after each build. It needs ONNX Runtime (FLUIDODJ_CLAP); without it, or without the files,
 # the app does not look for vocals.
 set(FLUIDODJ_VOCAL_MODELS "" CACHE PATH "Folder with the two Spleeter models to copy next to the executables (optional)")
