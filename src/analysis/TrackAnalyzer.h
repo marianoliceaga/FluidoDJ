@@ -4,6 +4,7 @@
 
 #include "genre/StyleCatalog.h"
 #include "library/MusicalKey.h"
+#include "library/TempoMap.h"
 
 #include <atomic>
 
@@ -38,6 +39,9 @@ namespace TrackAnalyzer
         double firstBeat = -1.0; // grid anchor: the first downbeat, 0 .. one bar (seconds), -1 = unknown
         // The grid at the tempo asked for with `gridBpm` (see analyseFile), -1 = not asked.
         double givenBpmFirstBeat = -1.0;
+        // The grid when the tempo is not steady (then `bpm` is its average and `firstBeat`
+        // its first downbeat); empty for a steady one. Found at `gridBpm` when that is given.
+        TempoMap map;
         MusicalKey key;
         double keyConfidence = 0.0; // 0..1: how clearly the key beats the runner-up
         bool ok = false;
@@ -62,11 +66,30 @@ namespace TrackAnalyzer
     /** Which of the four beats after `beatPhase` (a beat, 0 .. one beat in seconds) is
         beat 1 of the bar: 0..3. */
     int downbeatOffset (const float* mono, int numSamples, double sampleRate, double bpm, double beatPhase);
+    /** The same over a grid of its own: which beat of `map` (0..3) is beat 1. */
+    int downbeatOffset (const float* mono, int numSamples, double sampleRate, const TempoMap& map);
+
+    /** The grid of a track whose tempo is not steady (a live drummer, a tempo change), near
+        `bpm` (from 23 % slower to 30 % faster). Empty when the tempo is steady, or when the
+        beat is not clear enough to be sure that it is not. */
+    TempoMap detectTempoMap (const float* mono, int numSamples, double sampleRate, double bpm);
 
     /** `expected`: the typical tempo ranges of the track's genre (see
         styles::tempoRanges), empty when unknown. */
     Tempo detectTempo (const float* mono, int numSamples, double sampleRate,
                        const std::vector<styles::BpmRange>& expected = {});
+
+    struct Grids
+    {
+        Tempo tempo;                     // the average and first downbeat when the tempo varies
+        TempoMap map;                    // empty when the tempo is steady
+        double givenBpmFirstBeat = -1.0; // see Result
+    };
+
+    /** detectTempo() and detectTempoMap() in one go, plus the grid at `givenBpm` (the tags'
+        BPM, 0 = none) when it is far from the detected tempo. */
+    Grids detectGrids (const float* mono, int numSamples, double sampleRate,
+                       const std::vector<styles::BpmRange>& expected = {}, double givenBpm = 0.0);
 
     /** For inspection: the low-band energy averaged over every beat (one value per
         millisecond, starting at the detected beat minus `before` seconds). */

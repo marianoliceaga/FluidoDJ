@@ -3,6 +3,7 @@
 #include <juce_core/juce_core.h>
 
 #include "library/MusicalKey.h"
+#include "library/TempoMap.h"
 
 #include <vector>
 
@@ -21,6 +22,8 @@ namespace CollectionImporter
         double bpm = 0.0;        // 0 = unknown
         MusicalKey key;          // invalid = unknown
         double firstBeat = -1.0; // seconds, -1 = unknown
+        TempoMap tempoMap;       // Rekordbox: several tempos; empty for a steady one
+        double duration = 0.0;   // seconds, 0 = unknown
     };
 
     /** Guesses the source from the file's contents; returns false if it is none of them. */

@@ -760,9 +760,20 @@ void MixPlayer::steer()
         }
 
         const auto outPosition = m.from.deck->position();
-        const auto expected = script.inStart + ((outPosition - script.beginAt) / m.from.deck->rate()) * script.inRate;
+        auto inRate = script.inRate;
+        auto expected = script.inStart + ((outPosition - script.beginAt) / m.from.deck->rate()) * script.inRate;
+
+        if (script.follow)
+        {
+            // Beat by beat: as many of its beats as the outgoing track has played, at the
+            // speed that makes them last the same right now.
+            const auto& [out, in] = *script.follow;
+            expected = in.timeOf (in.beatAt (script.inStart) + out.beatAt (outPosition) - out.beatAt (script.beginAt));
+            inRate = in.periodAt (expected) * out.bpmAt (outPosition) / 60.0 * m.from.deck->rate();
+        }
+
         // Positive when the incoming track is ahead, in wall-clock seconds.
-        const auto error = (position - expected) / script.inRate;
+        const auto error = (position - expected) / inRate;
         const auto quiet = outPosition < script.audibleAt;
 
         if (quiet && std::abs (error) > seekErrorSec && m.seeks < maxSeeks)
@@ -772,7 +783,7 @@ void MixPlayer::steer()
             m.jump = Mix::Jump { m.ticks, target };
             m.lastPosition.reset();
             inDeck->seek (target);
-            inDeck->setRate (script.inRate);
+            inDeck->setRate (inRate);
             return;
         }
 
@@ -782,7 +793,7 @@ void MixPlayer::steer()
         const auto limit = quiet ? quietNudge : audibleNudge;
         const auto lockSec = quiet ? quietLockSec : audibleLockSec;
         const auto nudge = std::abs (error) < deadBandSec ? 0.0 : std::clamp (-error / lockSec, -limit, limit);
-        inDeck->setRate (script.inRate * (1.0 + nudge));
+        inDeck->setRate (inRate * (1.0 + nudge));
         return;
     }
 

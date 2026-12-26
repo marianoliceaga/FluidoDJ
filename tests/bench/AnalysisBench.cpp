@@ -8,6 +8,10 @@
 //       those results instead, so other programs can be compared on the same files.
 //       With --genre, the style column is given to the analyser as the track's genre, as
 //       the app does when the tags have one.
+//   FluidoDJAnalysisBench variable [per kind]
+//       Scores the variable-tempo grids on tracks that drift or change tempo.
+//   FluidoDJAnalysisBench inspect <folder>
+//       Prints the tempo and grid of every file in a folder (for real recordings).
 //
 // truth.csv columns: file,bpm,key,style[,downbeat]. Leave bpm or key empty when unknown;
 // the key can be in any notation the app reads ("Am", "8A", "F# minor"). downbeat is the
@@ -20,6 +24,7 @@
 #include "analysis/TrackAnalyzer.h"
 #include "SyntheticMusic.h"
 
+#include <future>
 #include <iostream>
 #include <map>
 
@@ -242,6 +247,125 @@ namespace
     }
 }
 
+namespace
+{
+    /** Tracks whose tempo is not steady, and steady ones played by hand (which must keep a
+        fixed grid). Rendered in memory: prints how many get a variable grid, how many of
+        its beats fall within 25 ms of the real ones, and in how many beat 1 is right. */
+    int variable (int perKind)
+    {
+        struct Kind { const char* name; double driftPercent, changePercent, jitter; bool isVariable; };
+        const Kind kinds[] { { "steady", 0, 0, 0, false }, { "steady, live", 0, 0, 0.012, false },
+                             { "drifts 1 %", 1, 0, 0.010, true }, { "drifts 3 %", 3, 0, 0.012, true },
+                             { "drifts 6 %", 6, 0, 0.012, true }, { "changes 8 %", 0, 8, 0.0, true },
+                             { "changes 20 %", 0, 20, 0.005, true } };
+        constexpr double rate = 44100.0;
+        const auto corpus = bench::makeCorpus (108);
+
+        struct Outcome { bool found = false, bar = false; double close = 0.0, bpm = 0.0, mine = 0.0; juce::String style; };
+        for (const auto& kind : kinds)
+        {
+            std::vector<std::future<Outcome>> jobs;
+            std::vector<Outcome> outcomes;
+            const auto collect = [&] { for (auto& j : jobs) outcomes.push_back (j.get()); jobs.clear(); };
+
+            for (int i = 0, made = 0; made < perKind; ++i)
+            {
+                auto spec = corpus[(size_t) (i * 5 % 108)];
+                if (spec.style == bench::Style::ambient)
+                    continue;
+                ++made;
+                spec.jitterSeconds = kind.jitter;
+
+                jobs.push_back (std::async (std::launch::async, [spec, kind, i]() mutable
+                {
+                    // Tempo beat by beat: slow waves of different lengths, or a change half way.
+                    juce::Random random (i * 31 + 7);
+                    std::vector<double> times { 0.0 };
+                    const auto p1 = random.nextDouble() * 6.28, p2 = random.nextDouble() * 6.28;
+                    const auto changeAt = 64 + 4 * random.nextInt (8), sign = random.nextBool() ? 1 : -1;
+                    for (int b = 0; b < 200; ++b)
+                    {
+                        const auto wave = 0.6 * std::sin (b / 160.0 * 6.28 * 1.1 + p1) + 0.4 * std::sin (b / 160.0 * 6.28 * 2.7 + p2);
+                        const auto bpm = spec.bpm * (1.0 + kind.driftPercent / 100.0 * wave)
+                                                  * (b >= changeAt ? 1.0 + sign * kind.changePercent / 100.0 : 1.0);
+                        times.push_back (times.back() + 60.0 / bpm);
+                    }
+                    if (kind.isVariable)
+                        spec.timeOfBeat = [times] (double beat)
+                        {
+                            const auto k = juce::jlimit (0, (int) times.size() - 2, (int) std::floor (beat));
+                            return times[(size_t) k] + (beat - k) * (times[(size_t) k + 1] - times[(size_t) k]);
+                        };
+
+                    const auto audio = bench::render (spec, rate);
+                    const auto tempo = TrackAnalyzer::detectTempo (audio.data(), (int) audio.size(), rate, styles::tempoRanges (bench::styleName (spec.style)));
+                    Outcome o;
+                    o.style = bench::styleName (spec.style);
+                    o.bpm = spec.bpm;
+                    o.mine = tempo.bpm;
+                    const auto map = TrackAnalyzer::detectTempoMap (audio.data(), (int) audio.size(), rate, tempo.bpm);
+                    o.found = map.isVariable();
+                    int close = 0, bars = 0, total = 0;
+                    if (o.found)
+                        for (int b = 0; b < 160; ++b)
+                        {
+                            const auto t = times[(size_t) b];
+                            const auto nearest = (juce::int64) std::llround (map.beatAt (t));
+                            const auto near = std::abs (map.timeOfBeat ((double) nearest) - t) < 0.025;
+                            ++total;
+                            close += near;
+                            bars += near && map.beatInBar (nearest) == b % 4;
+                        }
+                    o.close = total > 0 ? 100.0 * close / total : 0.0;
+                    o.bar = total > 0 && bars > total / 2;
+                    return o;
+                }));
+                if (jobs.size() == 4)
+                    collect();
+            }
+            collect();
+
+            int found = 0, bar = 0;
+            double close = 0.0;
+            for (const auto& o : outcomes)
+            {
+                found += o.found; bar += o.bar; close += o.close;
+                if (o.found != kind.isVariable || (o.found && o.close < 90.0))
+                    std::cout << "    " << o.style << " " << o.bpm << " read " << o.mine << (o.found ? " variable" : " fixed") << ", beats " << o.close << "%\n";
+            }
+            std::cout << juce::String (kind.name).paddedRight (' ', 14) << " variable grid " << found << "/" << outcomes.size();
+            if (found > 0)
+                std::cout << "  beats within 25 ms " << juce::String (close / found, 1) << "%  beat 1 " << bar << "/" << found;
+            std::cout << std::endl;
+        }
+        return 0;
+    }
+
+    /** For real recordings: the grid each file in a folder gets. */
+    int inspect (const juce::File& folder)
+    {
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        auto files = folder.findChildFiles (juce::File::findFiles, true, "*.mp3;*.wav;*.flac;*.ogg");
+        files.sort();
+        for (const auto& file : files)
+        {
+            const auto result = TrackAnalyzer::analyseFile (file, formats);
+            const auto& markers = result.map.getMarkers();
+            std::cout << file.getFileName() << "\t" << result.bpm << "\t" << (result.map.isVariable() ? "variable" : "fixed");
+            if (result.map.isVariable())
+            {
+                auto low = 1000.0, high = 0.0;
+                for (const auto& m : markers) { low = juce::jmin (low, m.bpm); high = juce::jmax (high, m.bpm); }
+                std::cout << "\t" << markers.size() << " markers, " << juce::String (low, 1) << " to " << juce::String (high, 1) << " BPM";
+            }
+            std::cout << std::endl;
+        }
+        return 0;
+    }
+}
+
 int main (int argc, char* argv[])
 {
     const juce::StringArray args (argv + 1, argc - 1);
@@ -260,6 +384,12 @@ int main (int argc, char* argv[])
                       useGenre);
     }
 
-    std::cerr << "usage: FluidoDJAnalysisBench generate <folder> [count] | score <truth.csv> [results.csv] [--genre]\n";
+    if (args.size() >= 1 && args[0] == "variable")
+        return variable (args.size() > 1 ? args[1].getIntValue() : 24);
+
+    if (args.size() >= 2 && args[0] == "inspect")
+        return inspect (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
+
+    std::cerr << "usage: FluidoDJAnalysisBench generate <folder> [count] | score <truth.csv> [results.csv] [--genre] | variable [per kind] | inspect <folder>\n";
     return 2;
 }

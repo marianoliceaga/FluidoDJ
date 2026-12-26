@@ -44,18 +44,21 @@ namespace
     struct Merged
     {
         double bpm = 0.0, firstBeat = -1.0, bpmToWrite = 0.0;
+        TempoMap map;
         MusicalKey key, keyToWrite;
     };
 
     Merged merge (const TrackInfo& tags, double bpm, double firstBeat, const MusicalKey& key,
-                  double givenFirstBeat = -1.0)
+                  double givenFirstBeat = -1.0, const TempoMap& map = {})
     {
         Merged m;
+        m.map = map;
         m.bpm = bpm;
         m.firstBeat = firstBeat;
         m.key = tags.key.isValid() ? tags.key : key;
 
-        if (tags.bpm > 0.0 && std::abs (tags.bpm - bpm) > 0.5)
+        // (A variable grid was already looked for around the tags' BPM: its average stands.)
+        if (tags.bpm > 0.0 && std::abs (tags.bpm - bpm) > 0.5 && ! map.isVariable())
         {
             m.bpm = tags.bpm;
             m.firstBeat = givenFirstBeat;
@@ -67,7 +70,7 @@ namespace
     }
 
     bool hasBpmAndKey (const TrackInfo& tags) { return tags.bpm > 0.0 && tags.key.isValid(); }
-    bool hasGrid (const TrackInfo& tags)      { return tags.bpm > 0.0 && tags.firstBeat >= 0.0; }
+    bool hasGrid (const TrackInfo& tags)      { return tags.hasGrid(); }
 }
 
 void AnalysisQueue::setOnlineGenreLookup (std::function<bool()> allowed)
@@ -287,7 +290,7 @@ void AnalysisQueue::add (const juce::Array<juce::File>& files, Mode mode)
                 // The grid the library has (an import, or a grid edited before it went to
                 // the file's tags): filling in writes it to the file without decoding.
                 const auto* known = library.findTrack (f);
-                pending.push_back ({ f, mode, known != nullptr ? known->bpm : 0.0, known != nullptr ? known->firstBeat : -1.0 });
+                pending.push_back ({ f, mode, known != nullptr ? *known : TrackInfo {} });
                 ++total;
             }
         }
@@ -324,14 +327,14 @@ void AnalysisQueue::analyseLoaded (LoadedTrack::Ptr track)
     wakeUp.signal();
 }
 
-void AnalysisQueue::saveGrid (const juce::File& file, double bpm, double firstBeat)
+void AnalysisQueue::saveGrid (const juce::File& file, const TrackInfo& grid, bool bpmChanged)
 {
-    if (bpm <= 0.0 || firstBeat < 0.0)
+    if (! grid.hasGrid())
         return;
 
     {
         const juce::ScopedLock sl (lock);
-        gridsToSave.push_back ({ file, bpm, firstBeat });
+        gridsToSave.push_back ({ file, grid, bpmChanged });
     }
 
     wakeUp.signal();
@@ -384,11 +387,17 @@ void AnalysisQueue::run()
 
         if (grid.has_value())
         {
-            if (grid->file.existsAsFile() && TagReader::writeTags (grid->file, 0.0, {}, {}, grid->bpm, grid->firstBeat))
+            // Editing a grid with several tempos can move the average: the BPM tag follows,
+            // or the grid would not be taken back from the file.
+            const auto& edited = grid->grid;
+            const auto tagBpm = grid->file.existsAsFile() ? TagReader::read (grid->file).bpm : 0.0;
+            const auto bpm = (edited.tempoMap.isVariable() || grid->writeBpm) && std::abs (tagBpm - edited.bpm) > 0.005 ? edited.bpm : 0.0;
+            if (grid->file.existsAsFile()
+                 && TagReader::writeTags (grid->file, bpm, {}, {}, edited.bpm, edited.firstBeat, edited.tempoMap))
                 juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), g = *grid]
                 {
                     if (auto* queue = weak.get())
-                        queue->library.applyAnalysis (g.file, 0.0, {}, g.firstBeat); // notes the file's new date
+                        queue->library.applyAnalysis (g.file, g.grid.bpm, {}, g.grid.firstBeat, g.grid.tempoMap); // notes the file's new date
                 });
             continue;
         }
@@ -439,7 +448,9 @@ void AnalysisQueue::run()
                 continue;
             }
 
-            const auto tempo = TrackAnalyzer::detectTempo (mono.data(), (int) mono.size(), loaded->sampleRate, guess.ranges);
+            const auto grids = TrackAnalyzer::detectGrids (mono.data(), (int) mono.size(), loaded->sampleRate, guess.ranges,
+                                                           loaded->info.bpm);
+            const auto& tempo = grids.tempo;
             const auto key = loaded->info.key.isValid() ? loaded->info.key
                                                         : TrackAnalyzer::detectKey (mono.data(), (int) mono.size(), loaded->sampleRate);
 
@@ -448,11 +459,11 @@ void AnalysisQueue::run()
             known.bpm = loaded->info.bpm;
             const auto atKnownBpm = [&] (double bpmToUse)
             {
-                return bpmToUse > 0.0 && std::abs (bpmToUse - tempo.bpm) > 0.5
+                return ! grids.map.isVariable() && bpmToUse > 0.0 && std::abs (bpmToUse - tempo.bpm) > 0.5
                      ? TrackAnalyzer::detectGrid (mono.data(), (int) mono.size(), loaded->sampleRate, bpmToUse)
                      : -1.0;
             };
-            auto merged = merge (known, tempo.bpm, tempo.firstBeat, key, atKnownBpm (known.bpm));
+            auto merged = merge (known, tempo.bpm, tempo.firstBeat, key, grids.givenBpmFirstBeat, grids.map);
             const auto bpm = merged.bpm;
             const auto first = merged.firstBeat;
 
@@ -464,20 +475,21 @@ void AnalysisQueue::run()
                 if (! hasBpmAndKey (tags) || ! hasGrid (tags) || genreForFile.isNotEmpty())
                 {
                     const auto fill = merge (tags, tempo.bpm, tempo.firstBeat, key,
-                                             std::abs (tags.bpm - known.bpm) < 0.0101 ? merged.firstBeat : atKnownBpm (tags.bpm));
+                                             std::abs (tags.bpm - known.bpm) < 0.0101 ? merged.firstBeat : atKnownBpm (tags.bpm),
+                                             tags.bpm <= 0.0 || TempoMap::isNearTempo (tags.bpm, tempo.bpm) ? grids.map : TempoMap {});
                     TagReader::writeTags (file, fill.bpmToWrite, fill.keyToWrite, genreForFile,
-                                          hasGrid (tags) ? 0.0 : fill.bpm, fill.firstBeat);
+                                          hasGrid (tags) ? 0.0 : fill.bpm, fill.firstBeat, fill.map);
                 }
             }
 
-            juce::MessageManager::callAsync ([weak, file, bpm, key, first, guess]
+            juce::MessageManager::callAsync ([weak, file, bpm, key, first, map = merged.map, guess]
             {
                 if (auto* queue = weak.get())
                 {
-                    queue->library.applyAnalysis (file, bpm, key, first);
+                    queue->library.applyAnalysis (file, bpm, key, first, map);
                     if (guess.source.isNotEmpty())
                         queue->library.applyGenre (file, guess.genre, guess.source, guess.url);
-                    queue->engine.updateTrackInfo (file, bpm, key, first);
+                    queue->engine.updateTrackInfo (file, bpm, key, first, map);
                 }
             });
             continue;
@@ -485,15 +497,14 @@ void AnalysisQueue::run()
 
         juce::File file;
         auto mode = Mode::fillMissing;
-        double knownBpm = 0.0, knownFirstBeat = -1.0;
+        TrackInfo known;
         {
             const juce::ScopedLock sl (lock);
             if (! pending.empty())
             {
                 file = pending.front().file;
                 mode = pending.front().mode;
-                knownBpm = pending.front().knownBpm;
-                knownFirstBeat = pending.front().knownFirstBeat;
+                known = pending.front().known;
                 pending.pop_front();
                 working = true;
                 cancelCurrent = false;
@@ -513,7 +524,8 @@ void AnalysisQueue::run()
         // in the tags (kept when nothing is found). Either way the genre tells the
         // analyser the tempo to expect.
         auto tags = TagReader::read (file);
-        const auto gridOnly = mode == Mode::gridOnly;
+        const auto findVariable = mode == Mode::findVariable;
+        const auto gridOnly = mode == Mode::gridOnly || findVariable;
 
         // Grids only: no genre is looked for; the tags' own one still gives the tempo.
         GenreGuess guess;
@@ -528,11 +540,13 @@ void AnalysisQueue::run()
         // the file's own: it only has to be written.
         const auto bpmInTags = tags.bpm > 0.0;
         auto gridFromLibrary = false;
-        if (mode != Mode::replace && ! hasGrid (tags) && knownBpm > 0.0 && knownFirstBeat >= 0.0
-             && (tags.bpm <= 0.0 || std::abs (tags.bpm - knownBpm) < 0.0101))
+        if (mode != Mode::replace && ! hasGrid (tags) && known.hasGrid()
+             && (tags.bpm <= 0.0 || (known.tempoMap.isVariable() ? TempoMap::isNearTempo (tags.bpm, known.bpm)
+                                                                 : std::abs (tags.bpm - known.bpm) < 0.0101)))
         {
-            tags.bpm = knownBpm;
-            tags.firstBeat = knownFirstBeat;
+            tags.bpm = known.bpm;
+            tags.firstBeat = known.firstBeat;
+            tags.tempoMap = known.tempoMap;
             gridFromLibrary = true;
         }
 
@@ -544,20 +558,23 @@ void AnalysisQueue::run()
         }
 
         const auto skip = (mode == Mode::fillMissing && hasBpmAndKey (tags) && hasGrid (tags))
-                           || (gridOnly && hasGrid (tags));
+                           || (gridOnly && ! findVariable && hasGrid (tags));
         const auto result = skip ? TrackAnalyzer::Result {}
                                  : TrackAnalyzer::analyseFile (file, formats, &cancelCurrent, guess.ranges, tags.bpm);
 
         if ((result.ok || gridFromLibrary || guess.source.isNotEmpty()) && ! cancelCurrent && ! threadShouldExit())
         {
             // In replace mode the tags' BPM, key and grid were cleared above: all are written.
-            auto merged = result.ok ? merge (tags, result.bpm, result.firstBeat, result.key, result.givenBpmFirstBeat) : Merged {};
+            auto merged = result.ok ? merge (tags, result.bpm, result.firstBeat, result.key, result.givenBpmFirstBeat, result.map) : Merged {};
 
             // A grid already known (tags or library) stays when filling in.
-            if (hasGrid (tags))
+            // Looking for variable tempos, only a variable grid replaces it.
+            const auto newVariable = findVariable && merged.map.isVariable();
+            if (hasGrid (tags) && ! newVariable)
             {
                 merged.bpm = tags.bpm;
                 merged.firstBeat = tags.firstBeat;
+                merged.map = tags.tempoMap;
             }
 
             if (! bpmInTags && merged.bpm > 0.0)
@@ -567,16 +584,16 @@ void AnalysisQueue::run()
             // carries its own tempo), and the library gets no key.
             if (gridOnly)
             {
-                merged.bpmToWrite = 0.0;
+                merged.bpmToWrite = newVariable ? merged.bpm : 0.0;
                 merged.keyToWrite = {};
                 merged.key = {};
             }
 
-            const auto writeGrid = gridFromLibrary || (result.ok && ! hasGrid (tags) && merged.firstBeat >= 0.0);
+            const auto writeGrid = gridFromLibrary || newVariable || (result.ok && ! hasGrid (tags) && merged.firstBeat >= 0.0);
 
             if ((merged.bpmToWrite > 0.0 || merged.keyToWrite.isValid() || genreToWrite.isNotEmpty() || writeGrid)
                  && ! TagReader::writeTags (file, merged.bpmToWrite, merged.keyToWrite, genreToWrite,
-                                            writeGrid ? merged.bpm : 0.0, merged.firstBeat))
+                                            writeGrid ? merged.bpm : 0.0, merged.firstBeat, merged.map))
                 ++writeFailures;
 
             juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, merged,
@@ -586,8 +603,8 @@ void AnalysisQueue::run()
                 {
                     if (ok)
                     {
-                        queue->library.applyAnalysis (file, merged.bpm, merged.key, merged.firstBeat);
-                        queue->engine.updateTrackInfo (file, merged.bpm, merged.key, merged.firstBeat);
+                        queue->library.applyAnalysis (file, merged.bpm, merged.key, merged.firstBeat, merged.map);
+                        queue->engine.updateTrackInfo (file, merged.bpm, merged.key, merged.firstBeat, merged.map);
                     }
 
                     if (guess.source.isNotEmpty())

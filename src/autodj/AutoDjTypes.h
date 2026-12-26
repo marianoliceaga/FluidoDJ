@@ -2,6 +2,7 @@
 
 #include <juce_core/juce_core.h>
 
+#include "library/TempoMap.h"
 #include "library/MusicalKey.h"
 
 #include <functional>
@@ -134,6 +135,8 @@ struct CandidateTrack
     /** The styles of the searches that found it, plus its own genre. */
     juce::StringArray styles;
     std::optional<BpmInfo> bpm;
+    /** Its beat grid when the library knows that its tempo varies; empty otherwise. */
+    TempoMap tempoMap;
     /** False when the track has no audio the player can reach. */
     bool playable = true;
     /** A stand-in from outside the session's chosen playlists: planned only when no

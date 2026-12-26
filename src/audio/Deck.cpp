@@ -148,6 +148,7 @@ void Deck::setTrack (LoadedTrack::Ptr newTrack)
 
     loading = false;
     downloadProgress = -1.0f;
+    publishGrid();
     old = nullptr; // freed here, on the message thread, never on the audio thread
     sendChangeMessage();
 }
@@ -337,11 +338,58 @@ void Deck::setSync (bool shouldSync)
     sendChangeMessage();
 }
 
-void Deck::setBeatInfo (double newBpm, double newFirstBeat)
+void Deck::setBeatInfo (double newBpm, double newFirstBeat, const TempoMap& map)
 {
     bpm = newBpm;
     firstBeat = newFirstBeat;
+    if (track != nullptr)
+    {
+        track->info.bpm = newBpm;
+        track->info.firstBeat = newFirstBeat;
+        track->info.tempoMap = map;
+    }
+    publishGrid();
     sendChangeMessage();
+}
+
+void Deck::publishGrid()
+{
+    auto next = track != nullptr && track->info.tempoMap.isVariable() ? track->info.tempoMap
+                                                                      : TempoMap::fixed (bpm.load(), firstBeat.load());
+    variable = next.isVariable();
+    const juce::SpinLock::ScopedLockType sl (gridLock);
+    std::swap (grid, next); // the old one is freed after the lock (reverse order of declaration)
+}
+
+double Deck::getBpmAt (double seconds) const noexcept
+{
+    const juce::SpinLock::ScopedLockType sl (gridLock);
+    return grid.isEmpty() ? bpm.load() : grid.bpmAt (seconds);
+}
+
+double Deck::getBeatAt (double seconds) const noexcept
+{
+    const juce::SpinLock::ScopedLockType sl (gridLock);
+    return grid.isEmpty() ? seconds * bpm.load() / 60.0 : grid.beatAt (seconds);
+}
+
+double Deck::getTimeOfBeat (double beat) const noexcept
+{
+    const juce::SpinLock::ScopedLockType sl (gridLock);
+    return grid.isEmpty() ? beat * (bpm.load() > 0.0 ? 60.0 / bpm.load() : 0.5) : grid.timeOfBeat (beat);
+}
+
+double Deck::getTimeAfter (double seconds, double beats) const noexcept
+{
+    if (! hasVariableTempo())
+        return seconds + beats * (bpm.load() > 0.0 ? 60.0 / bpm.load() : 0.5);
+    return getTimeOfBeat (getBeatAt (seconds) + beats);
+}
+
+TempoMap Deck::getGrid() const
+{
+    const juce::SpinLock::ScopedLockType sl (gridLock);
+    return grid;
 }
 
 double Deck::getAudiblePositionSeconds() const
@@ -368,8 +416,7 @@ double Deck::nearestBeat (double seconds) const
     if (! hasBeatGrid())
         return seconds;
 
-    const auto period = beatSeconds();
-    return firstBeat.load() + std::round ((seconds - firstBeat.load()) / period) * period;
+    return getTimeOfBeat (std::round (getBeatAt (seconds)));
 }
 
 double Deck::previousBeat (double seconds) const
@@ -377,9 +424,8 @@ double Deck::previousBeat (double seconds) const
     if (! hasBeatGrid())
         return seconds;
 
-    const auto period = beatSeconds();
     // A tiny tolerance so a position exactly on a beat counts as that beat.
-    return firstBeat.load() + std::floor ((seconds - firstBeat.load()) / period + 1.0e-6) * period;
+    return getTimeOfBeat (std::floor (getBeatAt (seconds) + 1.0e-6));
 }
 
 void Deck::jumpKeepingPhase (double target, bool quantize)
@@ -387,11 +433,10 @@ void Deck::jumpKeepingPhase (double target, bool quantize)
     if (playing && quantize && hasBeatGrid())
     {
         // Land at the same place within the beat as now, so the beats stay in time.
-        const auto period = beatSeconds();
-        const auto now = getPositionSeconds();
-        auto offset = (now - nearestBeat (now)) - (target - nearestBeat (target));
-        offset -= period * std::round (offset / period);
-        target += offset;
+        const auto beat = getBeatAt (target);
+        auto offset = getBeatAt (getPositionSeconds()) - beat;
+        offset -= std::round (offset);
+        target = getTimeOfBeat (beat + offset);
     }
 
     seekToSeconds (juce::jmax (0.0, target));
@@ -447,7 +492,7 @@ void Deck::halveLoop()
 {
     loopBeats = juce::jmax (1.0 / 32.0, loopBeats.load() / 2.0);
     if (looping)
-        loopOut = loopIn.load() + loopBeats.load() * beatSeconds() * trackRate.load();
+        loopOut = getTimeAfter (getLoopInSeconds(), loopBeats.load()) * trackRate.load();
     sendChangeMessage();
 }
 
@@ -455,7 +500,7 @@ void Deck::doubleLoop()
 {
     loopBeats = juce::jmin (32.0, loopBeats.load() * 2.0);
     if (looping)
-        loopOut = loopIn.load() + loopBeats.load() * beatSeconds() * trackRate.load();
+        loopOut = getTimeAfter (getLoopInSeconds(), loopBeats.load()) * trackRate.load();
     sendChangeMessage();
 }
 
@@ -474,7 +519,7 @@ void Deck::toggleAutoLoop (bool quantize)
         const auto now = getPositionSeconds();
         const auto start = quantize ? previousBeat (now) : now;
         loopIn  = start * trackRate.load();
-        loopOut = (start + loopBeats.load() * beatSeconds()) * trackRate.load();
+        loopOut = getTimeAfter (start, loopBeats.load()) * trackRate.load();
         looping = true;
     }
 
@@ -506,7 +551,8 @@ void Deck::setLoopOut (bool quantize)
     if (out > loopIn.load() + 0.01 * trackRate.load())
     {
         loopOut = out;
-        loopBeats = (out - loopIn.load()) / trackRate.load() / beatSeconds();
+        loopBeats = hasVariableTempo() ? getBeatAt (getLoopOutSeconds()) - getBeatAt (getLoopInSeconds())
+                                       : (out - loopIn.load()) / trackRate.load() / beatSeconds();
         looping = true;
     }
 
@@ -518,15 +564,17 @@ void Deck::beatJump (int direction)
     if (track == nullptr)
         return;
 
-    const auto delta = direction * loopBeats.load() * beatSeconds();
+    const auto beats = direction * loopBeats.load();
+    const auto target = getTimeAfter (getPositionSeconds(), beats);
 
     if (looping)
     {
-        loopIn  = loopIn.load() + delta * trackRate.load();
-        loopOut = loopOut.load() + delta * trackRate.load();
+        const auto in = getTimeAfter (getLoopInSeconds(), beats), out = getTimeAfter (getLoopOutSeconds(), beats);
+        loopIn  = in * trackRate.load();
+        loopOut = out * trackRate.load();
     }
 
-    seekToSeconds (juce::jmax (0.0, getPositionSeconds() + delta));
+    seekToSeconds (juce::jmax (0.0, target));
     sendChangeMessage();
 }
 
@@ -534,6 +582,13 @@ void Deck::setBeatHere()
 {
     if (track == nullptr || bpm.load() <= 0.0)
         return;
+
+    // With a variable tempo, only the stretch where the track is.
+    if (hasVariableTempo())
+    {
+        applyGrid (getGrid().withBeatAt (getPositionSeconds()));
+        return;
+    }
 
     // Moves the grid by less than half a beat, so beat 1 of each bar stays where it was.
     const auto period = beatSeconds();
@@ -548,7 +603,52 @@ void Deck::setBarHere()
     if (track == nullptr || bpm.load() <= 0.0)
         return;
 
+    if (hasVariableTempo())
+    {
+        applyGrid (getGrid().withBeatAt (getPositionSeconds()).withDownbeatAt (getPositionSeconds()));
+        return;
+    }
+
     setGridAnchor (getPositionSeconds());
+}
+
+void Deck::addGridMarker()
+{
+    if (track != nullptr && hasBeatGrid())
+        applyGrid (getGrid().withMarkerAt (getPositionSeconds()));
+}
+
+void Deck::removeGridMarker()
+{
+    if (track != nullptr && hasVariableTempo())
+        applyGrid (getGrid().withoutMarkerNear (getPositionSeconds()));
+}
+
+void Deck::setFixedGrid()
+{
+    if (track == nullptr || ! hasVariableTempo())
+        return;
+
+    const auto now = getGrid();
+    const auto average = now.averageBpm (getLengthSeconds());
+    const auto beat = (juce::int64) std::llround (now.beatAt (getPositionSeconds()));
+    // Back from the beat here to beat 1 of its bar, at the new tempo.
+    const auto downbeat = now.timeOfBeat ((double) beat) - now.beatInBar (beat) * 60.0 / average;
+    const auto bar = 4.0 * 60.0 / average;
+    applyGrid (TempoMap::fixed (average, std::fmod (std::fmod (downbeat, bar) + bar, bar)));
+}
+
+void Deck::applyGrid (const TempoMap& edited)
+{
+    if (edited.isEmpty())
+        return;
+
+    auto info = track->info;
+    info.setGrid (edited, getLengthSeconds());
+    setBeatInfo (info.bpm, info.firstBeat, info.tempoMap);
+
+    if (onGridChanged != nullptr)
+        onGridChanged();
 }
 
 void Deck::setGridAnchor (double downbeat)
@@ -558,6 +658,7 @@ void Deck::setGridAnchor (double downbeat)
     const auto first = std::fmod (std::fmod (downbeat, bar) + bar, bar);
     firstBeat = first;
     track->info.firstBeat = first;
+    publishGrid();
 
     if (onGridChanged != nullptr)
         onGridChanged();

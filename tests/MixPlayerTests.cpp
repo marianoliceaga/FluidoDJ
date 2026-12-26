@@ -184,6 +184,7 @@ namespace
     public:
         Grids grids;
         Points points;
+        std::map<juce::String, TempoMap> maps; // tracks whose tempo varies
         std::map<juce::String, double> lufs;
         std::set<juce::String> late, broken;
         bool lateKnown = true;
@@ -199,6 +200,8 @@ namespace
             g.bpm = it->second.bpm;
             g.beatSec = it->second.offsetSec;
             g.toSec = item.track().durationSec;
+            if (const auto m = maps.find (item.track().id); m != maps.end())
+                g.map = m->second;
             return g;
         }
 

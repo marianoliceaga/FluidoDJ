@@ -352,6 +352,42 @@ public:
             expect (withBpm.getLastModificationTime() == date, "a file with a grid is not touched");
         }
 
+        beginTest ("Find variable tempo: only tracks that vary change their grid");
+        {
+            const auto folder = dir.getChildFile ("variable");
+            const auto steady = folder.getChildFile ("steady.wav"), live = folder.getChildFile ("live.wav");
+            folder.createDirectory();
+            writeWav (steady);
+
+            const auto corpus = bench::makeCorpus (108);
+            auto spec = *std::find_if (corpus.begin(), corpus.end(), [] (const bench::TrackSpec& t) { return t.style == bench::Style::disco; });
+            spec.timeOfBeat = [bpm = spec.bpm] (double beat) { return beat * 60.0 / bpm + 0.4 * std::sin (beat / 25.0); };
+            const auto audio = bench::render (spec, 44100.0);
+            {
+                juce::WavAudioFormat wav;
+                std::unique_ptr<juce::OutputStream> stream (live.createOutputStream().release());
+                auto writer = wav.createWriterFor (stream, juce::AudioFormatWriterOptions {}.withSampleRate (44100.0).withNumChannels (1).withBitsPerSample (16));
+                const float* channels[] { audio.data() };
+                writer->writeFromFloatArrays (channels, 1, (int) audio.size());
+            }
+
+            const auto written = std::round (spec.bpm) + 1.0; // another program's figure
+            expect (TagReader::writeTags (steady, 124.0, {}, {}, 124.0, 0.25));
+            expect (TagReader::writeTags (live, written, {}, {}, written, 0.25));
+
+            queue.add ({ steady, live }, AnalysisQueue::Mode::findVariable);
+            waitForQueue();
+
+            const auto s = TagReader::read (steady);
+            expect (! s.tempoMap.isVariable());
+            expectWithinAbsoluteError (s.firstBeat, 0.25, 1e-6, "a steady track keeps its grid");
+
+            const auto l = TagReader::read (live);
+            expect (l.tempoMap.isVariable(), "the other gets markers");
+            expectWithinAbsoluteError (l.bpm, spec.bpm, 1.0, "and their average as its BPM");
+            expect (l.genre.isEmpty() && ! l.key.isValid(), "nothing else is written");
+        }
+
         beginTest ("The genre in the tags settles a double-tempo reading");
         {
             // A hip-hop track the analyser hears at double tempo when it has no genre.

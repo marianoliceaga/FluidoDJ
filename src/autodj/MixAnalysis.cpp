@@ -559,7 +559,8 @@ std::optional<double> firstDrop (const AudioView& audio, double fromSec, double 
     return std::nullopt;
 }
 
-TrackPrep prepareTrack (const AudioView& audio, double cueInSec, double cueOutSec, std::optional<double> catalogBpm)
+TrackPrep prepareTrack (const AudioView& audio, double cueInSec, double cueOutSec, std::optional<double> catalogBpm,
+                        const TempoMap& map)
 {
     TrackPrep prep;
     const auto duration = audio.lengthSec();
@@ -581,8 +582,23 @@ TrackPrep prepareTrack (const AudioView& audio, double cueInSec, double cueOutSe
         return prep;
 
     const auto mono = toMono (audio);
-    const auto gridAt = [&] (double fromSec)
+    const auto gridAt = [&] (double fromSec) -> std::optional<BeatGrid>
     {
+        if (map.isVariable())
+        {
+            const auto toSec = fromSec + seconds;
+            if (map.tempoSpread (fromSec, toSec) > maxRateChange)
+                return {};
+
+            BeatGrid grid;
+            grid.bpm = (map.beatAt (toSec) - map.beatAt (fromSec)) * 60.0 / seconds;
+            grid.beatSec = map.timeOfBeat (std::round (map.beatAt ((fromSec + toSec) / 2.0)));
+            grid.fromSec = fromSec;
+            grid.toSec = toSec;
+            grid.map = map;
+            return grid;
+        }
+
         const auto s = std::clamp ((int) std::floor (fromSec * audio.sampleRate), 0, audio.numSamples);
         const auto n = std::min ((int) std::floor (seconds * audio.sampleRate), audio.numSamples - s);
         return gridFrom (analyseWindow (mono.data() + s, n, audio.sampleRate), fromSec, catalogBpm);

@@ -124,10 +124,24 @@ public:
     bool isSynced() const { return sync.load(); }
 
     /** Beat grid used for sync: BPM and the time of one beat (seconds). */
-    void setBeatInfo (double bpm, double firstBeat);
+    void setBeatInfo (double bpm, double firstBeat, const TempoMap& map = {});
+    /** The track's BPM; the average when its tempo varies. */
     double getBpm() const       { return bpm.load(); }
     double getFirstBeat() const { return firstBeat.load(); }
     bool hasBeatGrid() const    { return bpm.load() > 0.0 && firstBeat.load() >= 0.0; }
+    bool hasVariableTempo() const { return variable.load(); }
+
+    /** The tempo of the track at a place in it (getBpm() without a grid). Any thread. */
+    double getBpmAt (double seconds) const noexcept;
+    /** The tempo where the track is now. */
+    double getCurrentBpm() const noexcept { return getBpmAt (getAudiblePositionSeconds()); }
+    /** Beats since the grid's anchor, with the fraction. Any thread. */
+    double getBeatAt (double seconds) const noexcept;
+    double getTimeOfBeat (double beat) const noexcept;
+    /** `beats` after a time, following the grid. */
+    double getTimeAfter (double seconds, double beats) const noexcept;
+    /** The whole grid (fixed or variable), to draw it. */
+    TempoMap getGrid() const;
 
     //== Hotcues, loops, beatjump, grid (message thread) ==========================
     static constexpr int numHotcues = 8;
@@ -165,10 +179,17 @@ public:
     void setBeatHere();
     /** Beat grid: makes the current position beat 1 of a bar (keeps the BPM). */
     void setBarHere();
+    /** Beat grid: a marker on the beat nearest to the current position, moved to be exactly
+        here. The tempo before it changes so that the beats meet it. */
+    void addGridMarker();
+    /** Beat grid: takes out the marker nearest to the current position. */
+    void removeGridMarker();
+    /** Beat grid: one tempo again (the average), with the beats right where the track is. */
+    void setFixedGrid();
     std::function<void()> onGridChanged;
 
-    /** Length of one beat in seconds (120 BPM if the track has no BPM). */
-    double beatSeconds() const { return bpm.load() > 0.0 ? 60.0 / bpm.load() : 0.5; }
+    /** Length of one beat in seconds where the track is (120 BPM if it has no BPM). */
+    double beatSeconds() const { return bpm.load() > 0.0 ? 60.0 / getBpmAt (getPositionSeconds()) : 0.5; }
     /** The beat closest to a time (the time itself without a grid). */
     double nearestBeat (double seconds) const;
 
@@ -250,6 +271,14 @@ private:
     Hotcues hotcues { -1, -1, -1, -1, -1, -1, -1, -1 };
     bool gridEditing = false;
     void setGridAnchor (double downbeatSeconds);
+    /** Takes an edited grid and tells the app. */
+    void applyGrid (const TempoMap&);
+    // The grid as every thread reads it. The lock is only held to look a value up or to
+    // swap the grid, never while memory is freed.
+    void publishGrid();
+    mutable juce::SpinLock gridLock;
+    TempoMap grid;
+    std::atomic<bool> variable { false };
     std::atomic<bool>   looping { false };
     std::atomic<double> loopIn { 0.0 }, loopOut { 0.0 }; // track samples
     std::atomic<double> loopBeats { 4.0 };

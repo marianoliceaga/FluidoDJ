@@ -99,6 +99,41 @@ public:
                 expectWithinAbsoluteError (three[0].firstBeat, 1.5, 1e-9, "anchored on beat 1");
         }
 
+        beginTest ("Rekordbox with several tempos");
+        {
+            const auto entry = [&] (const char* tempos)
+            {
+                return xml (("<DJ_PLAYLISTS><COLLECTION><TRACK Location=\"" + urlRoot + "live.mp3\" AverageBpm=\"110.00\" TotalTime=\"60\">"
+                              + tempos + "</TRACK></COLLECTION></DJ_PLAYLISTS>").toRawUTF8());
+            };
+
+            // 40 beats at 120 from 0.5 s, then 100 BPM from a beat 3.
+            const auto live = CollectionImporter::readRekordbox (*entry (
+                "<TEMPO Inizio=\"0.500\" Bpm=\"120.00\" Metro=\"4/4\" Battito=\"1\"/>"
+                "<TEMPO Inizio=\"20.500\" Bpm=\"100.00\" Metro=\"4/4\" Battito=\"3\"/>"));
+            expectEquals ((int) live.size(), 1);
+            expect (live[0].tempoMap.isVariable());
+            expectWithinAbsoluteError (live[0].firstBeat, 0.5, 1e-6);
+            expectWithinAbsoluteError (live[0].tempoMap.bpmAt (30.0), 100.0, 1e-6);
+            expectEquals (live[0].tempoMap.beatInBar (40), 2);
+
+            // The same tempo started again half way is still a fixed grid.
+            const auto steady = CollectionImporter::readRekordbox (*entry (
+                "<TEMPO Inizio=\"0.500\" Bpm=\"110.00\" Metro=\"4/4\" Battito=\"1\"/>"
+                "<TEMPO Inizio=\"22.318\" Bpm=\"110.00\" Metro=\"4/4\" Battito=\"1\"/>"));
+            expect (! steady[0].tempoMap.isVariable());
+            expectWithinAbsoluteError (steady[0].bpm, 110.0, 1e-6);
+
+            // Out and back.
+            CollectionExporter::Track out;
+            out.info.file = juce::File (fileRoot + "live.mp3");
+            out.info.duration = 60.0;
+            out.info.setGrid (live[0].tempoMap, 60.0);
+            out.hotcues.fill (-1.0);
+            const auto back = CollectionImporter::readRekordbox (*CollectionExporter::toRekordbox ({ out }));
+            expect (back.size() == 1 && back[0].tempoMap == live[0].tempoMap);
+        }
+
         beginTest ("Library import only fills what is missing");
         {
             const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("FluidoDJImportTest");

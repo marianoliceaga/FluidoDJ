@@ -3,6 +3,7 @@
 #include <juce_core/juce_core.h>
 
 #include "library/MusicalKey.h"
+#include "library/TempoMap.h"
 
 namespace bati
 {
@@ -14,12 +15,40 @@ struct TrackInfo
     juce::String artist, title, album;
     double bpm = 0.0;        // 0 = unknown
     double firstBeat = -1.0; // beat grid anchor in seconds, -1 = unknown (analysis only)
+    // The grid of a track whose tempo varies; empty for a steady one. When set, bpm is its
+    // average and firstBeat its first downbeat, so code that only knows the fixed grid
+    // still has something sensible.
+    TempoMap tempoMap;
     MusicalKey key;
     juce::String genre;      // as the tags or the source write it ("Deep House")
     // Where a genre the app found came from and its page there, for the attribution
     // link: "Discogs", "FluidoDJ" (the offline model, sure) or "FluidoDJ?" (the model's
     // guess, not sure enough to write to the file). Empty for the file's own genre.
     juce::String genreSource, genreUrl;
+
+    bool hasGrid() const { return bpm > 0.0 && firstBeat >= 0.0; }
+
+    /** The beat grid, fixed or variable; empty when unknown. */
+    TempoMap getGrid() const { return tempoMap.isVariable() ? tempoMap : TempoMap::fixed (bpm, firstBeat); }
+
+    /** Takes a grid: its markers when the tempo varies, the tempo and first downbeat
+        otherwise. `trackSeconds` is needed for the average tempo. */
+    void setGrid (const TempoMap& grid, double trackSeconds)
+    {
+        if (grid.isEmpty())
+            return;
+
+        bpm = grid.averageBpm (trackSeconds);
+        firstBeat = grid.firstDownbeat();
+        tempoMap = grid.isVariable() ? grid : TempoMap {};
+    }
+
+    /** The BPM as the library shows it ("118.2", "~118.2" for the average of a tempo that
+        varies). */
+    juce::String getDisplayBpm() const
+    {
+        return bpm > 0.0 ? (tempoMap.isVariable() ? "~" : "") + juce::String (bpm, 1) : juce::String();
+    }
 
     /** A guess shown with "?" and never written to the file. */
     bool isGenreGuess() const { return genreSource.endsWithChar ('?'); }

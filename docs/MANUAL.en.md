@@ -183,12 +183,24 @@ jumps keep the phase, so sync is not lost.
 ### Beat grid
 
 The beat grid is drawn on the deck's waveform: a thin line on every beat and a stronger one
-on beat 1 of each bar. Like Traktor's, it is a fixed tempo anchored on beat 1 of a bar, and
-it is saved in the library and in the file's tags.
+on beat 1 of each bar. It is saved in the library and in the file's tags.
+
+Most tracks have a steady tempo. When the tempo varies (a live drummer, a BPM change), the
+analysis notices and the grid gets several **markers**, each with its own tempo. The library
+shows the average with a "~" (`~118.2`, for example) and the deck shows the BPM of the moment.
+Sync, loops, beatjump, quantize and the effects follow that grid: when the master varies, the
+other deck goes along with it, and when the follower varies, it speeds up or slows down to stay
+with the master. When in doubt, the analysis keeps a fixed grid.
 
 The **GRID** tab lets you fix it: play the track and press **Beat here** on a beat to move
 the beat lines there (beat 1 stays in the same bar), or **Bar here** on beat 1 of a bar to
-mark it. Both can be mapped to a key or a MIDI control.
+mark it. Both can be mapped to a key or a MIDI control. In a track whose tempo varies they only
+fix the stretch you are in.
+
+- **Add marker** (**+▼** in narrow windows): puts a marker at the current position. The tempo before it changes so that a
+  beat falls exactly there.
+- **Delete marker** (**−▼**): removes the nearest one. Markers show as small flags on the waveform.
+- **Fixed grid** (**Fixed**): goes back to one tempo, the average, lined up where the track is.
 
 ### Effects
 
@@ -309,10 +321,13 @@ folders; the window remembers which ones are open.
 - `Ctrl + A` selects every track the list shows (while searching, only the results), for
   example to analyse them all at once. `Ctrl`-click and `Shift`-click select several.
 - Right-click a track for **Analyse BPM/Key/Genre**, **Analyse all tracks without
-  BPM/Key/Genre/Grid**, **Analyse the grids of all tracks**, **Analyse a folder and its
+  BPM/Key/Genre/Grid**, **Analyse the grids of all tracks**, **Find variable tempo**, **Analyse a folder and its
   subfolders...**, **Cancel analysis**, **Set genre**, **Load on deck A / B**, **Add to
   playlist**, **Show in Explorer** and **Remove from Collection** (in a playlist: **Remove from
   playlist**).
+- **Find variable tempo** checks the selected tracks, also those that already have a grid: the ones
+  that do not keep a steady tempo get a grid with markers and their average BPM. The others stay
+  as they were. Use it for tracks analysed before this feature existed.
 - **Analyse the grids of all tracks** finds the beat grid of every track the list shows (while
   searching, only the results) that has none. It writes only the grid: BPM, key and genre stay
   as they are, and a track with a BPM gets its grid at that BPM. Tracks with a grid are skipped.
@@ -373,6 +388,8 @@ folder on another drive brings in that folder and its subfolders.
 format*). It adds the tracks and fills in BPM, key and beat grid only where FluidoDJ does not
 know them yet. Hotcues are not imported; playlists are imported from the tree (see
 [Playlists](#playlists)).
+A Rekordbox XML also carries the markers of tracks whose tempo varies; the Traktor NML carries
+their average BPM.
 
 **Preferences > Library > Export...** saves the whole Collection as a Traktor
 *collection.nml* or a Rekordbox XML, with BPM, key, grid and hotcues, so you can take your

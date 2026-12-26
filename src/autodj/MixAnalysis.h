@@ -87,7 +87,10 @@ struct TrackPrep
 };
 
 /** Mix points over the whole track, loudness over the part that plays (its cue points),
-    grids at the audible start and end, and its first drop. */
-TrackPrep prepareTrack (const AudioView&, double cueInSec, double cueOutSec, std::optional<double> catalogBpm);
+    grids at the audible start and end, and its first drop. With the `map` of a track whose
+    tempo varies its beats come from there; an end where the tempo changes by more than
+    maxRateChange gets no grid, so that its transition fades. */
+TrackPrep prepareTrack (const AudioView&, double cueInSec, double cueOutSec, std::optional<double> catalogBpm,
+                       const TempoMap& map = {});
 
 } // namespace bati::autodj

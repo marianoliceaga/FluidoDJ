@@ -295,7 +295,7 @@ void AlbumWallBeatSource::prepare (const MixItem& item)
     const auto cueIn = item.entry.cueInSec, cueOut = item.entry.cueOutSec;
     const auto catalogBpm = track.bpm && track.bpm->bpm > 0.0 ? std::optional<double> (track.bpm->bpm) : std::nullopt;
 
-    pool.addJob ([this, key, location, cueIn, cueOut, catalogBpm, token = alive]
+    pool.addJob ([this, key, location, cueIn, cueOut, catalogBpm, map = track.tempoMap, token = alive]
     {
         if (! *token)
             return;
@@ -307,7 +307,7 @@ void AlbumWallBeatSource::prepare (const MixItem& item)
         {
             AudioView view { { decoded->audio.getReadPointer (0), decoded->audio.getReadPointer (1) },
                              (int) decoded->length, decoded->sampleRate };
-            prep = prepareTrack (view, cueIn, cueOut, catalogBpm);
+            prep = prepareTrack (view, cueIn, cueOut, catalogBpm, map);
         }
 
         juce::MessageManager::callAsync ([this, key, location, decoded, prep, token]
@@ -525,6 +525,7 @@ TrackPool AlbumWallController::poolFrom (const std::vector<TrackInfo>& tracks)
         bpm.source = "tags";
         bpm.confidence = 0.85;
         track->bpm = bpm;
+        track->tempoMap = info.tempoMap;
         pool.push_back (track);
     }
 
@@ -1466,8 +1467,11 @@ bool AlbumWallController::takeOver()
             if (! info.key.isValid())     info.key = candidate.bpm->key;
         }
 
+        if (candidate.tempoMap.isVariable())
+            info.setGrid (candidate.tempoMap, track->getLengthSeconds());
+
         const auto items = mixItems (session.getPlan());
-        if (juce::isPositiveAndBelow (state.index, (int) items.size()))
+        if (! candidate.tempoMap.isVariable() && juce::isPositiveAndBelow (state.index, (int) items.size()))
             for (const auto out : { false, true })
                 if (const auto grid = beats.grid (items[(size_t) state.index], out); grid && grid->bpm > 0.0)
                 {
@@ -1597,10 +1601,11 @@ bool AlbumWallController::resumeFrom (int deckIndex)
         bpm.source = "deck";
         bpm.confidence = 0.85;
         candidate->bpm = bpm;
+        candidate->tempoMap = info.tempoMap;
     }
 
     Heard heard;
-    heard.bpm = deck.getBpm() > 0.0 ? deck.getBpm() * (1.0 + tempo) : 0.0;
+    heard.bpm = deck.getBpm() > 0.0 ? deck.getCurrentBpm() * (1.0 + tempo) : 0.0;
     heard.key = deck.getEffectiveKey();
     heard.styles = candidate->styles;
 

@@ -151,6 +151,9 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
     beatHereButton.onClick    = [this] { deck.setBeatHere(); };
     beatHereButton.setColour (juce::TextButton::buttonColourId, accent.darker (0.5f));
     barHereButton.onClick     = [this] { deck.setBarHere(); };
+    addMarkerButton.onClick    = [this] { deck.addGridMarker(); };
+    removeMarkerButton.onClick = [this] { deck.removeGridMarker(); };
+    fixedGridButton.onClick    = [this] { deck.setFixedGrid(); };
     barHereButton.setColour (juce::TextButton::buttonColourId, accent.darker (0.5f));
 
     gridLabel.setFont (juce::FontOptions (13.0f));
@@ -159,7 +162,8 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
 
     for (auto* c : std::initializer_list<juce::Component*> { &loopInButton, &loopOutButton, &loopHalveButton, &loopSizeButton,
                                                              &loopDoubleButton, &jumpBackButton, &jumpForwardButton, &gridButton,
-                                                             &beatHereButton, &barHereButton, &gridLabel })
+                                                             &beatHereButton, &barHereButton, &addMarkerButton, &removeMarkerButton,
+                                                             &fixedGridButton, &gridLabel })
         addChildComponent (c);
 
     // MIDI learn targets
@@ -438,14 +442,30 @@ void DeckPanel::layoutLoopRow (juce::Rectangle<int> row, bool withGridButton)
 
 void DeckPanel::layoutGridRow (juce::Rectangle<int> row)
 {
-    beatHereButton.setBounds (row.removeFromLeft (juce::jmin (130, row.getWidth() / 4)));
-    row.removeFromLeft (6);
-    barHereButton.setBounds (row.removeFromLeft (juce::jmin (130, row.getWidth() / 3)));
-    row.removeFromLeft (8);
+    // Whole words where they fit; in a narrow panel the markers' buttons get a sign and a
+    // flag (as the waveform draws them) and the tooltips explain.
+    const auto wide = row.getWidth() >= 560;
+    const auto flag = juce::String::fromUTF8 (" \xe2\x96\xbc");
+    addMarkerButton.setButtonText (wide ? TRANS ("Add marker") : "+" + flag);
+    removeMarkerButton.setButtonText (wide ? TRANS ("Delete marker") : juce::String::fromUTF8 ("\xe2\x88\x92") + flag);
+    fixedGridButton.setButtonText (wide ? TRANS ("Fixed grid") : TRANS ("Fixed"));
+
+    struct Item { juce::Button* button; float share; };
+    const Item items[] { { &beatHereButton, 1.35f }, { &barHereButton, 1.65f }, { &addMarkerButton, wide ? 1.65f : 0.75f },
+                         { &removeMarkerButton, wide ? 1.65f : 0.75f }, { &fixedGridButton, wide ? 1.35f : 0.8f } };
+    auto shares = 0.0f;
+    for (const auto& i : items) shares += i.share;
+
+    constexpr int gap = 5;
+    const auto unit = juce::jmin (80.0f, (float) (row.getWidth() - gap * 4) / shares);
+    for (const auto& i : items)
+    {
+        i.button->setBounds (row.removeFromLeft ((int) (unit * i.share)));
+        i.button->setVisible (true);
+        row.removeFromLeft (gap);
+    }
     gridLabel.setBounds (row);
-    beatHereButton.setVisible (true);
-    barHereButton.setVisible (true);
-    gridLabel.setVisible (true);
+    gridLabel.setVisible (row.getWidth() >= 220);
 }
 
 void DeckPanel::resized()
@@ -457,7 +477,8 @@ void DeckPanel::resized()
     {
         for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabGrid, &loopInButton, &loopOutButton,
                                                                  &loopHalveButton, &loopSizeButton, &loopDoubleButton, &jumpBackButton,
-                                                                 &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel })
+                                                                 &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &addMarkerButton, &removeMarkerButton,
+                                                             &fixedGridButton, &gridLabel })
             c->setVisible (false);
 
         for (auto& b : hotcueButtons)
@@ -523,7 +544,8 @@ void DeckPanel::resized()
 
     for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabGrid, &loopInButton, &loopOutButton,
                                                              &loopHalveButton, &loopSizeButton, &loopDoubleButton, &jumpBackButton,
-                                                             &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel })
+                                                             &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &addMarkerButton, &removeMarkerButton,
+                                                             &fixedGridButton, &gridLabel })
         c->setVisible (false);
 
     for (auto& b : hotcueButtons)
@@ -626,12 +648,17 @@ void DeckPanel::retranslate()
     beatHereButton.setTooltip (TRANS ("Make the current position a beat of the grid"));
     barHereButton.setButtonText (TRANS ("Bar here"));
     barHereButton.setTooltip (TRANS ("Make the current position beat 1 of a bar"));
+    addMarkerButton.setTooltip (TRANS ("Add a grid marker here: the tempo before it changes so that a beat falls at the current position"));
+    removeMarkerButton.setTooltip (TRANS ("Delete the grid marker nearest to the current position"));
+    fixedGridButton.setTooltip (TRANS ("Back to a grid with one tempo (the average), lined up at the current position"));
     gridLabel.setText (TRANS ("Beat here moves the beats; Bar here marks beat 1 of a bar"), juce::dontSendNotification);
     loadButton.setTooltip (TRANS ("Load a track (or drag a file onto the deck)"));
     timeLabel.setTooltip (TRANS ("Click to switch between remaining and elapsed time"));
     rangeButton.setTooltip (TRANS ("Tempo range"));
     tempoFader.setTooltip (TRANS ("Tempo (double-click resets)"));
     overview.setEmptyText (TRANS ("Drag a track here, or pick one in the library and press Enter"));
+    if (deck.isGridEditing())
+        resized(); // the grid buttons take their text with their size
     refreshTrackInfo();
 }
 
@@ -702,6 +729,10 @@ void DeckPanel::timerCallback()
     tabCues.setToggleState (! editingGrid && tab == Tab::cues, juce::dontSendNotification);
     tabLoop.setToggleState (! editingGrid && tab == Tab::loop, juce::dontSendNotification);
 
+    addMarkerButton.setEnabled (deck.hasBeatGrid());
+    removeMarkerButton.setEnabled (deck.hasVariableTempo());
+    fixedGridButton.setEnabled (deck.hasVariableTempo());
+
     // Grid editing was switched somewhere else (keyboard): show the right row.
     if (beatHereButton.isVisible() != (editingGrid && ! rowsFolded))
     {
@@ -720,7 +751,8 @@ void DeckPanel::timerCallback()
 
     // Effective BPM: the track's BPM changed by the tempo fader.
     const auto track = deck.getTrack();
-    const auto bpm = track != nullptr ? track->info.bpm : 0.0;
+    // (Where the track is now, when its tempo varies.)
+    const auto bpm = track != nullptr ? deck.getCurrentBpm() : 0.0;
     bpmLabel.setText (bpm > 0.0 ? juce::String (bpm * (1.0 + deck.getTempo()), 2) + " BPM" : juce::String ("--- BPM"),
                       juce::dontSendNotification);
     bpmLabel.setColour (juce::Label::textColourId, bpm > 0.0 ? Palette::text : Palette::textDim);

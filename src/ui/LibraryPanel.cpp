@@ -478,7 +478,7 @@ public:
 
             case colBpm:
                 if (track.bpm > 0.0)
-                    g.drawText (juce::String (track.bpm, 1), area.reduced (6.0f, 0.0f), juce::Justification::centredRight);
+                    g.drawText (track.getDisplayBpm(), area.reduced (6.0f, 0.0f), juce::Justification::centredRight);
                 break;
 
             case colKey:
@@ -2093,7 +2093,7 @@ void LibraryPanel::showTrackMenu (int row)
             withoutGrid.add (t.file);
     }
 
-    enum { analyseSelected = 1, analyseMissing, analyseFolder, analyseGrids, cancel, loadA, loadB, removeSelected, removeFromPlaylist,
+    enum { analyseSelected = 1, analyseMissing, analyseFolder, analyseGrids, findVariableTempo, cancel, loadA, loadB, removeSelected, removeFromPlaylist,
            newPlaylist, showFolder, otherGenre, firstPlaylist = 1000, firstGenre = 5000 };
 
     const auto countText = selected.size() == 1 ? juce::String()
@@ -2105,6 +2105,7 @@ void LibraryPanel::showTrackMenu (int row)
                   ! missing.isEmpty());
     menu.addItem (analyseGrids, TRANS ("Analyse the grids of all tracks") + " (" + juce::String (withoutGrid.size()) + ")",
                   ! withoutGrid.isEmpty());
+    menu.addItem (findVariableTempo, TRANS ("Find variable tempo") + countText, ! selected.isEmpty());
     menu.addItem (analyseFolder, TRANS ("Analyse a folder and its subfolders..."));
 
     if (analysis.isBusy())
@@ -2176,6 +2177,7 @@ void LibraryPanel::showTrackMenu (int row)
             case analyseSelected:    safeThis->analysis.add (selected, AnalysisQueue::Mode::replace); break;
             case analyseMissing:     safeThis->analysis.add (missing); break;
             case analyseGrids:       safeThis->analysis.add (withoutGrid, AnalysisQueue::Mode::gridOnly); break;
+            case findVariableTempo:  safeThis->analysis.add (selected, AnalysisQueue::Mode::findVariable); break;
             case analyseFolder:      safeThis->chooseFolderToAnalyse(); break;
             case cancel:             safeThis->analysis.cancelAll(); break;
             case loadA:              safeThis->loadSelected (0); break;
