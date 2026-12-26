@@ -68,6 +68,17 @@ public:
     bool isFxAssigned (int channel, int unit)        { return getFxAssign (channel, unit).load(); }
     void setFxAssigned (int channel, int unit, bool on) { getFxAssign (channel, unit) = on; }
 
+    /** Chooses a unit's effect. A transition effect switches the unit off: it starts, and
+        can pause the track, only when the unit is switched on with it chosen. */
+    void setFxType (int unit, int type);
+
+    /** Message thread, called regularly. When a transition effect has ended, pauses the
+        channels in its unit (Echo Out, Wash Out and Brake) and switches the unit off. */
+    void finishFx();
+
+    /** Pauses AlbumWall if it plays; set by the owner of its controller. */
+    std::function<void()> onPauseAlbumWall;
+
     /** The channel a unit takes its tempo from right now (-1: none), for the panel. */
     int getFxTempoChannel (int unit) const           { return fxTempoChannel[(size_t) juce::jlimit (0, numFxUnits - 1, unit)].load(); }
 
@@ -246,6 +257,8 @@ private:
     // Signal paths: channels in FX 1 only, FX 2 only, or both (FX 1 then FX 2).
     enum FxPath { fxPathOne = 0, fxPathTwo, fxPathBoth, numFxPaths };
     DeckFx fxOne, fxTwo, fxBothOne, fxBothTwo;
+    std::atomic<juce::uint32> fxBlocks { 0 };                       // blocks processed
+    std::array<std::optional<juce::uint32>, numFxUnits> fxPausedAt; // block count when finishFx() paused
     juce::AudioBuffer<float> fxBuses[numFxPaths];
     void routeToFx (int channel, const float* left, const float* right, int numSamples) noexcept;
     void processFx (int numSamples) noexcept;

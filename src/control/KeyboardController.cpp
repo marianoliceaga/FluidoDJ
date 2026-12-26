@@ -233,7 +233,7 @@ void KeyboardController::trigger (Action action, int deckIndex)
         case Action::fxNext:
         {
             auto& fx = engine.getFxUnit (deckIndex);
-            fx.type = (fx.type.load() + 1) % DeckFx::numTypes;
+            engine.setFxType (deckIndex, (fx.type.load() + 1) % DeckFx::numTypes);
             engine.getDeck (deckIndex).sendChangeMessage();
             break;
         }

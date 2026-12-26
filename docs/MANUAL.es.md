@@ -223,6 +223,30 @@ el control y Volver a AlbumWall llevan la asignación de FX junto con el tema.
 | Reverb | Tamaño |
 | Beatmasher | Largo del fragmento que se repite (de 1 a 1/8 de beat) |
 | Gater | Ritmo del corte sobre la grilla (de 1/2 a 1/16 de beat) |
+| Echo Out | Largo de la repetición (de 1/4 a 2 beats) |
+| Wash Out | Cuánto tarda en hundirse (de 4 a 32 beats) |
+| Freno | Cuánto tarda en frenar (de 1/2 a 4 beats) |
+| Roll Up | Cuánto dura la aceleración (de 2 a 16 beats) |
+| Riser | Cuánto dura la subida (de 4 a 32 beats) |
+
+Los últimos cinco son para pasar de un tema a otro. Elegí uno (eso apaga la unidad) y
+encendé la unidad cuando quieras que pase:
+
+- **Echo Out** corta el tema y deja repitiéndose lo último que sonó, cada vez más oscuro y
+  más bajo, durante 8 beats. Dry/Wet es el nivel de las repeticiones.
+- **Wash Out** saca los graves y hunde el tema en una reverb larga. Dry/Wet es el nivel de
+  la reverb.
+- **Freno** frena el tema hasta pararlo, como un vinilo cuando apagás la bandeja. Dry/Wet no
+  hace nada.
+- **Roll Up** repite 1 beat, después 1/2, 1/4 y 1/8, y sigue con el último hasta que lo
+  apagues. El tema vuelve en el punto por donde iría.
+- **Riser** suma un ruido que sube encima de la música y corta en su último beat. Dry/Wet es
+  su nivel.
+
+Roll Up y Riser arrancan en el próximo beat; los otros, en el acto. Cuando terminan Echo Out,
+Wash Out o Freno, todos los canales de esa unidad quedan **en pausa** y la unidad se apaga;
+tocá Play para seguir. Si apagás la unidad antes del final, el tema vuelve en el punto por
+donde iría. AlbumWall no usa estos efectos en sus propias transiciones.
 
 Teclas (manejan el FX 1 cuando la bandeja A tiene el foco y el FX 2 cuando lo tiene la B):
 `F` activar/desactivar, `G` cambiar efecto, `A` / `D` Dry/Wet, `Y` / `U` parámetro. Doble

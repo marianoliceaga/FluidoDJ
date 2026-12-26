@@ -83,6 +83,8 @@ private:
     bool compact = false;
     juce::TimedCallback recordTimer { [this] { updateRecordState(); } };
 
+    juce::TimedCallback fxTimer { [this] { engine.finishFx(); } };
+
     void toggleRecording();
     void updateRecordState();
     juce::File lastRecording;

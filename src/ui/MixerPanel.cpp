@@ -231,7 +231,12 @@ void MixerPanel::setupFxUnit (int unit)
     sync.bind (ui.on, params.on);
 
     setupFader (ui.wet, juce::Slider::LinearBar, 0.0, 1.0, 0.5);
-    ui.wet.textFromValueFunction = [] (double v) { return "D/W " + juce::String (juce::roundToInt (v * 100.0)) + "%"; };
+    ui.wet.textFromValueFunction = [&params] (double v)
+    {
+        if (! DeckFx::usesDryWet (params.type.load()))
+            return juce::String ("D/W -");
+        return "D/W " + juce::String (juce::roundToInt (v * 100.0)) + "%";
+    };
     setupFader (ui.amount, juce::Slider::LinearBar, 0.0, 1.0, 0.5);
     ui.amount.textFromValueFunction = [&params] (double v) { return DeckFx::describeAmount (params.type.load(), (float) v); };
 
@@ -244,10 +249,11 @@ void MixerPanel::setupFxUnit (int unit)
     sync.bind (ui.wet, params.dryWet);
     sync.bind (ui.amount, params.amount);
 
-    ui.type.onChange = [&ui, &params]
+    ui.type.onChange = [this, unit, &ui]
     {
         if (const auto id = ui.type.getSelectedId(); id > 0)
-            params.type = id - 1;
+            engine.setFxType (unit, id - 1);
+        ui.wet.updateText();
         ui.amount.updateText();
     };
 
@@ -273,6 +279,7 @@ void MixerPanel::refreshFxUnits()
         if (const auto type = engine.getFxUnit (u).type.load(); ui.type.getSelectedId() != type + 1)
         {
             ui.type.setSelectedId (type + 1, juce::dontSendNotification);
+            ui.wet.updateText();
             ui.amount.updateText();
         }
 
