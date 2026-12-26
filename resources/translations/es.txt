@@ -184,6 +184,7 @@ countries: es mx ar co cl pe ve uy py bo ec gt cu do hn sv ni cr pa pr
 "Delete marker" = "Borrar marcador"
 "Delete the grid marker nearest to the current position" = "Borra el marcador de grilla más cercano a la posición actual"
 "Fixed grid" = "Grilla fija"
+"Fixed" = "Fija"
 "Back to a grid with one tempo (the average), lined up at the current position" = "Vuelve a una grilla de un solo tempo (el promedio), alineada en la posición actual"
 "Find variable tempo" = "Buscar tempo variable"
 "Make the current position a beat of the grid" = "Hace que la posición actual sea un beat de la grilla"

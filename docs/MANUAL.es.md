@@ -197,10 +197,10 @@ golpe para correr las líneas de beat ahí (el tiempo 1 queda en el mismo compá
 acá** sobre el tiempo 1 de un compás para marcarlo. Los dos se pueden asignar a una tecla o a
 un control MIDI. En un tema de tempo variable corrigen solo el tramo donde estás.
 
-- **Agregar marcador**: pone un marcador en la posición actual. El tempo de antes cambia para
+- **Agregar marcador** (**+▼** en ventanas angostas): pone un marcador en la posición actual. El tempo de antes cambia para
   que un beat caiga justo ahí.
-- **Borrar marcador**: saca el más cercano. Los marcadores se ven como banderitas sobre la onda.
-- **Grilla fija**: vuelve a un solo tempo, el promedio, alineado donde está el tema.
+- **Borrar marcador** (**−▼**): saca el más cercano. Los marcadores se ven como banderitas sobre la onda.
+- **Grilla fija** (**Fija**): vuelve a un solo tempo, el promedio, alineado donde está el tema.
 
 ### Efectos
 

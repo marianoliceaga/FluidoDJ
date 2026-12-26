@@ -197,10 +197,10 @@ the beat lines there (beat 1 stays in the same bar), or **Bar here** on beat 1 o
 mark it. Both can be mapped to a key or a MIDI control. In a track whose tempo varies they only
 fix the stretch you are in.
 
-- **Add marker**: puts a marker at the current position. The tempo before it changes so that a
+- **Add marker** (**+▼** in narrow windows): puts a marker at the current position. The tempo before it changes so that a
   beat falls exactly there.
-- **Delete marker**: removes the nearest one. Markers show as small flags on the waveform.
-- **Fixed grid**: goes back to one tempo, the average, lined up where the track is.
+- **Delete marker** (**−▼**): removes the nearest one. Markers show as small flags on the waveform.
+- **Fixed grid** (**Fixed**): goes back to one tempo, the average, lined up where the track is.
 
 ### Effects
 

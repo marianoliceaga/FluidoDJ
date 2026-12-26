@@ -442,14 +442,26 @@ void DeckPanel::layoutLoopRow (juce::Rectangle<int> row, bool withGridButton)
 
 void DeckPanel::layoutGridRow (juce::Rectangle<int> row)
 {
-    // Five buttons, then the hint in what is left (it hides when there is no room for it).
-    juce::Button* buttons[] { &beatHereButton, &barHereButton, &addMarkerButton, &removeMarkerButton, &fixedGridButton };
+    // Whole words where they fit; in a narrow panel the markers' buttons get a sign and a
+    // flag (as the waveform draws them) and the tooltips explain.
+    const auto wide = row.getWidth() >= 560;
+    const auto flag = juce::String::fromUTF8 (" \xe2\x96\xbc");
+    addMarkerButton.setButtonText (wide ? TRANS ("Add marker") : "+" + flag);
+    removeMarkerButton.setButtonText (wide ? TRANS ("Delete marker") : juce::String::fromUTF8 ("\xe2\x88\x92") + flag);
+    fixedGridButton.setButtonText (wide ? TRANS ("Fixed grid") : TRANS ("Fixed"));
+
+    struct Item { juce::Button* button; float share; };
+    const Item items[] { { &beatHereButton, 1.35f }, { &barHereButton, 1.65f }, { &addMarkerButton, wide ? 1.65f : 0.75f },
+                         { &removeMarkerButton, wide ? 1.65f : 0.75f }, { &fixedGridButton, wide ? 1.35f : 0.8f } };
+    auto shares = 0.0f;
+    for (const auto& i : items) shares += i.share;
+
     constexpr int gap = 5;
-    const auto width = juce::jmin (124, (row.getWidth() - gap * 4) / 5);
-    for (auto* b : buttons)
+    const auto unit = juce::jmin (80.0f, (float) (row.getWidth() - gap * 4) / shares);
+    for (const auto& i : items)
     {
-        b->setBounds (row.removeFromLeft (width));
-        b->setVisible (true);
+        i.button->setBounds (row.removeFromLeft ((int) (unit * i.share)));
+        i.button->setVisible (true);
         row.removeFromLeft (gap);
     }
     gridLabel.setBounds (row);
@@ -636,11 +648,8 @@ void DeckPanel::retranslate()
     beatHereButton.setTooltip (TRANS ("Make the current position a beat of the grid"));
     barHereButton.setButtonText (TRANS ("Bar here"));
     barHereButton.setTooltip (TRANS ("Make the current position beat 1 of a bar"));
-    addMarkerButton.setButtonText (TRANS ("Add marker"));
     addMarkerButton.setTooltip (TRANS ("Add a grid marker here: the tempo before it changes so that a beat falls at the current position"));
-    removeMarkerButton.setButtonText (TRANS ("Delete marker"));
     removeMarkerButton.setTooltip (TRANS ("Delete the grid marker nearest to the current position"));
-    fixedGridButton.setButtonText (TRANS ("Fixed grid"));
     fixedGridButton.setTooltip (TRANS ("Back to a grid with one tempo (the average), lined up at the current position"));
     gridLabel.setText (TRANS ("Beat here moves the beats; Bar here marks beat 1 of a bar"), juce::dontSendNotification);
     loadButton.setTooltip (TRANS ("Load a track (or drag a file onto the deck)"));
@@ -648,6 +657,8 @@ void DeckPanel::retranslate()
     rangeButton.setTooltip (TRANS ("Tempo range"));
     tempoFader.setTooltip (TRANS ("Tempo (double-click resets)"));
     overview.setEmptyText (TRANS ("Drag a track here, or pick one in the library and press Enter"));
+    if (deck.isGridEditing())
+        resized(); // the grid buttons take their text with their size
     refreshTrackInfo();
 }
 
