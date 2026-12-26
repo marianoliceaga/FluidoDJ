@@ -3,8 +3,9 @@
 
 #include <juce_dsp/juce_dsp.h>
 
+#include <algorithm>
 #include <array>
-
+#include <cmath>
 
 namespace bati
 {
@@ -108,16 +109,18 @@ namespace
         return std::sqrt (juce::jmax (0.0, power)) / (double) e.size();
     }
 
-    /** Where the kicks fall within the beat, in seconds (0 .. one beat).
+    /** Where the kicks fall within the beat, in seconds (0 .. one beat of average length)
+        after the beats of `grid`, whose phase does not matter.
 
         The low band (below ~120 Hz, filtered forwards and backwards so nothing is
         delayed) is turned into an attack-strength curve, which is folded over every
         beat of the track at the exact tempo. Kicks hit at the same place in every beat
         and are the strongest low-end attacks, so they make the highest peak of the
         folded curve; bass lines between the kicks spread out or stay lower. */
-    double kickPhase (const float* mono, int numSamples, double sampleRate, double bpm,
+    double kickPhase (const float* mono, int numSamples, double sampleRate, const TempoMap& grid,
                       double* halfBeatLevel = nullptr)
     {
+        const auto bpm = grid.averageBpm (numSamples / sampleRate);
         if (bpm <= 0.0 || numSamples < (int) sampleRate)
             return -1.0;
 
@@ -160,7 +163,8 @@ namespace
 
         const auto binOf = [&] (double seconds)
         {
-            const auto phase = std::fmod (seconds, period) / period;
+            const auto beat = grid.beatAt (seconds);
+            const auto phase = beat - std::floor (beat);
             return juce::jlimit (0, bins - 1, (int) (phase * bins));
         };
 
@@ -238,17 +242,19 @@ namespace
         return periodicity (envelope, framesPerSecond, bpm) * std::exp (-0.5 * octaves * octaves);
     }
 
-    /** How strong the onsets are, on average, at one place in the beat: the strongest
-        envelope value within ~12 ms of each beat, or (peak = false) the value right there. */
+    /** How strong the onsets are, on average, at one place in the beat (`phase`, 0..1): the
+        strongest envelope value within ~12 ms of each beat, or (peak = false) the value
+        right there. */
     double onsetStrengthAt (const std::vector<float>& envelope, double fps, double sampleRate,
-                            double period, double phase, bool peak = true)
+                            const TempoMap& grid, double phase, bool peak = true)
     {
         const auto latency = envelopeLatencySeconds (sampleRate);
         double sum = 0.0;
         int count = 0;
 
-        for (auto t = phase; ; t += period)
+        for (auto beat = std::ceil (grid.beatAt (0.0) - phase - 1.0e-9) + phase; ; beat += 1.0)
         {
+            const auto t = grid.timeOfBeat (beat);
             const auto position = (t - latency) * fps;
             const auto centre = (int) std::floor (position);
             if (centre + 1 >= (int) envelope.size())
@@ -273,8 +279,314 @@ namespace
         return count > 0 ? sum / count : 0.0;
     }
 
+
+    //== Variable tempo ===========================================================
+    // When a track counts as having a variable tempo (calibrated on the analysis bench and
+    // on real recordings, see docs/ANALYSIS.md). In doubt the grid stays fixed.
+    constexpr double minDeviationSeconds = 0.030, maxJitterSeconds = 0.020, minClearness = 1.0;
+
+    struct TrackedBeat { double seconds = 0.0, weight = 0.0; };
+
+    /** The tempo through the track, one value every `hopSeconds`: the periodicity of the
+        onsets in windows of 10 s, and the most likely path through them (Viterbi). Small
+        changes from one window to the next cost little; a jump costs a fixed amount, so it
+        needs several windows that agree. */
+    std::vector<double> tempoCurve (const std::vector<float>& envelope, double fps, double centreBpm, double hopSeconds)
+    {
+        // From 23 % slower to 30 % faster, in 0.5 % steps: half and double are left out.
+        constexpr double stepRatio = 1.005;
+        std::vector<double> tempos;
+        for (auto bpm = centreBpm * 0.77; bpm <= centreBpm * 1.30; bpm *= stepRatio)
+            tempos.push_back (bpm);
+
+        // The envelope at about 57 frames a second is enough for the tempo.
+        const auto reduce = juce::jmax (1, (int) (fps / 57.0));
+        const auto rate = fps / reduce;
+        std::vector<float> coarse (envelope.size() / (size_t) reduce);
+        for (size_t i = 0; i < coarse.size(); ++i)
+            for (int k = 0; k < reduce; ++k)
+                coarse[i] += envelope[i * (size_t) reduce + (size_t) k];
+
+        const auto half = (int) (5.0 * rate);
+        const auto length = 2 * half;
+        std::vector<float> hann ((size_t) length);
+        for (int i = 0; i < length; ++i)
+            hann[(size_t) i] = 0.5f - 0.5f * (float) std::cos (juce::MathConstants<double>::twoPi * (i + 0.5) / length);
+
+        const auto steps = (int) (coarse.size() / rate / hopSeconds) + 1;
+        const auto n = tempos.size();
+        std::vector<std::vector<float>> score ((size_t) steps, std::vector<float> (n, 0.0f));
+        std::vector<float> level ((size_t) steps, 0.0f), window ((size_t) length);
+
+        for (int s = 0; s < steps; ++s)
+        {
+            const auto centre = (int) (s * hopSeconds * rate);
+            double sum = 0.0;
+            for (int i = 0; i < length; ++i)
+            {
+                const auto j = centre - half + i;
+                window[(size_t) i] = j >= 0 && j < (int) coarse.size() ? coarse[(size_t) j] * hann[(size_t) i] : 0.0f;
+                sum += window[(size_t) i];
+            }
+            const auto mean = (float) (sum / juce::jmax (1, length)) * 2.0f;
+            for (int i = 0; i < length; ++i)
+                window[(size_t) i] -= mean * hann[(size_t) i];
+
+            for (size_t t = 0; t < n; ++t)
+                score[(size_t) s][t] = (float) periodicity (window, rate, tempos[t]);
+            level[(size_t) s] = *std::max_element (score[(size_t) s].begin(), score[(size_t) s].end());
+        }
+
+        // Quiet windows (a break without drums) weigh less against the changes.
+        auto sorted = level;
+        std::sort (sorted.begin(), sorted.end());
+        const auto typical = juce::jmax (1.0e-9f, sorted[sorted.size() / 2]);
+        for (int s = 0; s < steps; ++s)
+            for (auto& v : score[(size_t) s])
+                v /= juce::jmax (typical * 0.5f, level[(size_t) s]);
+
+        constexpr float drift = 0.02f, jump = 1.2f;
+        std::vector<std::vector<int>> from ((size_t) steps, std::vector<int> (n, 0));
+        auto best = score[0];
+        for (int s = 1; s < steps; ++s)
+        {
+            const auto top = (int) (std::max_element (best.begin(), best.end()) - best.begin());
+            std::vector<float> next (n);
+            for (int t = 0; t < (int) n; ++t)
+            {
+                auto value = best[(size_t) top] - jump;
+                auto source = top;
+                for (int d = -7; d <= 7; ++d)
+                    if (const auto k = t + d; k >= 0 && k < (int) n && best[(size_t) k] - drift * (float) (d * d) > value)
+                    {
+                        value = best[(size_t) k] - drift * (float) (d * d);
+                        source = k;
+                    }
+                next[(size_t) t] = value + score[(size_t) s][(size_t) t];
+                from[(size_t) s][(size_t) t] = source;
+            }
+            best = std::move (next);
+        }
+
+        std::vector<double> curve ((size_t) steps);
+        auto t = (int) (std::max_element (best.begin(), best.end()) - best.begin());
+        for (int s = steps; --s >= 0;)
+        {
+            curve[(size_t) s] = tempos[(size_t) t];
+            t = from[(size_t) s][(size_t) t];
+        }
+        return curve;
+    }
+
+    /** Every beat of the track, following the tempo curve (Ellis' dynamic programming beat
+        tracker, with the expected beat length changing along the way). */
+    std::vector<TrackedBeat> trackBeats (const std::vector<float>& envelope, double fps, double latencySeconds, double centreBpm)
+    {
+        constexpr double hopSeconds = 1.0;
+        const auto curve = tempoCurve (envelope, fps, centreBpm, hopSeconds);
+        const auto frames = (int) envelope.size();
+
+        double square = 0.0;
+        for (auto x : envelope) square += (double) x * x;
+        const auto scale = (float) (1.0 / juce::jmax (1.0e-9, std::sqrt (square / frames)));
+
+        const auto periodAt = [&] (int frame)
+        {
+            const auto x = frame / fps / hopSeconds;
+            const auto i = juce::jlimit (0, (int) curve.size() - 1, (int) std::round (x));
+            return 60.0 / curve[(size_t) i] * fps;
+        };
+
+        constexpr float tightness = 400.0f;
+        std::vector<float> total ((size_t) frames, 0.0f);
+        std::vector<int> previous ((size_t) frames, -1);
+        for (int f = 0; f < frames; ++f)
+        {
+            const auto period = periodAt (f);
+            auto best = 0.0f;
+            auto source = -1;
+            const auto last = f - (int) std::round (period * 0.8);
+            for (int p = juce::jmax (0, f - (int) std::round (period * 1.25)); p <= last; ++p)
+            {
+                const auto r = (float) std::log ((f - p) / period);
+                const auto value = total[(size_t) p] - tightness * r * r;
+                if (source < 0 || value > best) { best = value; source = p; }
+            }
+            total[(size_t) f] = juce::jmin (12.0f, envelope[(size_t) f] * scale) + (source >= 0 ? best : 0.0f);
+            previous[(size_t) f] = source;
+        }
+
+        auto end = frames - 1;
+        for (int f = juce::jmax (0, frames - (int) (periodAt (frames - 1) * 1.2)); f < frames; ++f)
+            if (total[(size_t) f] > total[(size_t) end])
+                end = f;
+
+        std::vector<TrackedBeat> beats;
+        for (auto f = end; f >= 0; f = previous[(size_t) f])
+        {
+            // The top of the onset near the beat, between frames.
+            auto peak = f;
+            for (int k = juce::jmax (1, f - 3); k <= juce::jmin (frames - 2, f + 3); ++k)
+                if (envelope[(size_t) k] > envelope[(size_t) peak])
+                    peak = k;
+
+            auto offset = 0.0;
+            if (peak > 0 && peak + 1 < frames)
+            {
+                const auto a = envelope[(size_t) peak - 1], b = envelope[(size_t) peak], c = envelope[(size_t) peak + 1];
+                if (const auto d = a - 2.0f * b + c; d < 0.0f)
+                    offset = juce::jlimit (-0.5, 0.5, 0.5 * (a - c) / d);
+            }
+            beats.push_back ({ (peak + offset) / fps + latencySeconds, (double) juce::jmin (4.0f, envelope[(size_t) peak] * scale) });
+        }
+        std::reverse (beats.begin(), beats.end());
+        return beats;
+    }
+
+    /** Weighted straight line through some beats: time = a + b * index. */
+    struct Line { double a = 0.0, b = 0.0; double at (double x) const { return a + b * x; } };
+
+    template <typename Weight>
+    Line fitLine (const std::vector<TrackedBeat>& beats, int from, int to, Weight weightOf)
+    {
+        double w = 0, x = 0, y = 0;
+        for (int i = from; i < to; ++i) { const auto k = weightOf (i); w += k; x += k * i; y += k * beats[(size_t) i].seconds; }
+        if (w <= 0.0) return {};
+        x /= w; y /= w;
+        double xx = 0, xy = 0;
+        for (int i = from; i < to; ++i)
+        {
+            const auto k = weightOf (i), dx = i - x;
+            xx += k * dx * dx;
+            xy += k * dx * (beats[(size_t) i].seconds - y);
+        }
+        const auto slope = xx > 0.0 ? xy / xx : 0.0;
+        return { y - slope * x, slope };
+    }
+
+    /** Markers for tracked beats, as few as follow them closely; one marker or none when
+        the track keeps a steady tempo or its beat is not clear enough to say. */
+    TempoMap mapFrom (const std::vector<TrackedBeat>& beats)
+    {
+        const auto n = (int) beats.size();
+        if (n < 48)
+            return {};
+
+        // Each beat smoothed with its neighbours: what is left is the tempo, not how the
+        // drummer places each hit. Beats without an onset hardly count.
+        constexpr int reach = 8;
+        std::vector<double> smooth ((size_t) n), strength ((size_t) n);
+        for (int i = 0; i < n; ++i)
+        {
+            const auto fit = [&] (int from, int to, double& spread)
+            {
+                from = juce::jmax (0, from);
+                to = juce::jmin (n, to);
+                std::vector<double> residual ((size_t) (to - from), 0.0);
+                Line line;
+                const auto weightOf = [&] (int k)
+                {
+                    const auto d = std::abs (k - i) / (reach + 1.0);
+                    const auto near = std::pow (1.0 - d * d * d, 3.0);
+                    const auto off = residual[(size_t) (k - from)] / 0.030; // Cauchy: outliers count less
+                    return near * (0.02 + beats[(size_t) k].weight) / (1.0 + off * off);
+                };
+                for (int pass = 0; pass < 2; ++pass)
+                {
+                    line = fitLine (beats, from, to, weightOf);
+                    for (int k = from; k < to; ++k)
+                        residual[(size_t) (k - from)] = beats[(size_t) k].seconds - line.at (k);
+                }
+                double sum = 0.0, total = 0.0;
+                for (int k = from; k < to; ++k)
+                {
+                    const auto w = 0.02 + beats[(size_t) k].weight;
+                    sum += w * std::abs (residual[(size_t) (k - from)]);
+                    total += w;
+                }
+                spread = sum / total;
+                return line.at (i);
+            };
+
+            // Next to a sudden change, the beats on this side of it say where this one is:
+            // the window that fits clearly better than the centred one.
+            double centred = 0.0, before = 0.0, after = 0.0;
+            smooth[(size_t) i] = fit (i - reach, i + reach + 1, centred);
+            if (centred > 0.012 && i >= reach && i + reach < n)
+            {
+                const auto left = fit (i - reach, i + 1, before), right = fit (i, i + reach + 1, after);
+                if (juce::jmin (before, after) < centred * 0.5)
+                    smooth[(size_t) i] = before < after ? left : right;
+            }
+
+            const auto from = juce::jmax (0, i - reach), to = juce::jmin (n, i + reach + 1);
+            for (int k = from; k < to; ++k)
+                strength[(size_t) i] += beats[(size_t) k].weight / (to - from);
+        }
+
+        // Steady or not: how far the beats get from the best straight line, where there are
+        // clear onsets, for at least four bars in all.
+        const auto whole = fitLine (beats, 0, n, [&] (int k) { return 0.02 + beats[(size_t) k].weight; });
+        std::vector<double> away;
+        for (int i = 0; i < n; ++i)
+            if (strength[(size_t) i] > 1.0)
+                away.push_back (std::abs (smooth[(size_t) i] - whole.at (i)));
+        if (away.size() < 32)
+            return {};
+        std::sort (away.begin(), away.end());
+        const auto deviation = away[away.size() - 16];
+
+        double jitter = 0.0, clear = 0.0;
+        for (int i = 0; i < n; ++i)
+        {
+            jitter += beats[(size_t) i].weight * std::abs (beats[(size_t) i].seconds - smooth[(size_t) i]);
+            clear += beats[(size_t) i].weight;
+        }
+        jitter /= juce::jmax (1.0e-9, clear);
+        clear /= n;
+
+        if (deviation < minDeviationSeconds || jitter > maxJitterSeconds || clear < minClearness)
+            return {};
+
+        // Knots where straight stretches between them stay within the tolerance.
+        std::vector<int> knots { 0, n - 1 };
+        constexpr double tolerance = 0.010;
+        for (;;)
+        {
+            std::vector<int> added;
+            for (size_t k = 0; k + 1 < knots.size(); ++k)
+            {
+                const auto a = knots[k], b = knots[k + 1];
+                auto worst = tolerance;
+                auto where = -1;
+                for (int i = a + 4; i <= b - 4; ++i)
+                {
+                    const auto t = (i - a) / (double) (b - a);
+                    const auto off = std::abs (smooth[(size_t) i] - (smooth[(size_t) a] * (1.0 - t) + smooth[(size_t) b] * t));
+                    if (off > worst) { worst = off; where = i; }
+                }
+                if (where > 0)
+                    added.push_back (where);
+            }
+            if (added.empty())
+                break;
+            knots.insert (knots.end(), added.begin(), added.end());
+            std::sort (knots.begin(), knots.end());
+        }
+
+        std::vector<TempoMap::Marker> markers;
+        for (size_t k = 0; k < knots.size(); ++k)
+        {
+            const auto a = knots[k == knots.size() - 1 ? k - 1 : k], b = knots[k == knots.size() - 1 ? k : k + 1];
+            markers.push_back ({ smooth[(size_t) knots[k]], (b - a) * 60.0 / (smooth[(size_t) b] - smooth[(size_t) a]), 0, 0 });
+        }
+        return TempoMap (std::move (markers));
+    }
+
     double gridAt (const float* mono, int numSamples, double sampleRate, double bpm,
                    const std::vector<float>& envelope, double fps);
+    double beatPhaseOf (const float* mono, int numSamples, double sampleRate, const TempoMap& grid,
+                        const std::vector<float>& envelope, double fps);
 
     //== Key profiles ============================================================
     constexpr double minBpm = 70.0, maxBpm = 180.0;
@@ -303,11 +615,44 @@ namespace
     }
 }
 
-TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSamples, double sampleRate,
-                                                 const std::vector<styles::BpmRange>& expected)
+namespace
 {
-    double fps = 0.0;
-    std::vector<float> envelope;
+    TempoMap findTempoMap (const float* mono, int numSamples, double sampleRate, double bpm,
+                           std::vector<float> envelope, double fps)
+    {
+        if (bpm <= 0.0 || envelope.size() < (size_t) (fps * 30.0))
+            return {};
+
+        const auto beats = trackBeats (envelope, fps, envelopeLatencySeconds (sampleRate), bpm);
+        auto map = mapFrom (beats);
+        if (! map.isVariable())
+            return {};
+
+        // Which part of the beat the tracker locked onto: it can settle on the off-beats.
+        auto shift = beatPhaseOf (mono, numSamples, sampleRate, map, envelope, fps);
+        if (shift < 0.0)
+            return {};
+        if (shift > 0.5)
+            shift -= 1.0;
+
+        auto moved = map.getMarkers();
+        for (auto& m : moved)
+            m.seconds = map.timeOfBeat ((double) m.beat + shift);
+
+        const TempoMap onBeat (moved);
+        moved = onBeat.getMarkers();
+        const auto downbeat = TrackAnalyzer::downbeatOffset (mono, numSamples, sampleRate, onBeat);
+        for (auto& m : moved)
+            m.beatInBar = (int) (((m.beat - downbeat) % 4 + 4) % 4);
+        return TempoMap (std::move (moved));
+    }
+}
+
+namespace
+{
+TrackAnalyzer::Tempo tempoFrom (const float* mono, int numSamples, double sampleRate,
+                                const std::vector<styles::BpmRange>& expected, double& fps, std::vector<float>& envelope)
+{
     onsetEnvelopes (mono, numSamples, sampleRate, fps, envelope);
 
     if (envelope.size() < (size_t) (fps * 8.0)) // need a few seconds
@@ -360,11 +705,47 @@ TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSampl
     if (std::abs (best - std::round (best)) < 0.03)
         best = std::round (best);
 
-    Tempo tempo;
+    TrackAnalyzer::Tempo tempo;
     tempo.bpm = std::round (best * 1000.0) / 1000.0;
 
     tempo.firstBeat = gridAt (mono, numSamples, sampleRate, tempo.bpm, envelope, fps);
     return tempo;
+}
+}
+
+TrackAnalyzer::Tempo TrackAnalyzer::detectTempo (const float* mono, int numSamples, double sampleRate,
+                                                 const std::vector<styles::BpmRange>& expected)
+{
+    double fps = 0.0;
+    std::vector<float> envelope;
+    return tempoFrom (mono, numSamples, sampleRate, expected, fps, envelope);
+}
+
+TempoMap TrackAnalyzer::detectTempoMap (const float* mono, int numSamples, double sampleRate, double bpm)
+{
+    double fps = 0.0;
+    std::vector<float> envelope;
+    onsetEnvelopes (mono, numSamples, sampleRate, fps, envelope);
+    return findTempoMap (mono, numSamples, sampleRate, bpm, std::move (envelope), fps);
+}
+
+TrackAnalyzer::Grids TrackAnalyzer::detectGrids (const float* mono, int numSamples, double sampleRate,
+                                                 const std::vector<styles::BpmRange>& expected, double givenBpm)
+{
+    double fps = 0.0;
+    std::vector<float> envelope;
+    Grids result;
+    result.tempo = tempoFrom (mono, numSamples, sampleRate, expected, fps, envelope);
+    if (envelope.empty())
+        return result;
+
+    // Around the BPM given when there is one, which settles half and double.
+    result.map = findTempoMap (mono, numSamples, sampleRate, givenBpm > 0.0 ? givenBpm : result.tempo.bpm, envelope, fps);
+    if (result.map.isVariable())
+        result.tempo = { result.map.averageBpm (numSamples / sampleRate), result.map.firstDownbeat() };
+    else if (givenBpm > 0.0 && std::abs (givenBpm - result.tempo.bpm) > 0.5)
+        result.givenBpmFirstBeat = gridAt (mono, numSamples, sampleRate, givenBpm, envelope, fps);
+    return result;
 }
 
 double TrackAnalyzer::detectGrid (const float* mono, int numSamples, double sampleRate, double bpm)
@@ -377,29 +758,28 @@ double TrackAnalyzer::detectGrid (const float* mono, int numSamples, double samp
 
 namespace
 {
-    /** The grid at a tempo: the kicks give the place in the beat, the downbeat which
-        beat of four starts the bar. */
-    double gridAt (const float* mono, int numSamples, double sampleRate, double bpm,
-                   const std::vector<float>& envelope, double fps)
+    /** Where the beats fall between those of `grid` (0 .. 1 beat after each), -1 = unknown. */
+    double beatPhaseOf (const float* mono, int numSamples, double sampleRate, const TempoMap& grid,
+                        const std::vector<float>& envelope, double fps)
     {
+        const auto period = 60.0 / grid.averageBpm (numSamples / sampleRate);
         double halfBeat = 0.0;
-        auto phase = kickPhase (mono, numSamples, sampleRate, bpm, &halfBeat);
+        auto phase = kickPhase (mono, numSamples, sampleRate, grid, &halfBeat) / period;
         if (phase < 0.0)
             return -1.0;
 
-        const auto period = 60.0 / bpm;
         if (! envelope.empty())
         {
             // When the onsets over the whole band hardly ever line up with the kick phase,
             // the low end misled it (a bass note longer than the kick): the beat is where
             // the onsets line up best within a quarter beat (further away is the offbeat,
             // where open hi-hats are often the strongest onsets).
-            const auto atKick = onsetStrengthAt (envelope, fps, sampleRate, period, phase, false);
+            const auto atKick = onsetStrengthAt (envelope, fps, sampleRate, grid, phase, false);
             double best = phase, bestStrength = atKick;
-            for (double d = -0.25 * period; d <= 0.25 * period; d += 0.001)
+            for (double d = -0.25; d <= 0.25; d += 0.001 / period)
             {
-                const auto p = std::fmod (phase + d + period, period);
-                if (const auto v = onsetStrengthAt (envelope, fps, sampleRate, period, p, false); v > bestStrength)
+                const auto p = std::fmod (phase + d + 1.0, 1.0);
+                if (const auto v = onsetStrengthAt (envelope, fps, sampleRate, grid, p, false); v > bestStrength)
                 {
                     bestStrength = v;
                     best = p;
@@ -413,28 +793,45 @@ namespace
             // onsets are stronger overall: snares and claps sit on the beat too.
             // (Calibrated on the analysis bench: drum & bass and dubstep stay below 8.5,
             // four-to-the-floor styles above 9.)
-            const auto other = std::fmod (phase + period / 2.0, period);
+            const auto other = std::fmod (phase + 0.5, 1.0);
             if (halfBeat < 8.5
-                 && onsetStrengthAt (envelope, fps, sampleRate, period, other)
-                      > 1.2 * onsetStrengthAt (envelope, fps, sampleRate, period, phase))
+                 && onsetStrengthAt (envelope, fps, sampleRate, grid, other)
+                      > 1.2 * onsetStrengthAt (envelope, fps, sampleRate, grid, phase))
                 phase = other;
         }
 
-        return phase + TrackAnalyzer::downbeatOffset (mono, numSamples, sampleRate, bpm, phase) * period;
+        return phase;
+    }
+
+    /** The grid at a tempo: the kicks give the place in the beat, the downbeat which
+        beat of four starts the bar. */
+    double gridAt (const float* mono, int numSamples, double sampleRate, double bpm,
+                   const std::vector<float>& envelope, double fps)
+    {
+        if (bpm <= 0.0)
+            return -1.0;
+
+        const auto period = 60.0 / bpm;
+        const auto phase = beatPhaseOf (mono, numSamples, sampleRate, TempoMap::fixed (bpm, 0.0), envelope, fps) * period;
+        return phase < 0.0 ? -1.0 : phase + TrackAnalyzer::downbeatOffset (mono, numSamples, sampleRate, bpm, phase) * period;
     }
 }
 
 int TrackAnalyzer::downbeatOffset (const float* mono, int numSamples, double sampleRate, double bpm, double beatPhase)
 {
-    if (bpm <= 0.0 || beatPhase < 0.0)
+    return downbeatOffset (mono, numSamples, sampleRate, TempoMap::fixed (bpm, beatPhase));
+}
+
+int TrackAnalyzer::downbeatOffset (const float* mono, int numSamples, double sampleRate, const TempoMap& map)
+{
+    if (map.isEmpty())
         return 0;
 
     // One spectrum every ~23 ms (2048-sample frames at 44.1 kHz). Each frame counts for
     // the beat its centre falls in; per beat: the pitch-class profile (65 Hz - 2 kHz),
     // the overall and low-end energy, and the energy above 2 kHz (snares, claps).
     constexpr int order = 11, fftSize = 1 << order, hop = fftSize / 2;
-    const auto period = 60.0 / bpm;
-    const auto beats = (int) std::floor ((numSamples / sampleRate - beatPhase) / period);
+    const auto beats = (int) std::floor (map.beatAt (numSamples / sampleRate));
     if (beats < 16)
         return 0;
 
@@ -454,7 +851,7 @@ int TrackAnalyzer::downbeatOffset (const float* mono, int numSamples, double sam
     for (int start = 0; start + fftSize <= numSamples; start += hop)
     {
         const auto centre = (start + fftSize / 2) / sampleRate;
-        const auto index = (int) std::floor ((centre - beatPhase) / period);
+        const auto index = (int) std::floor (map.beatAt (centre));
         if (index < 0 || index >= beats)
             continue;
 
@@ -713,11 +1110,11 @@ TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::
             mono[(size_t) (pos + i)] = 0.5f * (block.getSample (0, i) + block.getSample (1, i));
     }
 
-    const auto tempo = detectTempo (mono.data(), length, reader->sampleRate, expected);
-    result.bpm = tempo.bpm;
-    result.firstBeat = tempo.firstBeat;
-    if (gridBpm > 0.0 && std::abs (gridBpm - tempo.bpm) > 0.5)
-        result.givenBpmFirstBeat = detectGrid (mono.data(), length, reader->sampleRate, gridBpm);
+    const auto grids = detectGrids (mono.data(), length, reader->sampleRate, expected, gridBpm);
+    result.bpm = grids.tempo.bpm;
+    result.firstBeat = grids.tempo.firstBeat;
+    result.givenBpmFirstBeat = grids.givenBpmFirstBeat;
+    result.map = grids.map;
 
     if (cancel != nullptr && cancel->load())
         return result;

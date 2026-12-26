@@ -284,6 +284,7 @@ target_sources(FluidoDJ PRIVATE
     src/library/Playlists.cpp
     src/library/PlaylistIO.cpp
     src/library/MusicalKey.cpp
+    src/library/TempoMap.cpp
     src/library/PlayTracker.cpp
     src/library/TagReader.cpp
     src/streaming/ArchiveProvider.cpp
@@ -376,6 +377,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/PlaylistTests.cpp
     tests/AnalysisTests.cpp
     tests/SyncTests.cpp
+    tests/TempoMapTests.cpp
     tests/EngineSyncTests.cpp
     tests/CueLoopTests.cpp
     tests/FxTests.cpp
@@ -444,6 +446,7 @@ target_sources(FluidoDJTests PRIVATE
     src/library/Playlists.cpp
     src/library/PlaylistIO.cpp
     src/library/MusicalKey.cpp
+    src/library/TempoMap.cpp
     src/library/TagReader.cpp
     src/ui/BatiLookAndFeel.cpp
     src/ui/KeyboardPanel.cpp
@@ -501,7 +504,8 @@ target_sources(FluidoDJAnalysisBench PRIVATE
     src/audio/TrackRepair.cpp
     src/genre/StyleCatalog.cpp
     src/genre/StyleCatalogData.cpp
-    src/library/MusicalKey.cpp)
+    src/library/MusicalKey.cpp
+    src/library/TempoMap.cpp)
 
 target_include_directories(FluidoDJAnalysisBench PRIVATE src tests/bench)
 target_compile_definitions(FluidoDJAnalysisBench PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_FLAC=1)
@@ -533,7 +537,8 @@ target_sources(FluidoDJGenreTool PRIVATE
     src/genre/StyleCatalog.cpp
     src/genre/StyleCatalogData.cpp
     src/library/Database.cpp
-    src/library/MusicalKey.cpp)
+    src/library/MusicalKey.cpp
+    src/library/TempoMap.cpp)
 
 target_include_directories(FluidoDJGenreTool PRIVATE src tests/bench)
 target_compile_definitions(FluidoDJGenreTool PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_FLAC=1

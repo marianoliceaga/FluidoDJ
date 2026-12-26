@@ -346,7 +346,8 @@ void AudioEngine::startRepair (const juce::File& file)
     });
 }
 
-void AudioEngine::updateTrackInfo (const juce::File& file, double bpm, const MusicalKey& key, double firstBeat)
+void AudioEngine::updateTrackInfo (const juce::File& file, double bpm, const MusicalKey& key, double firstBeat,
+                                   const TempoMap& map)
 {
     for (auto& deck : decks)
     {
@@ -354,8 +355,9 @@ void AudioEngine::updateTrackInfo (const juce::File& file, double bpm, const Mus
         {
             if (bpm > 0.0)        track->info.bpm = bpm;
             if (key.isValid())    track->info.key = key;
-            if (firstBeat >= 0.0) track->info.firstBeat = firstBeat;
-            deck.setBeatInfo (track->info.bpm, track->info.firstBeat);
+            // The map belongs to the grid it came with.
+            const auto grid = firstBeat >= 0.0;
+            deck.setBeatInfo (track->info.bpm, grid ? firstBeat : track->info.firstBeat, TempoMap (grid ? map : track->info.tempoMap));
         }
     }
 }
@@ -394,13 +396,14 @@ void AudioEngine::setRouting (int newMasterPair, int newCuePair)
 AudioEngine::BeatClock AudioEngine::beatClockOf (const Deck& deck) noexcept
 {
     BeatClock clock;
-    const auto bpm = deck.getBpm();
+    const auto position = deck.getPositionSeconds();
+    const auto bpm = deck.getBpmAt (position);
 
     if (bpm > 0.0)
     {
         const auto speed = juce::jmax (0.05, 1.0 + deck.getTempo());
         clock.secondsPerBeat = 60.0 / (bpm * speed);
-        clock.beat = (deck.getPositionSeconds() - juce::jmax (0.0, deck.getFirstBeat())) * bpm / 60.0;
+        clock.beat = deck.getBeatAt (position);
         clock.known = true;
     }
 
@@ -847,8 +850,8 @@ void AudioEngine::updateSync() noexcept
                              && follower.hasBeatGrid() && reference.hasBeatGrid() && d != m;
 
         const auto rawError = canCompare
-            ? Sync::phaseError (Sync::beatPhase (reference.getAudiblePositionSeconds(), reference.getBpm(), reference.getFirstBeat()),
-                                Sync::beatPhase (follower.getAudiblePositionSeconds(), follower.getBpm(), follower.getFirstBeat()))
+            ? Sync::phaseError (reference.getBeatAt (reference.getAudiblePositionSeconds()),
+                                follower.getBeatAt (follower.getAudiblePositionSeconds()))
             : std::numeric_limits<double>::quiet_NaN();
 
         follower.setPhaseDifference (rawError);
@@ -867,7 +870,10 @@ void AudioEngine::updateSync() noexcept
             continue;
         }
 
-        follower.setSyncTempo (Sync::matchingTempo (lead.getBpm(), lead.getTempo(), follower.getBpm()));
+        // The tempo each track has right now: when either varies, the follower's speed keeps
+        // changing to stay with the master.
+        const auto followerBpm = follower.getCurrentBpm();
+        follower.setSyncTempo (Sync::matchingTempo (lead.getCurrentBpm(), lead.getTempo(), followerBpm));
 
         if (! lead.isPlaying() || ! follower.isPlaying() || ! lead.hasBeatGrid() || ! follower.hasBeatGrid())
         {
@@ -891,12 +897,12 @@ void AudioEngine::updateSync() noexcept
 
         if (snap || std::abs (error) > Sync::snapThresholdBeats)
         {
-            follower.requestSeekSeconds (follower.getAudiblePositionSeconds() + error * 60.0 / follower.getBpm());
+            follower.requestSeekSeconds (follower.getAudiblePositionSeconds() + error * 60.0 / followerBpm);
             follower.setSyncCorrection (1.0);
         }
         else
         {
-            follower.setSyncCorrection (Sync::correctionFactor (error, follower.getBpm()));
+            follower.setSyncCorrection (Sync::correctionFactor (error, followerBpm));
         }
     }
 }

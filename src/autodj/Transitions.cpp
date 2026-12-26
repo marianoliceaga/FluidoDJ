@@ -73,24 +73,24 @@ std::optional<BeatMatch> matchBeats (const BeatGrid& out, double outRate, const 
             shiftBeats = aligned.shiftBeats;
     }
 
-    return BeatMatch { bestRate, periodSec, incoming.beatSec + shiftBeats * periodSec };
+    return BeatMatch { bestRate, periodSec, incoming.beatSec + shiftBeats * periodSec, incoming.map, bestMultiple };
 }
 
 double phaseErrorSec (const BeatGrid& out, double outRate, double outPositionSec,
                       const BeatMatch& match, double inPositionSec)
 {
     const auto outPeriod = 60.0 / out.bpm;
-    const auto outPhase = (outPositionSec - out.beatSec) / outPeriod;
-    const auto inPhase = (inPositionSec - match.anchorSec) / match.periodSec;
+    const auto outPhase = out.beatAt (outPositionSec);
+    const auto inPhase = match.beatAt (inPositionSec);
     return wrapBeats (inPhase - outPhase) * (outPeriod / outRate);
 }
 
 double alignedStart (const BeatGrid& out, double outPositionSec, const BeatMatch& match, double fromSec)
 {
-    const auto outPhase = (outPositionSec - out.beatSec) / (60.0 / out.bpm);
+    const auto outPhase = out.beatAt (outPositionSec);
     const auto frac = outPhase - std::floor (outPhase);
-    const auto k = std::ceil ((fromSec - match.anchorSec) / match.periodSec - frac - 1e-9);
-    return match.anchorSec + (k + frac) * match.periodSec;
+    const auto k = std::ceil (match.beatAt (fromSec) - frac - 1e-9);
+    return match.timeOf (k + frac);
 }
 
 //==============================================================================
@@ -177,14 +177,12 @@ namespace
 
     double beatAtOrBefore (const BeatGrid& grid, double x)
     {
-        const auto p = period (grid);
-        return grid.beatSec + std::floor ((x - grid.beatSec) / p + 1e-6) * p;
+        return grid.timeOf (std::floor (grid.beatAt (x) + 1e-6));
     }
 
     double nearestBeat (const BeatGrid& grid, double x)
     {
-        const auto p = period (grid);
-        return grid.beatSec + std::floor ((x - grid.beatSec) / p + 0.5) * p;
+        return grid.timeOf (std::floor (grid.beatAt (x) + 0.5));
     }
 
     bool startsStrong (const TransitionContext& ctx)
@@ -217,7 +215,7 @@ namespace
             return target;
 
         const auto beat = nearestBeat (*grid, target);
-        return beat >= start - 1e-6 ? beat : beat + period (*grid);
+        return beat >= start - 1e-6 ? beat : grid->timeOf (std::round (grid->beatAt (beat)) + 1.0);
     }
 
     /** Brings the incoming track in at its own tempo so that it is at `entry` when the
@@ -284,9 +282,10 @@ namespace
         const auto p = period (*grid);
         const auto beat = p / out.rate;
         const auto x = beatAtOrBefore (*grid, out.end);
-        const auto beginAt = x - (swap ? 80 : 52) * p;
-        const auto audibleAt = x - (swap ? 64 : 36) * p;
-        const auto mixOut = x - (swap ? 16 : 4) * p;
+        const auto before = [&] (int beats) { return grid->timeOf (grid->beatAt (x) - beats); };
+        const auto beginAt = before (swap ? 80 : 52);
+        const auto audibleAt = before (swap ? 64 : 36);
+        const auto mixOut = before (swap ? 16 : 4);
         if (! gridCovers (*grid, beginAt))
             return {};
 
@@ -307,11 +306,13 @@ namespace
         s.audibleAt = audibleAt;
         s.endAt = x;
         s.matched = true;
+        if (! grid->map.isEmpty() || ! match.map.isEmpty())
+            s.follow = BeatFollow { *grid, match };
         s.steps = { gainStep (audibleAt, DeckRole::out, centre, bringIn), gainStep (audibleAt, DeckRole::in, centre, bringIn) };
 
         if (swap)
         {
-            const auto swapAt = x - 32 * p;
+            const auto swapAt = before (32);
             Step outBass, inBass;
             outBass.at = inBass.at = swapAt;
             outBass.deck = DeckRole::out;
@@ -396,18 +397,24 @@ Script planTransition (const TransitionContext& ctx)
 std::optional<DropTiming> dropTiming (const DropOut& out, double limit)
 {
     const auto* grid = usable (out.grid, out.position);
-    const auto p = grid != nullptr ? period (*grid) : (out.bpm > 0.0 ? 60.0 / out.bpm : 0.0);
+    const auto p = grid != nullptr ? 60.0 / grid->bpmAt (out.position) : (out.bpm > 0.0 ? 60.0 / out.bpm : 0.0);
     if (p <= 0.0)
         return {};
 
     const auto earliest = out.position + lookaheadSec * out.rate;
-    const auto startAt = grid != nullptr ? beatAtOrBefore (*grid, earliest - 1e-6) + p : earliest;
+    const auto startAt = grid != nullptr ? grid->timeOf (std::floor (grid->beatAt (earliest - 1e-6) + 1e-6) + 1.0) : earliest;
     const auto bars = std::min (dropBars, (int) std::floor ((limit - startAt) / (4.0 * p) + 1e-9));
     if (bars < 1)
         return {};
 
-    const auto dropAt = startAt + bars * 4 * p;
-    return DropTiming { startAt, dropAt - p, dropAt, bars };
+    if (grid == nullptr)
+    {
+        const auto dropAt = startAt + bars * 4 * p;
+        return DropTiming { startAt, dropAt - p, dropAt, bars };
+    }
+
+    const auto first = grid->beatAt (startAt);
+    return DropTiming { startAt, grid->timeOf (first + bars * 4 - 1), grid->timeOf (first + bars * 4), bars };
 }
 
 Script dropScript (const TransitionContext& ctx, const DropTiming& t)

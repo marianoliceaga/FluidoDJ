@@ -207,7 +207,10 @@ std::vector<float> render (const TrackSpec& spec, double rate)
     const auto ambient = spec.style == Style::ambient;
     const auto bars = ambient ? 24 : 40;
 
-    Mix mix { std::vector<float> ((size_t) ((bars * bar + 1.0) * rate), 0.0f), rate };
+    // Steady times to the track's own, when its tempo varies.
+    const auto at = [&] (double t) { return spec.timeOfBeat ? spec.timeOfBeat (t / beat) : t; };
+
+    Mix mix { std::vector<float> ((size_t) ((at (bars * bar) + 1.0) * rate), 0.0f), rate };
     const Drums drums (rate, random);
     const auto pattern = patternFor (spec.style);
     const auto bass = bassFor (spec.style);
@@ -220,7 +223,7 @@ std::vector<float> render (const TrackSpec& spec, double rate)
         auto t = barIndex * bar + s * step;
         if (pattern.swing != 0.5 && s % 4 == 2)
             t += (pattern.swing - 0.5) * 2.0 * step;
-        return t;
+        return at (t);
     };
 
     for (int b = 0; b < bars; ++b)
@@ -244,10 +247,12 @@ std::vector<float> render (const TrackSpec& spec, double rate)
 
         if (hasDrums)
         {
+            // (Steady tracks draw no random numbers for this, so they stay as they were.)
+            const auto late = [&] { return spec.jitterSeconds > 0.0 ? spec.jitterSeconds * (random.nextDouble() * 2.0 - 1.0) : 0.0; };
             const auto hit = [&] (const std::vector<int>& steps, const std::vector<float>& sound, float gain)
             {
                 for (auto s : steps)
-                    mix.add (stepTime (b, s), sound, gain * (0.85f + 0.15f * random.nextFloat()));
+                    mix.add (juce::jmax (0.0, stepTime (b, s) + late()), sound, gain * (0.85f + 0.15f * random.nextFloat()));
             };
             hit (pattern.kick, drums.kick, 0.9f);
             hit (pattern.snare, drums.snare, 0.5f);
@@ -265,8 +270,8 @@ std::vector<float> render (const TrackSpec& spec, double rate)
         {
             // Pad: the triad around middle C and the root an octave lower.
             for (int third = 0; third < 3; ++third)
-                mix.note (b * bar, bar, hz (60 + spec.tonic + chordNote (third), tuning), 0.09f, 6, 0.15, 0.0, 6.0);
-            mix.note (b * bar, bar, hz (48 + spec.tonic + chordNote (0), tuning), 0.07f, 6, 0.15, 0.0);
+                mix.note (at (b * bar), bar, hz (60 + spec.tonic + chordNote (third), tuning), 0.09f, 6, 0.15, 0.0, 6.0);
+            mix.note (at (b * bar), bar, hz (48 + spec.tonic + chordNote (0), tuning), 0.07f, 6, 0.15, 0.0);
         }
 
         if (hasLead)

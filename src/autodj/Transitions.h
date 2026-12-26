@@ -2,6 +2,8 @@
 
 #include <juce_core/juce_core.h>
 
+#include "library/TempoMap.h"
+
 #include <optional>
 #include <vector>
 
@@ -25,6 +27,13 @@ struct BeatGrid
     /** Rhythm fingerprint (3 bands x 16 steps per beat) to tell beats from off-beats
         between two tracks. Empty when unknown. */
     std::vector<double> pattern;
+    /** The markers of a track whose tempo varies: the beats fall where they say, and `bpm`
+        is the average of the stretch. Empty for a steady tempo. */
+    TempoMap map {};
+
+    double beatAt (double sec) const { return map.isEmpty() ? (sec - beatSec) * bpm / 60.0 : map.beatAt (sec); }
+    double timeOf (double beat) const { return map.isEmpty() ? beatSec + beat * 60.0 / bpm : map.timeOfBeat (beat); }
+    double bpmAt (double sec) const { return map.isEmpty() ? bpm : map.bpmAt (sec); }
 };
 
 /** Largest tempo change applied to line up two tracks (DJ pitch faders usually go to 8 %). */
@@ -57,6 +66,21 @@ struct BeatMatch
     double periodSec = 0.5;
     /** Incoming grid anchor, moved half a beat when its rhythm says it sat on off-beats. */
     double anchorSec = 0.0;
+    /** The incoming markers when its tempo varies, and how many of the beats counted here
+        go in each of theirs (2 when it is matched at double time). */
+    TempoMap map {};
+    double multiple = 1.0;
+
+    double beatAt (double sec) const { return map.isEmpty() ? (sec - anchorSec) / periodSec : map.beatAt (sec) * multiple; }
+    double timeOf (double beat) const { return map.isEmpty() ? anchorSec + beat * periodSec : map.timeOfBeat (beat / multiple); }
+    double periodAt (double sec) const { return map.isEmpty() ? periodSec : 60.0 / (map.bpmAt (sec) * multiple); }
+};
+
+/** Beats of two tracks tied together through a beatmix where either tempo varies. */
+struct BeatFollow
+{
+    BeatGrid out;
+    BeatMatch in;
 };
 
 /** Tempo match between the outgoing track (playing at `outRate`) and the incoming one,
@@ -127,6 +151,9 @@ struct Script
     double endAt = 0.0;
     /** Beatmix: the incoming track is kept on the beat while both sound. */
     bool matched = false;
+    /** Beatmix where a tempo varies: the incoming rate follows the beats instead of staying
+        at inRate. */
+    std::optional<BeatFollow> follow {};
     /** Ordered by `at`; incoming steps never come before beginAt. */
     std::vector<Step> steps;
 };

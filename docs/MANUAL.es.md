@@ -183,13 +183,24 @@ la grilla de beats y los saltos conservan la fase, así no se pierde el Sync.
 ### Grilla de beats
 
 La grilla se ve sobre la onda de la bandeja: una línea fina en cada beat y una más marcada en
-el tiempo 1 de cada compás. Como la de Traktor, es un tempo fijo anclado en el tiempo 1 de un
-compás, y se guarda en la biblioteca y en las etiquetas del archivo.
+el tiempo 1 de cada compás. Se guarda en la biblioteca y en las etiquetas del archivo.
+
+La mayoría de los temas tiene un tempo fijo. Cuando el tempo varía (un baterista en vivo, un
+cambio de BPM), el análisis lo detecta y la grilla lleva varios **marcadores**, cada uno con su
+tempo. La biblioteca muestra el promedio con "~" (por ejemplo, `~118.2`) y la bandeja el BPM del
+momento. Sync, loops, beatjump, quantize y los efectos siguen esa grilla: si varía el master,
+la otra bandeja lo acompaña, y si varía el que sigue, se acelera o frena para quedar con el
+master. Ante la duda, el análisis deja la grilla fija.
 
 La pestaña **GRID** sirve para corregirla: hacé sonar el tema y apretá **Beat acá** sobre un
 golpe para correr las líneas de beat ahí (el tiempo 1 queda en el mismo compás), o **Compás
 acá** sobre el tiempo 1 de un compás para marcarlo. Los dos se pueden asignar a una tecla o a
-un control MIDI.
+un control MIDI. En un tema de tempo variable corrigen solo el tramo donde estás.
+
+- **Agregar marcador**: pone un marcador en la posición actual. El tempo de antes cambia para
+  que un beat caiga justo ahí.
+- **Borrar marcador**: saca el más cercano. Los marcadores se ven como banderitas sobre la onda.
+- **Grilla fija**: vuelve a un solo tempo, el promedio, alineado donde está el tema.
 
 ### Efectos
 
@@ -292,10 +303,13 @@ abrir o cerrar carpetas; la ventana recuerda cuáles quedaron abiertas.
   resultados), por ejemplo para analizarlos todos juntos. `Ctrl` + clic y `Shift` + clic
   seleccionan varios.
 - Clic derecho en un tema: **Analizar BPM/Key/Género**, **Analizar todos los temas sin
-  BPM/Key/Género/Grilla**, **Analizar las grillas de todos los temas**, **Analizar una carpeta y
+  BPM/Key/Género/Grilla**, **Analizar las grillas de todos los temas**, **Buscar tempo variable**, **Analizar una carpeta y
   sus subcarpetas...**, **Cancelar análisis**, **Poner género**, **Cargar en bandeja A / B**, **Agregar a playlist**,
   **Mostrar en el Explorador** y **Quitar de la Colección** (en una playlist: **Quitar de la
   playlist**).
+- **Buscar tempo variable** revisa los temas elegidos, también los que ya tienen grilla: a los que
+  no mantienen el tempo les pone la grilla con marcadores y el BPM promedio. Los demás quedan como
+  estaban. Sirve para los temas analizados antes de que existiera esta función.
 - **Analizar las grillas de todos los temas** busca la grilla de cada tema que muestra la lista
   (mientras buscás, solo los resultados) y no la tiene. Escribe solo la grilla: BPM, Key y género
   quedan como están, y un tema con BPM recibe la grilla a ese BPM. Los temas con grilla se saltean.
@@ -361,6 +375,8 @@ conoce. No se importan hotcues; las playlists se importan desde el árbol (ver
 **Preferencias > Librería > Exportar...** guarda toda la Colección como un *collection.nml* de
 Traktor o un XML de Rekordbox, con BPM, Key, grilla y hotcues, para llevar tu análisis a esos
 programas.
+Un XML de Rekordbox lleva también los marcadores de los temas de tempo variable; el NML de
+Traktor lleva el BPM promedio.
 
 ### Análisis: BPM, Key, género y grilla
 

@@ -249,7 +249,8 @@ public:
             if (! track->info.isStreamed())
             {
                 if (const auto* known = library->findTrack (track->file))
-                    audioEngine->updateTrackInfo (track->file, known->bpm, known->key, known->firstBeat);
+                    audioEngine->updateTrackInfo (track->file, known->bpm, known->key, known->firstBeat,
+                                                  known->tempoMap);
 
                 deck.setHotcues (library->getHotcues (track->file));
             }
@@ -280,8 +281,11 @@ public:
             {
                 if (const auto track = deck.getTrack(); track != nullptr && ! track->info.isStreamed())
                 {
-                    library->applyAnalysis (track->file, 0.0, {}, track->info.firstBeat);
-                    analysis->saveGrid (track->file, deck.getBpm(), track->info.firstBeat); // and in the file's tags
+                    const auto* known = library->findTrack (track->file);
+                    const auto bpmChanged = known != nullptr && std::abs (known->bpm - track->info.bpm) > 0.005;
+                    library->applyAnalysis (track->file, bpmChanged ? track->info.bpm : 0.0, {}, track->info.firstBeat,
+                                            track->info.tempoMap);
+                    analysis->saveGrid (track->file, track->info, bpmChanged); // and in the file's tags
                 }
             };
         }

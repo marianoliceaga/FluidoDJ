@@ -9,12 +9,36 @@ namespace
         (a marker before the start, or bars later, moves by whole bars). */
     Track anchorOnBar (Track t)
     {
-        if (t.firstBeat >= 0.0 && t.bpm > 0.0)
+        if (t.firstBeat >= 0.0 && t.bpm > 0.0 && ! t.tempoMap.isVariable())
         {
             const auto bar = 4.0 * 60.0 / t.bpm;
             t.firstBeat = std::fmod (std::fmod (t.firstBeat, bar) + bar, bar);
         }
         return t;
+    }
+
+    /** Rekordbox writes a TEMPO for every place its grid starts again, also in tracks with
+        a steady tempo. Only markers that leave the first one's grid make a variable one. */
+    TempoMap variableGrid (const juce::XmlElement& entry)
+    {
+        std::vector<TempoMap::Marker> markers;
+        for (const auto* tempo : entry.getChildWithTagNameIterator ("TEMPO"))
+            markers.push_back ({ tempo->getDoubleAttribute ("Inizio", -1.0), tempo->getDoubleAttribute ("Bpm"),
+                                 tempo->getIntAttribute ("Battito", 1) - 1, 0 });
+
+        const TempoMap map (std::move (markers));
+        if (! map.isVariable())
+            return {};
+
+        const auto& first = map.getMarkers().front();
+        const auto whole = (double) map.getMarkers().back().beat * 60.0
+                             / (map.getMarkers().back().seconds - first.seconds); // the steady tempo that joins both ends
+        for (const auto& m : map.getMarkers())
+            if (std::abs (first.seconds + (double) m.beat * 60.0 / whole - m.seconds) > 0.010
+                 || std::abs (m.bpm / whole - 1.0) > 0.005
+                 || (first.beatInBar + m.beat - m.beatInBar) % 4 != 0)
+                return map;
+        return {};
     }
 }
 
@@ -233,6 +257,14 @@ std::vector<Track> readRekordbox (const juce::XmlElement& root)
                 if (t.firstBeat < 0.0)
                     t.firstBeat += 4.0 * 60.0 / t.bpm;
             }
+        }
+
+        t.duration = entry->getDoubleAttribute ("TotalTime");
+        t.tempoMap = variableGrid (*entry);
+        if (t.tempoMap.isVariable())
+        {
+            t.bpm = t.tempoMap.averageBpm (t.duration);
+            t.firstBeat = t.tempoMap.firstDownbeat();
         }
 
         result.push_back (anchorOnBar (t));

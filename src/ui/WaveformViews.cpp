@@ -356,16 +356,32 @@ void ScrollingWaveform::paint (juce::Graphics& g)
         if (deck.hasBeatGrid())
         {
             const auto editing = deck.isGridEditing();
-            const auto period = 60.0 / deck.getBpm();
-            const auto first = deck.getFirstBeat();
-            const auto firstVisible = std::ceil ((leftTime - first) / period);
+            const auto grid = deck.getGrid();
+            const auto rightTime = leftTime + w * spp;
 
-            for (auto k = firstVisible; first + k * period < leftTime + w * spp; k += 1.0)
+            for (auto k = (juce::int64) std::ceil (grid.beatAt (leftTime)); grid.timeOfBeat ((double) k) < rightTime; ++k)
             {
-                const auto x = (float) ((first + k * period - leftTime) / spp);
-                const auto bar = std::fmod (k, 4.0) == 0.0;
+                const auto x = (float) ((grid.timeOfBeat ((double) k) - leftTime) / spp);
+                const auto bar = grid.beatInBar (k) == 0;
                 g.setColour (juce::Colours::white.withAlpha (editing ? (bar ? 0.75f : 0.32f) : (bar ? 0.42f : 0.14f)));
                 g.fillRect (x - 0.5f, 0.0f, bar && editing ? 2.0f : 1.0f, h);
+            }
+
+            // The markers of a tempo that varies, while the grid is edited.
+            if (editing && grid.isVariable())
+            {
+                g.setColour (Palette::accent);
+                for (const auto& marker : grid.getMarkers())
+                {
+                    if (marker.seconds < leftTime - 10.0 * spp || marker.seconds > rightTime + 10.0 * spp)
+                        continue;
+
+                    const auto x = (float) ((marker.seconds - leftTime) / spp);
+                    juce::Path flag;
+                    flag.addTriangle (x - 7.0f, 0.0f, x + 7.0f, 0.0f, x, 10.0f);
+                    g.fillPath (flag);
+                    g.fillRect (x - 1.0f, 0.0f, 2.0f, h);
+                }
             }
         }
 

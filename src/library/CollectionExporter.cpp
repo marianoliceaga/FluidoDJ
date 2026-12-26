@@ -121,6 +121,9 @@ std::unique_ptr<juce::XmlElement> toTraktor (const std::vector<Track>& tracks)
             cue->setAttribute ("HOTCUE", hotcue);
         };
 
+        // How Traktor 4 stores its flexible grids is not documented, so a tempo that varies
+        // goes out as its average and first downbeat.
+        //
         // Grid marker (TYPE 4) on no hotcue button, then the hotcues (TYPE 0).
         if (info.firstBeat >= 0.0 && info.bpm > 0.0)
             addCue ("AutoGrid", 4, info.firstBeat, -1);
@@ -180,13 +183,15 @@ std::unique_ptr<juce::XmlElement> toRekordbox (const std::vector<Track>& tracks)
         track->setAttribute ("Tonality", info.key.isValid() ? info.key.toString (KeyNotation::musical) : juce::String());
         track->setAttribute ("Location", fileToUrl (info.file));
 
-        if (info.firstBeat >= 0.0 && info.bpm > 0.0)
+        // One TEMPO per marker: a steady tempo has only one.
+        const auto grid = info.getGrid();
+        for (const auto& marker : grid.getMarkers())
         {
             auto* tempo = track->createNewChildElement ("TEMPO");
-            tempo->setAttribute ("Inizio", number (info.firstBeat, 3));
-            tempo->setAttribute ("Bpm", number (info.bpm, 2));
+            tempo->setAttribute ("Inizio", number (marker.seconds, 3));
+            tempo->setAttribute ("Bpm", number (marker.bpm, 2));
             tempo->setAttribute ("Metro", "4/4");
-            tempo->setAttribute ("Battito", 1);
+            tempo->setAttribute ("Battito", marker.beatInBar + 1);
         }
 
         // Hotcues: POSITION_MARK Type 0 (cue) with Num = hotcue button (0 = A).

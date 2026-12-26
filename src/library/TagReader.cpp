@@ -48,7 +48,7 @@ namespace
 }
 
 bool TagReader::writeTags (const juce::File& file, double bpm, const MusicalKey& key, const juce::String& genre,
-                           double gridBpm, double gridFirstBeat)
+                           double gridBpm, double gridFirstBeat, const TempoMap& map)
 {
     try
     {
@@ -79,6 +79,12 @@ bool TagReader::writeTags (const juce::File& file, double bpm, const MusicalKey&
         {
             const auto text = juce::String (gridBpm, 4) + ";" + juce::String (gridFirstBeat, 6);
             properties.replace (gridField, TagLib::StringList (TagLib::String (text.toRawUTF8(), TagLib::String::UTF8)));
+
+            if (map.isVariable())
+                properties.replace (tempoMapField, TagLib::StringList (TagLib::String ((text + "|" + map.toString()).toRawUTF8(),
+                                                                                       TagLib::String::UTF8)));
+            else
+                properties.erase (tempoMapField);
         }
 
         ref.setProperties (properties);
@@ -119,16 +125,23 @@ TrackInfo TagReader::read (const juce::File& file)
 
         // FluidoDJ's beat grid, while the BPM tag is still the one it was made for (the
         // tag holds the tempo rounded to 2 decimals; another program may have changed it).
-        const auto grid = juce::StringArray::fromTokens (firstValue (properties, { gridField }), ";", {});
+        const auto gridText = firstValue (properties, { gridField });
+        const auto grid = juce::StringArray::fromTokens (gridText, ";", {});
+        const auto mapText = firstValue (properties, { tempoMapField });
+        const auto map = mapText.upToFirstOccurrenceOf ("|", false, false) == gridText
+                       ? TempoMap::fromString (mapText.fromFirstOccurrenceOf ("|", false, false)) : TempoMap {};
         if (grid.size() == 2)
         {
             const auto gridBpm = grid[0].trim().getDoubleValue();
             const auto first = grid[1].trim().getDoubleValue();
-            if (gridBpm >= 20.0 && gridBpm <= 400.0 && first >= 0.0 && first < 4.0 * 60.0 / gridBpm + 0.001
-                 && (info.bpm <= 0.0 || std::abs (info.bpm - gridBpm) < 0.0101))
+            if (gridBpm >= 20.0 && gridBpm <= 400.0 && first >= 0.0
+                 && (map.isVariable() || first < 4.0 * 60.0 / gridBpm + 0.001)
+                 && (info.bpm <= 0.0 || (map.isVariable() ? TempoMap::isNearTempo (info.bpm, gridBpm)
+                                                          : std::abs (info.bpm - gridBpm) < 0.0101)))
             {
                 info.bpm = gridBpm;
                 info.firstBeat = first;
+                info.tempoMap = map;
             }
         }
 

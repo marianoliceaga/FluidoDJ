@@ -50,6 +50,8 @@ public:
     {
         replace,     // write the new BPM and key over the old ones
         fillMissing, // write only what the file's tags lack; skip files that have both
+        findVariable, // for chosen tracks: gives a variable grid to those whose tempo is not
+                     // steady (with its average in the BPM tag); the others keep their grid
         gridOnly     // only the beat grid, for files that have none: BPM, key and genre
                      // are not written (the grid is built at the tags' BPM when there is one)
     };
@@ -68,8 +70,9 @@ public:
     void analyseLoaded (LoadedTrack::Ptr);
 
     /** Writes a grid edited on a deck into the file's tags (in the background, so a long
-        save never holds the interface). The library is updated when it is done. */
-    void saveGrid (const juce::File&, double bpm, double firstBeat);
+        save never holds the interface). The library is updated when it is done. The BPM
+        tag is only written when the edit changed the tempo. */
+    void saveGrid (const juce::File&, const TrackInfo& grid, bool bpmChanged = false);
 
     /** For a loaded track that already has its beat grid but no genre: looks only the
         genre up (and writes it to a local file's tags). */
@@ -143,8 +146,8 @@ private:
     juce::AudioFormatManager formats;
 
     mutable juce::CriticalSection lock;
-    struct Job { juce::File file; Mode mode; double knownBpm = 0.0, knownFirstBeat = -1.0; };
-    struct GridJob { juce::File file; double bpm, firstBeat; };
+    struct Job { juce::File file; Mode mode; TrackInfo known {}; };
+    struct GridJob { juce::File file; TrackInfo grid; bool writeBpm = false; };
     std::deque<GridJob> gridsToSave;
     std::deque<Job> pending;
     struct LoadedJob { LoadedTrack::Ptr track; bool genreOnly = false; };

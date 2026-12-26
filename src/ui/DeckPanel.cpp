@@ -151,6 +151,9 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
     beatHereButton.onClick    = [this] { deck.setBeatHere(); };
     beatHereButton.setColour (juce::TextButton::buttonColourId, accent.darker (0.5f));
     barHereButton.onClick     = [this] { deck.setBarHere(); };
+    addMarkerButton.onClick    = [this] { deck.addGridMarker(); };
+    removeMarkerButton.onClick = [this] { deck.removeGridMarker(); };
+    fixedGridButton.onClick    = [this] { deck.setFixedGrid(); };
     barHereButton.setColour (juce::TextButton::buttonColourId, accent.darker (0.5f));
 
     gridLabel.setFont (juce::FontOptions (13.0f));
@@ -159,7 +162,8 @@ DeckPanel::DeckPanel (AudioEngine& e, int deckIndex, Localisation& l, Settings& 
 
     for (auto* c : std::initializer_list<juce::Component*> { &loopInButton, &loopOutButton, &loopHalveButton, &loopSizeButton,
                                                              &loopDoubleButton, &jumpBackButton, &jumpForwardButton, &gridButton,
-                                                             &beatHereButton, &barHereButton, &gridLabel })
+                                                             &beatHereButton, &barHereButton, &addMarkerButton, &removeMarkerButton,
+                                                             &fixedGridButton, &gridLabel })
         addChildComponent (c);
 
     // MIDI learn targets
@@ -438,14 +442,18 @@ void DeckPanel::layoutLoopRow (juce::Rectangle<int> row, bool withGridButton)
 
 void DeckPanel::layoutGridRow (juce::Rectangle<int> row)
 {
-    beatHereButton.setBounds (row.removeFromLeft (juce::jmin (130, row.getWidth() / 4)));
-    row.removeFromLeft (6);
-    barHereButton.setBounds (row.removeFromLeft (juce::jmin (130, row.getWidth() / 3)));
-    row.removeFromLeft (8);
+    // Five buttons, then the hint in what is left (it hides when there is no room for it).
+    juce::Button* buttons[] { &beatHereButton, &barHereButton, &addMarkerButton, &removeMarkerButton, &fixedGridButton };
+    constexpr int gap = 5;
+    const auto width = juce::jmin (124, (row.getWidth() - gap * 4) / 5);
+    for (auto* b : buttons)
+    {
+        b->setBounds (row.removeFromLeft (width));
+        b->setVisible (true);
+        row.removeFromLeft (gap);
+    }
     gridLabel.setBounds (row);
-    beatHereButton.setVisible (true);
-    barHereButton.setVisible (true);
-    gridLabel.setVisible (true);
+    gridLabel.setVisible (row.getWidth() >= 220);
 }
 
 void DeckPanel::resized()
@@ -457,7 +465,8 @@ void DeckPanel::resized()
     {
         for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabGrid, &loopInButton, &loopOutButton,
                                                                  &loopHalveButton, &loopSizeButton, &loopDoubleButton, &jumpBackButton,
-                                                                 &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel })
+                                                                 &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &addMarkerButton, &removeMarkerButton,
+                                                             &fixedGridButton, &gridLabel })
             c->setVisible (false);
 
         for (auto& b : hotcueButtons)
@@ -523,7 +532,8 @@ void DeckPanel::resized()
 
     for (auto* c : std::initializer_list<juce::Component*> { &tabCues, &tabLoop, &tabGrid, &loopInButton, &loopOutButton,
                                                              &loopHalveButton, &loopSizeButton, &loopDoubleButton, &jumpBackButton,
-                                                             &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &gridLabel })
+                                                             &jumpForwardButton, &gridButton, &beatHereButton, &barHereButton, &addMarkerButton, &removeMarkerButton,
+                                                             &fixedGridButton, &gridLabel })
         c->setVisible (false);
 
     for (auto& b : hotcueButtons)
@@ -626,6 +636,12 @@ void DeckPanel::retranslate()
     beatHereButton.setTooltip (TRANS ("Make the current position a beat of the grid"));
     barHereButton.setButtonText (TRANS ("Bar here"));
     barHereButton.setTooltip (TRANS ("Make the current position beat 1 of a bar"));
+    addMarkerButton.setButtonText (TRANS ("Add marker"));
+    addMarkerButton.setTooltip (TRANS ("Add a grid marker here: the tempo before it changes so that a beat falls at the current position"));
+    removeMarkerButton.setButtonText (TRANS ("Delete marker"));
+    removeMarkerButton.setTooltip (TRANS ("Delete the grid marker nearest to the current position"));
+    fixedGridButton.setButtonText (TRANS ("Fixed grid"));
+    fixedGridButton.setTooltip (TRANS ("Back to a grid with one tempo (the average), lined up at the current position"));
     gridLabel.setText (TRANS ("Beat here moves the beats; Bar here marks beat 1 of a bar"), juce::dontSendNotification);
     loadButton.setTooltip (TRANS ("Load a track (or drag a file onto the deck)"));
     timeLabel.setTooltip (TRANS ("Click to switch between remaining and elapsed time"));
@@ -702,6 +718,10 @@ void DeckPanel::timerCallback()
     tabCues.setToggleState (! editingGrid && tab == Tab::cues, juce::dontSendNotification);
     tabLoop.setToggleState (! editingGrid && tab == Tab::loop, juce::dontSendNotification);
 
+    addMarkerButton.setEnabled (deck.hasBeatGrid());
+    removeMarkerButton.setEnabled (deck.hasVariableTempo());
+    fixedGridButton.setEnabled (deck.hasVariableTempo());
+
     // Grid editing was switched somewhere else (keyboard): show the right row.
     if (beatHereButton.isVisible() != (editingGrid && ! rowsFolded))
     {
@@ -720,7 +740,8 @@ void DeckPanel::timerCallback()
 
     // Effective BPM: the track's BPM changed by the tempo fader.
     const auto track = deck.getTrack();
-    const auto bpm = track != nullptr ? track->info.bpm : 0.0;
+    // (Where the track is now, when its tempo varies.)
+    const auto bpm = track != nullptr ? deck.getCurrentBpm() : 0.0;
     bpmLabel.setText (bpm > 0.0 ? juce::String (bpm * (1.0 + deck.getTempo()), 2) + " BPM" : juce::String ("--- BPM"),
                       juce::dontSendNotification);
     bpmLabel.setColour (juce::Label::textColourId, bpm > 0.0 ? Palette::text : Palette::textDim);

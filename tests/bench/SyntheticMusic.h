@@ -2,6 +2,7 @@
 
 #include <juce_core/juce_core.h>
 
+#include <functional>
 #include <vector>
 
 namespace bati::bench
@@ -22,6 +23,12 @@ struct TrackSpec
     int progression = 0;    // index into the progressions of the mode
     double tuningCents = 0.0;
     juce::int64 seed = 1;
+
+    /** For a tempo that varies: the time in seconds of a beat (with its fraction), instead
+        of a steady `bpm`. */
+    std::function<double (double beat)> timeOfBeat;
+    /** How far each drum hit falls from its place, at random (seconds): a live drummer. */
+    double jitterSeconds = 0.0;
 };
 
 /** Renders a track of about 40 bars: drums alone, the full mix, a breakdown with no

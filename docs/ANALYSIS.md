@@ -100,7 +100,51 @@ Tres pasos:
 3. Si las etiquetas traen un BPM muy distinto del detectado (mitad, doble o puesto a mano),
    se respeta ese BPM y la grilla se arma con él.
 
+## Tempo variable (26/12/2026)
+
+Un tema puede tener varios tempos: la grilla es entonces una lista de marcadores
+(`library/TempoMap.h`), cada uno en un beat, con el tempo hasta el siguiente. Entre dos
+marcadores siempre hay una cantidad entera de beats. Un tema de tempo fijo sigue con un BPM y su
+primer tiempo 1.
+
+Cómo se detecta (`TrackAnalyzer::detectTempoMap`):
+
+1. *Curva de tempo.* La periodicidad de los ataques en ventanas de 10 s, una por segundo, entre
+   23 % más lento y 30 % más rápido que el BPM del tema, y el camino más probable entre ellas
+   (Viterbi): los cambios chicos cuestan poco, un salto necesita varias ventanas de acuerdo.
+2. *Beats.* Programación dinámica (Ellis, 2007) con el largo de beat que da esa curva.
+3. *¿Es variable?* Los beats se suavizan con sus 8 vecinos de cada lado (queda el tempo, no cómo
+   cae cada golpe) y se comparan con la mejor recta. Si se alejan menos de 30 ms, si los golpes
+   están muy dispersos (más de 20 ms) o si no son claros, la grilla queda fija.
+4. *Marcadores.* Los menos posibles para seguir a los beats con 10 ms de tolerancia.
+5. *Beat y tiempo 1.* Los mismos pasos que la grilla fija, plegando el audio sobre la grilla
+   encontrada.
+
+`FluidoDJAnalysisBench variable [por tipo]` lo mide con temas sintéticos, 12 por tipo:
+
+| Temas | Reciben grilla variable | Beats a menos de 25 ms | Tiempo 1 |
+|---|---|---|---|
+| Fijos | 0 de 12 | | |
+| Fijos, tocados a mano (golpes corridos hasta 12 ms) | 0 de 12 | | |
+| Se corren 1 % | 12 de 12 | 85,8 % | 10 de 12 |
+| Se corren 3 % | 12 de 12 | 92,4 % | 11 de 12 |
+| Se corren 6 % | 12 de 12 | 98,8 % | 12 de 12 |
+| Cambian 8 % de golpe | 12 de 12 | 98,2 % | 12 de 12 |
+| Cambian 20 % de golpe | 12 de 12 | 98,5 % | 10 de 12 |
+
+Los que bajan el promedio son reggaetones leídos a 3/2 del tempo, un error del BPM que ya
+existía. De los 108 temas del banco de tempo fijo, ninguno recibe una grilla variable y los
+resultados de la tabla de arriba no cambian. `FluidoDJAnalysisBench inspect <carpeta>` muestra el
+tempo y la grilla de cada archivo de una carpeta, para mirar temas reales.
+
+En el archivo, los marcadores van en `FLUIDODJ_TEMPOMAP` (`grilla|segundos:tempo:beat;...`), al
+lado de `FLUIDODJ_BEATGRID`, que lleva el promedio. En la biblioteca, en la columna `tempo_map`
+(versión 6).
+
 ## Límites conocidos
+
+- **Cambios de tempo de más de 30 %** (o a la mitad o el doble) no se detectan: hay que poner los
+  marcadores a mano en la pestaña GRID.
 
 - **Tiempo 1 en música real.** El banco tiene acordes que cambian en cada compás y secciones
   de 8 compases, así que el tiempo 1 es fácil de ver. En temas reales sin cambios de acorde
