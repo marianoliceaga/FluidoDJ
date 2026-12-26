@@ -116,6 +116,11 @@ Cómo se detecta (`TrackAnalyzer::detectTempoMap`):
 3. *¿Es variable?* Los beats se suavizan con sus 8 vecinos de cada lado (queda el tempo, no cómo
    cae cada golpe) y se comparan con la mejor recta. Si se alejan menos de 30 ms, si los golpes
    están muy dispersos (más de 20 ms) o si no son claros, la grilla queda fija.
+   También queda fija si un solo tempo explica el tema de punta a punta: al menos el 62 % de los
+   ataques cae a 15 ms de un cuarto de beat de ese tempo, al menos el 66 % de los beats claros va
+   a ese tempo (±0,3 %) y no hay un tramo claro y largo a otro. En los cortes y donde cambia la
+   batería, el seguidor de beats se corre medio beat o un cuarto y lo recupera con una ráfaga de
+   otro tempo que no está en la música; por eso se compara por cuartos de beat.
 4. *Marcadores.* Los menos posibles para seguir a los beats con 10 ms de tolerancia.
 5. *Beat y tiempo 1.* Los mismos pasos que la grilla fija, plegando el audio sobre la grilla
    encontrada.
@@ -136,6 +141,13 @@ Los que bajan el promedio son reggaetones leídos a 3/2 del tempo, un error del 
 existía. De los 108 temas del banco de tempo fijo, ninguno recibe una grilla variable y los
 resultados de la tabla de arriba no cambian. `FluidoDJAnalysisBench inspect <carpeta>` muestra el
 tempo y la grilla de cada archivo de una carpeta, para mirar temas reales.
+
+Con 69 grabaciones reales de netlabels (Creative Commons, archive.org: electrónica, rock, hip hop,
+ska, folk y otros), la regla de un solo tempo bajó las grillas variables de 50 a 21. Los 29 temas
+que pasaron a fija quedaron en un BPM entero, salvo uno en 128,57, lo que indica que eran parejos.
+Los umbrales se eligieron mirando estos mismos temas, y no hay grillas hechas a mano para
+compararlos. Entre los 21 que siguen variables hay al menos dos que parecen parejos (metal con
+batería programada, a 110 BPM).
 
 En el archivo, los marcadores van en `FLUIDODJ_TEMPOMAP` (`grilla|segundos:tempo:beat;...`), al
 lado de `FLUIDODJ_BEATGRID`, que lleva el promedio. En la biblioteca, en la columna `tempo_map`

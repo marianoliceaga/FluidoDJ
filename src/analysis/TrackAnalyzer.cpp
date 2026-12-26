@@ -464,6 +464,79 @@ namespace
         return { y - slope * x, slope };
     }
 
+    /** Whether the beats of a track fit one tempo from end to end. The tracker slips by half
+        or a quarter of a beat in breaks and where the drums change, and catches up with a
+        burst of another tempo that is not in the music, so where a beat falls is compared
+        by quarters of a beat. A stretch that really goes at another tempo is told apart by
+        its length. */
+    bool keepsOneTempo (const std::vector<TrackedBeat>& beats, const std::vector<double>& smooth,
+                        const std::vector<double>& strength)
+    {
+        constexpr double binSeconds = 0.005, reachSeconds = 0.015, minShare = 0.62,
+                         sameTempo = 0.003, minSame = 0.66, otherTempo = 0.015;
+        constexpr int side = 8, minOtherBeats = 24;
+
+        const auto n = (int) beats.size();
+        std::vector<double> lengths ((size_t) n - 1);
+        for (int i = 0; i + 1 < n; ++i)
+            lengths[(size_t) i] = smooth[(size_t) i + 1] - smooth[(size_t) i];
+        std::nth_element (lengths.begin(), lengths.begin() + n / 2, lengths.end());
+        const auto typical = lengths[(size_t) n / 2];
+        if (typical < 0.1)
+            return false;
+
+        auto total = 0.0;
+        for (const auto& b : beats)
+            total += b.weight;
+
+        // The tempo that gathers most onsets within 15 ms of the same place.
+        auto mostGathered = 0.0, period = typical, place = 0.0;
+        std::vector<double> bins;
+        for (int step = -600; step <= 600; ++step)
+        {
+            const auto candidate = typical * (1.0 + step * 1.0e-5), quarter = candidate / 4.0;
+            const auto count = (int) (quarter / binSeconds);
+            bins.assign ((size_t) count, 0.0);
+            for (const auto& b : beats)
+            {
+                const auto turns = b.seconds / quarter;
+                bins[(size_t) juce::jlimit (0, count - 1, (int) ((turns - std::floor (turns)) * count))] += b.weight;
+            }
+
+            const auto width = juce::jmin (count, (int) std::round (2.0 * reachSeconds / binSeconds));
+            for (int from = 0; from < count; ++from)
+            {
+                auto gathered = 0.0;
+                for (int k = 0; k < width; ++k)
+                    gathered += bins[(size_t) ((from + k) % count)];
+                if (gathered > mostGathered) { mostGathered = gathered; period = candidate; place = (from + width * 0.5) / count; }
+            }
+        }
+        if (mostGathered < minShare * total)
+            return false;
+
+        // Most clear beats go at that very tempo, which a drummer or a slow drift doesn't
+        // hold, and no long clear stretch goes at another: that is a real change. Only onsets
+        // off the grid count there, since a dotted rhythm reads as 5/4 of the tempo on it.
+        int clear = 0, same = 0, run = 0;
+        for (int i = side; i + side < n; ++i)
+        {
+            if (strength[(size_t) i] <= 1.0)
+                continue;
+            const auto local = (smooth[(size_t) (i + side)] - smooth[(size_t) (i - side)]) / (2.0 * side);
+            const auto off = std::abs (local / period - 1.0);
+            ++clear;
+            same += off < sameTempo;
+            const auto turns = beats[(size_t) i].seconds / (period / 4.0) - place;
+            const auto offGrid = beats[(size_t) i].weight > 1.0
+                                 && std::abs (turns - std::round (turns)) * period / 4.0 > reachSeconds;
+            run = off <= otherTempo ? 0 : offGrid ? run + 1 : run;
+            if (run >= minOtherBeats)
+                return false;
+        }
+        return same >= minSame * clear;
+    }
+
     /** Markers for tracked beats, as few as follow them closely; one marker or none when
         the track keeps a steady tempo or its beat is not clear enough to say. */
     TempoMap mapFrom (const std::vector<TrackedBeat>& beats)
@@ -546,6 +619,8 @@ namespace
         clear /= n;
 
         if (deviation < minDeviationSeconds || jitter > maxJitterSeconds || clear < minClearness)
+            return {};
+        if (keepsOneTempo (beats, smooth, strength))
             return {};
 
         // Knots where straight stretches between them stay within the tolerance.
