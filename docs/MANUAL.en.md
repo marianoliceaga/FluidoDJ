@@ -211,6 +211,28 @@ it follows. Take Over and Back to AlbumWall carry the FX assignment along with t
 | Reverb | Size |
 | Beatmasher | Length of the repeated slice (1 to 1/8 beat) |
 | Gater | Gate rhythm on the grid (1/2 to 1/16 beat) |
+| Echo Out | Length of the repeat (1/4 to 2 beats) |
+| Wash Out | How long it takes to sink (4 to 32 beats) |
+| Brake | How long it takes to stop (1/2 to 4 beats) |
+| Roll Up | How long it speeds up (2 to 16 beats) |
+| Riser | How long it rises (4 to 32 beats) |
+
+The last five are for going from one track to the next. Choose one (that switches the unit
+off), and switch the unit on when you want it to happen:
+
+- **Echo Out** cuts the track and leaves what it just played repeating, darker and quieter,
+  for 8 beats. Dry/Wet is the level of the repeats.
+- **Wash Out** takes the lows away and sinks the track into a long reverb. Dry/Wet is the
+  level of the reverb.
+- **Brake** slows the track down to a stop, like a turntable switched off. Dry/Wet does nothing.
+- **Roll Up** repeats 1 beat, then 1/2, 1/4 and 1/8, and keeps on the last until you switch
+  it off. The track then goes on where it would be by now.
+- **Riser** adds noise that rises over the music and cuts on its last beat. Dry/Wet is its level.
+
+Roll Up and Riser start on the next beat; the others at once. When Echo Out, Wash Out or
+Brake ends, every channel in that unit is **paused** and the unit switches off; press Play to
+go on. Switch the unit off before the end and the track comes back where it would be by now.
+AlbumWall does not use these effects in its own transitions.
 
 Keys (they drive FX 1 when deck A has the focus and FX 2 when deck B has it): `F` on/off,
 `G` next effect, `A` / `D` Dry/Wet, `Y` / `U` parameter. Double-click a control to reset it.

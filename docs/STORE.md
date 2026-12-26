@@ -68,7 +68,8 @@ Take Over and Back to AlbumWall
 
 Two decks for mixing by hand
 - Sync, key lock, beat grid, harmonic mixing, hotcues, loops and quantize.
-- Two shared effect units, any channel into either or both: delay, echo, reverb, beatmasher and gater.
+- Two shared effect units, any channel into either or both: delay, echo, reverb, beatmasher and gater,
+  plus five made for transitions: echo out, wash out, brake, roll up and riser.
 - Eight-pad sampler with built-in sounds (air horn, siren, riser...) or your own.
 - Full control with mouse and keyboard. About 150 DJ controllers (Pioneer DJ, Hercules,
   Numark, Traktor, Denon DJ and more) work as soon as you plug them in; MIDI Learn for the rest.
@@ -156,7 +157,8 @@ Tomar el control y Volver a AlbumWall
 
 Dos bandejas para mezclar a mano
 - Sync, key lock, grilla de beats, mezcla armónica, hotcues, loops y quantize.
-- Dos unidades de efectos compartidas, cualquier canal en una o las dos: delay, echo, reverb, beatmasher y gater.
+- Dos unidades de efectos compartidas, cualquier canal en una o las dos: delay, echo, reverb, beatmasher y gater,
+  más cinco pensados para transiciones: echo out, wash out, freno, roll up y riser.
 - Sampler de ocho pads con sonidos incluidos (bocina, sirena, subida...) o los tuyos.
 - Control total con mouse y teclado. Unos 150 controladores de DJ (Pioneer DJ, Hercules,
   Numark, Traktor, Denon DJ y más) funcionan apenas los enchufás; MIDI Learn para el resto.
