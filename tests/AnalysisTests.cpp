@@ -416,6 +416,24 @@ public:
             expect (l.genre.isEmpty() && ! l.key.isValid(), "nothing else is written");
         }
 
+        beginTest ("Variable tempo: a steady track whose beat shifts by a quarter keeps a fixed grid");
+        {
+            const auto corpus = bench::makeCorpus (108);
+            auto spec = *std::find_if (corpus.begin(), corpus.end(), [] (const bench::TrackSpec& t) { return t.style == bench::Style::disco; });
+            const auto beatLength = 60.0 / spec.bpm;
+            const auto isVariable = [&]
+            {
+                const auto audio = bench::render (spec, 44100.0);
+                return TrackAnalyzer::detectTempoMap (audio.data(), (int) audio.size(), 44100.0, spec.bpm).isVariable();
+            };
+
+            spec.timeOfBeat = [beatLength] (double beat) { return (beat + (beat >= 80.0 ? 0.25 : 0.0)) * beatLength; };
+            expect (! isVariable(), "the tempo never changes");
+
+            spec.timeOfBeat = [beatLength] (double beat) { return (beat + (beat >= 80.0 ? (beat - 80.0) * 0.08 : 0.0)) * beatLength; };
+            expect (isVariable(), "here it does");
+        }
+
         beginTest ("The genre in the tags settles a double-tempo reading");
         {
             // A hip-hop track the analyser hears at double tempo when it has no genre.
