@@ -109,6 +109,11 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
         else
             albumWall.takeOver();
     };
+    engine.onPauseAlbumWall      = [this]
+    {
+        if (albumWall.isPlaying())
+            albumWall.playPause();
+    };
     albumWall.focusedDeck        = [this] { return deckFocus.get(); };
     libraryPanel.onReturnFocus   = [this] { grabKeyboardFocus(); };
     libraryPanel.onPlayPlaylistWithAlbumWall = [this] (juce::int64 id)
@@ -164,6 +169,7 @@ MainComponent::MainComponent (Settings& s, Localisation& l, AudioEngine& e, Libr
     setMidiTarget (recordButton, "global.record");
     addAndMakeVisible (recordTime);
     recordTimer.startTimerHz (4);
+    fxTimer.startTimerHz (30);
 
     libraryModeButton.setClickingTogglesState (false);
     libraryModeButton.setIcon (Icons::list());

@@ -187,6 +187,84 @@ public:
             expectGreaterThan (high, 0.01f, "the tail is still heard");
         }
 
+        // finishFx() is what the main window calls 30 times a second.
+        const auto play = [&] (double seconds)
+        {
+            float last = 0.0f;
+            juce::AudioBuffer<float> out (2, block);
+            for (int b = 0; b < (int) (seconds * rate / block); ++b)
+            {
+                out.clear();
+                engine.audioDeviceIOCallbackWithContext (nullptr, 0, out.getArrayOfWritePointers(), 2, block, {});
+                last = out.getMagnitude (0, block);
+                if (b % 3 == 0)
+                    engine.finishFx();
+            }
+            return last;
+        };
+
+        beginTest ("Choosing a transition effect switches the unit off");
+        {
+            fx1.on = true;
+            engine.setFxType (0, DeckFx::brake);
+            expect (! fx1.on.load());
+            expectEquals (fx1.type.load(), (int) DeckFx::brake);
+            fx1.on = true;
+            engine.setFxType (0, DeckFx::gater);
+            expect (fx1.on.load(), "the others keep it as it was");
+            fx1.on = false;
+        }
+
+        int albumWallPauses = 0;
+        engine.onPauseAlbumWall = [&] { ++albumWallPauses; };
+
+        beginTest ("When the Brake ends, the deck in the unit is paused and the unit goes off");
+        {
+            engine.setFxAssigned (AudioEngine::fxDeckA, 0, true);
+            deck.setPlaying (true);
+            auto& other = engine.getDeck (1);
+            other.setTrack (toneTrack (60.0));
+            other.setPlaying (true);
+
+            engine.setFxType (0, DeckFx::brake);
+            fx1.amount = 0.0f; // 1/2 beat
+            play (0.5);
+            fx1.on = true;
+            play (0.15);
+            expect (deck.isPlaying(), "not before the end");
+            play (0.5);
+            expect (! deck.isPlaying(), "paused");
+            expect (! fx1.on.load(), "unit off");
+            expect (other.isPlaying(), "a deck outside the unit plays on");
+            expectEquals (albumWallPauses, 0);
+
+            deck.setPlaying (true);
+            expectGreaterThan (play (0.5), 0.1f, "Play brings it back");
+            other.setPlaying (false);
+        }
+
+        beginTest ("AlbumWall in the unit is paused too");
+        {
+            engine.setFxAssigned (AudioEngine::fxAlbumWall, 0, true);
+            fx1.on = true;
+            play (1.0);
+            expectEquals (albumWallPauses, 1);
+            engine.setFxAssigned (AudioEngine::fxAlbumWall, 0, false);
+        }
+
+        beginTest ("The Riser switches itself off and the track plays on");
+        {
+            deck.setPlaying (true);
+            engine.setFxType (0, DeckFx::riser);
+            fx1.amount = 0.0f; // 4 beats
+            fx1.on = true;
+            play (1.0);
+            expect (fx1.on.load());
+            play (2.0);
+            expect (! fx1.on.load());
+            expect (deck.isPlaying());
+        }
+
         engine.audioDeviceStopped();
     }
 };

@@ -46,6 +46,8 @@ AudioEngine::AudioEngine (Settings& s)
     fxTwo.setSource (fxUnits[1]);
     fxBothOne.setSource (fxUnits[0]);
     fxBothTwo.setSource (fxUnits[1]);
+    fxBothOne.setPlaysRiser (false);
+    fxBothTwo.setPlaysRiser (false);
     fxAssign[fxDeckA][0] = true;
     fxAssign[fxDeckB][1] = true;
     for (auto& c : fxTempoChannel)
@@ -500,11 +502,60 @@ void AudioEngine::processFx (int numSamples) noexcept
     run (fxTwo, fxBuses[fxPathTwo], clockTwo);
     run (fxBothOne, fxBuses[fxPathBoth], clockOne);
     run (fxBothTwo, fxBuses[fxPathBoth], clockTwo);
+    ++fxBlocks;
 
     for (auto& bus : fxBuses)
     {
         masterBus.addFrom (0, 0, bus, 0, 0, numSamples);
         masterBus.addFrom (1, 0, bus, 1, 0, numSamples);
+    }
+}
+
+void AudioEngine::setFxType (int unit, int type)
+{
+    auto& params = getFxUnit (unit);
+
+    if (DeckFx::isTransition (type) && params.type.load() != type)
+        params.on = false;
+
+    params.type = type;
+}
+
+void AudioEngine::finishFx()
+{
+    // A channel is silent in the effect until it is really paused, a few blocks after asking.
+    constexpr juce::uint32 blocksToPause = 8;
+
+    for (int u = 0; u < numFxUnits; ++u)
+    {
+        auto& pausedAt = fxPausedAt[(size_t) u];
+        auto& params = fxUnits[(size_t) u];
+
+        if (! params.on.load() || ! (u == 0 ? fxOne : fxTwo).hasFinished())
+        {
+            pausedAt.reset();
+            continue;
+        }
+
+        if (! pausedAt.has_value())
+        {
+            if (DeckFx::pausesAtEnd (params.type.load()))
+            {
+                for (int d = 0; d < numDecks; ++d)
+                    if (isFxAssigned (d, u) && decks[(size_t) d].isPlaying())
+                        decks[(size_t) d].setPlaying (false);
+
+                if (isFxAssigned (fxAlbumWall, u) && onPauseAlbumWall != nullptr)
+                    onPauseAlbumWall();
+            }
+
+            pausedAt = fxBlocks.load();
+        }
+        else if (fxBlocks.load() - *pausedAt >= blocksToPause)
+        {
+            params.on = false;
+            pausedAt.reset();
+        }
     }
 }
 
