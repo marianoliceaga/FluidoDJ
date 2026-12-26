@@ -1083,34 +1083,44 @@ MusicalKey TrackAnalyzer::detectKey (const float* mono, int numSamples, double s
     return estimateKey (mono, numSamples, sampleRate).key;
 }
 
-TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::AudioFormatManager& formats,
-                                                  const std::atomic<bool>* cancel,
-                                                  const std::vector<styles::BpmRange>& expected, double gridBpm)
+TrackAnalyzer::Audio TrackAnalyzer::decodeMono (const juce::File& file, juce::AudioFormatManager& formats,
+                                                const std::atomic<bool>* cancel)
 {
-    Result result;
     auto reader = TrackRepair::openReader (formats, file); // a repaired copy stands in for a damaged file
 
     if (reader == nullptr || reader->lengthInSamples <= 0 || reader->sampleRate <= 0)
-        return result;
+        return {};
 
-    // Mono, decoded in blocks; at most 15 minutes are analysed.
+    // Decoded in blocks; at most 15 minutes are analysed.
     const auto length = (int) juce::jmin ((juce::int64) reader->lengthInSamples, (juce::int64) (reader->sampleRate * 900));
-    std::vector<float> mono ((size_t) length);
+    Audio audio { std::vector<float> ((size_t) length), reader->sampleRate };
     juce::AudioBuffer<float> block (2, 65536);
 
     for (int pos = 0; pos < length; pos += block.getNumSamples())
     {
         if (cancel != nullptr && cancel->load())
-            return result;
+            return {};
 
         const auto n = juce::jmin (block.getNumSamples(), length - pos);
         reader->read (&block, 0, n, pos, true, true);
 
         for (int i = 0; i < n; ++i)
-            mono[(size_t) (pos + i)] = 0.5f * (block.getSample (0, i) + block.getSample (1, i));
+            audio.samples[(size_t) (pos + i)] = 0.5f * (block.getSample (0, i) + block.getSample (1, i));
     }
 
-    const auto grids = detectGrids (mono.data(), length, reader->sampleRate, expected, gridBpm);
+    return audio;
+}
+
+TrackAnalyzer::Result TrackAnalyzer::analyseAudio (const Audio& audio, const std::atomic<bool>* cancel,
+                                                   const std::vector<styles::BpmRange>& expected, double gridBpm)
+{
+    Result result;
+    if (audio.samples.empty())
+        return result;
+
+    const auto* mono = audio.samples.data();
+    const auto length = (int) audio.samples.size();
+    const auto grids = detectGrids (mono, length, audio.sampleRate, expected, gridBpm);
     result.bpm = grids.tempo.bpm;
     result.firstBeat = grids.tempo.firstBeat;
     result.givenBpmFirstBeat = grids.givenBpmFirstBeat;
@@ -1119,11 +1129,18 @@ TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::
     if (cancel != nullptr && cancel->load())
         return result;
 
-    const auto key = estimateKey (mono.data(), length, reader->sampleRate);
+    const auto key = estimateKey (mono, length, audio.sampleRate);
     result.key = key.key;
     result.keyConfidence = key.confidence;
     result.ok = result.bpm > 0.0 || result.key.isValid();
     return result;
+}
+
+TrackAnalyzer::Result TrackAnalyzer::analyseFile (const juce::File& file, juce::AudioFormatManager& formats,
+                                                  const std::atomic<bool>* cancel,
+                                                  const std::vector<styles::BpmRange>& expected, double gridBpm)
+{
+    return analyseAudio (decodeMono (file, formats, cancel), cancel, expected, gridBpm);
 }
 
 } // namespace bati

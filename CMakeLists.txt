@@ -46,14 +46,11 @@ endif()
 if(WIN32)
     option(FLUIDODJ_CLAP "Genre detection with CLAP, through ONNX Runtime" ON)
 else()
-    option(FLUIDODJ_CLAP "Genre detection with CLAP, through ONNX Runtime (Windows only)" OFF)
+    option(FLUIDODJ_CLAP "Genre detection with CLAP, through ONNX Runtime (Windows, and x64 Linux for tests)" OFF)
 endif()
 set(FLUIDODJ_CLAP_MODEL "" CACHE FILEPATH "clap_audio.onnx to copy next to the executables (optional)")
 
 if(FLUIDODJ_CLAP)
-    if(NOT WIN32)
-        message(FATAL_ERROR "FLUIDODJ_CLAP is only set up for Windows")
-    endif()
     # The official NuGet package: headers, import library and DLL.
     FetchContent_Declare(
         onnxruntime
@@ -65,21 +62,37 @@ if(FLUIDODJ_CLAP)
 
     add_library(onnxruntime SHARED IMPORTED)
     set_target_properties(onnxruntime PROPERTIES
-        IMPORTED_LOCATION "${onnxruntime_SOURCE_DIR}/runtimes/win-x64/native/onnxruntime.dll"
-        IMPORTED_IMPLIB   "${onnxruntime_SOURCE_DIR}/runtimes/win-x64/native/onnxruntime.lib"
         INTERFACE_INCLUDE_DIRECTORIES "${onnxruntime_SOURCE_DIR}/build/native/include")
+    if(WIN32)
+        set_target_properties(onnxruntime PROPERTIES
+            IMPORTED_LOCATION "${onnxruntime_SOURCE_DIR}/runtimes/win-x64/native/onnxruntime.dll"
+            IMPORTED_IMPLIB   "${onnxruntime_SOURCE_DIR}/runtimes/win-x64/native/onnxruntime.lib")
+    else()
+        # Linked by its soname, which the package does not ship as a file.
+        set(ORT_SO "${CMAKE_CURRENT_BINARY_DIR}/onnxruntime/libonnxruntime.so.1")
+        configure_file("${onnxruntime_SOURCE_DIR}/runtimes/linux-x64/native/libonnxruntime.so" "${ORT_SO}" COPYONLY)
+        set_target_properties(onnxruntime PROPERTIES IMPORTED_LOCATION "${ORT_SO}")
+    endif()
 endif()
 
-# The CLAP genre code, and ONNX Runtime when the build has it. The DLL is delay-loaded:
-# the app starts (and falls back to the first model) without it.
-function(fluidodj_add_clap target)
-    target_sources(${target} PRIVATE src/genre/ClapGenre.cpp src/genre/ClapModelData.cpp
-                                     src/genre/ClapText.cpp src/genre/ClapTextData.cpp
-                                     src/genre/GenreMemory.cpp)
+# --- Spleeter (MIT, Deezer): where a track has vocals --------------------------------
+# Two files next to the executable, spleeter_vocals.onnx and spleeter_accompaniment.onnx (from
+# tools/vocals/fetch_models.py; never committed). -DFLUIDODJ_VOCAL_MODELS=folder copies them there
+# after each build. It needs ONNX Runtime (FLUIDODJ_CLAP); without it, or without the files,
+# the app does not look for vocals.
+set(FLUIDODJ_VOCAL_MODELS "" CACHE PATH "Folder with the two Spleeter models to copy next to the executables (optional)")
+
+# ONNX Runtime when the build has it. The DLL is delay-loaded: the app starts (and does
+# without the models) when it is missing.
+function(fluidodj_add_onnx target)
+    target_sources(${target} PRIVATE src/analysis/OnnxModels.cpp)
     if(FLUIDODJ_CLAP)
         target_compile_definitions(${target} PRIVATE FLUIDODJ_CLAP=1)
-        target_link_libraries(${target} PRIVATE onnxruntime delayimp)
-        target_link_options(${target} PRIVATE /DELAYLOAD:onnxruntime.dll)
+        target_link_libraries(${target} PRIVATE onnxruntime)
+        if(WIN32)
+            target_link_libraries(${target} PRIVATE delayimp)
+            target_link_options(${target} PRIVATE /DELAYLOAD:onnxruntime.dll)
+        endif()
         add_custom_command(TARGET ${target} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:onnxruntime> $<TARGET_FILE_DIR:${target}>
             COMMAND ${CMAKE_COMMAND} -E copy_if_different "${onnxruntime_SOURCE_DIR}/ThirdPartyNotices.txt"
@@ -88,9 +101,22 @@ function(fluidodj_add_clap target)
             add_custom_command(TARGET ${target} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different "${FLUIDODJ_CLAP_MODEL}" "$<TARGET_FILE_DIR:${target}>/clap_audio.onnx")
         endif()
+        if(FLUIDODJ_VOCAL_MODELS)
+            add_custom_command(TARGET ${target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${FLUIDODJ_VOCAL_MODELS}/spleeter_vocals.onnx"
+                        "${FLUIDODJ_VOCAL_MODELS}/spleeter_accompaniment.onnx" "$<TARGET_FILE_DIR:${target}>")
+        endif()
     else()
         target_compile_definitions(${target} PRIVATE FLUIDODJ_CLAP=0)
     endif()
+endfunction()
+
+# The CLAP genre code.
+function(fluidodj_add_clap target)
+    target_sources(${target} PRIVATE src/genre/ClapGenre.cpp src/genre/ClapModelData.cpp
+                                     src/genre/ClapText.cpp src/genre/ClapTextData.cpp
+                                     src/genre/GenreMemory.cpp)
+    fluidodj_add_onnx(${target})
 endfunction()
 
 # --- TagLib (LGPL): audio file tags -------------------------------------------
@@ -241,7 +267,9 @@ target_sources(FluidoDJ PRIVATE
     src/app/Settings.cpp
     src/app/Licence.cpp
     src/analysis/AnalysisQueue.cpp
+    src/analysis/PhraseAnalyzer.cpp
     src/analysis/TrackAnalyzer.cpp
+    src/analysis/VocalDetector.cpp
     src/audio/AlbumWallChannel.cpp
     src/audio/AudioEngine.cpp
     src/audio/TrackRepair.cpp
@@ -285,6 +313,7 @@ target_sources(FluidoDJ PRIVATE
     src/library/PlaylistIO.cpp
     src/library/MusicalKey.cpp
     src/library/TempoMap.cpp
+    src/library/TrackMarks.cpp
     src/library/PlayTracker.cpp
     src/library/TagReader.cpp
     src/streaming/ArchiveProvider.cpp
@@ -378,6 +407,7 @@ target_sources(FluidoDJTests PRIVATE
     tests/AnalysisTests.cpp
     tests/SyncTests.cpp
     tests/TempoMapTests.cpp
+    tests/TrackMarksTests.cpp
     tests/EngineSyncTests.cpp
     tests/CueLoopTests.cpp
     tests/FxTests.cpp
@@ -429,7 +459,9 @@ target_sources(FluidoDJTests PRIVATE
     src/audio/AudioEngine.cpp
     src/audio/TrackRepair.cpp
     src/i18n/Localisation.cpp
+    src/analysis/PhraseAnalyzer.cpp
     src/analysis/TrackAnalyzer.cpp
+    src/analysis/VocalDetector.cpp
     src/audio/ChannelStrip.cpp
     src/audio/Deck.cpp
     src/audio/PlaybackGate.cpp
@@ -447,6 +479,7 @@ target_sources(FluidoDJTests PRIVATE
     src/library/PlaylistIO.cpp
     src/library/MusicalKey.cpp
     src/library/TempoMap.cpp
+    src/library/TrackMarks.cpp
     src/library/TagReader.cpp
     src/ui/BatiLookAndFeel.cpp
     src/ui/KeyboardPanel.cpp
@@ -500,12 +533,15 @@ juce_add_console_app(FluidoDJAnalysisBench PRODUCT_NAME "FluidoDJAnalysisBench")
 target_sources(FluidoDJAnalysisBench PRIVATE
     tests/bench/AnalysisBench.cpp
     tests/bench/SyntheticMusic.cpp
+    src/analysis/PhraseAnalyzer.cpp
     src/analysis/TrackAnalyzer.cpp
+    src/analysis/VocalDetector.cpp
     src/audio/TrackRepair.cpp
     src/genre/StyleCatalog.cpp
     src/genre/StyleCatalogData.cpp
     src/library/MusicalKey.cpp
-    src/library/TempoMap.cpp)
+    src/library/TempoMap.cpp
+    src/library/TrackMarks.cpp)
 
 target_include_directories(FluidoDJAnalysisBench PRIVATE src tests/bench)
 target_compile_definitions(FluidoDJAnalysisBench PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_FLAC=1)
@@ -561,6 +597,7 @@ target_link_libraries(FluidoDJGenreTool
 fluidodj_add_clap(FluidoDJ)
 fluidodj_add_clap(FluidoDJTests)
 fluidodj_add_clap(FluidoDJGenreTool)
+fluidodj_add_onnx(FluidoDJAnalysisBench)
 
 # The LAME library goes next to each executable, and the executables look for it there.
 foreach(exe FluidoDJ FluidoDJTests)

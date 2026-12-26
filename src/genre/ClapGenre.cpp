@@ -9,19 +9,7 @@
 
 #include <mutex>
 
-#if JUCE_WINDOWS
- #ifndef NOMINMAX
-  #define NOMINMAX
- #endif
- #include <windows.h>
-#endif
-
-#if FLUIDODJ_CLAP
- // onnxruntime.dll is delay-loaded (see CMakeLists.txt): the app starts without it, and
- // the API is set up by hand only once the library is known to be there.
- #define ORT_API_MANUAL_INIT
- #include <onnxruntime_cxx_api.h>
-#endif
+#include "analysis/OnnxModels.h"
 
 namespace bati::genre::clap
 {
@@ -33,11 +21,6 @@ namespace
     constexpr int maxWindows = 3;
     constexpr double clipSeconds = 30.0;  // the middle of the track, as in training
     constexpr double spreadSeconds = 10.1; // a spread window, with a little room for resampling
-
-    juce::File besideExecutable (const juce::String& name)
-    {
-        return juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile (name);
-    }
 
     /** Linear-phase resampling to 48 kHz (windowed sinc). */
     std::vector<float> to48k (const float* mono, int numSamples, double sampleRate)
@@ -67,28 +50,6 @@ namespace
     std::unique_ptr<Encoder> encoder;
     bool encoderFailed = false;
 
-    bool runtimeReady()
-    {
-        static const bool ready = []
-        {
-           #if JUCE_WINDOWS
-            // Loaded by hand from next to the exe first: when it (or the Visual C++ runtime
-            // it needs) is missing, this fails quietly, where the delay-load would throw.
-            const auto dll = besideExecutable ("onnxruntime.dll");
-            if (! dll.existsAsFile()
-                || LoadLibraryExW (dll.getFullPathName().toWideCharPointer(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH) == nullptr)
-                return false;
-           #endif
-            // An older onnxruntime.dll (Windows has one) gives no API of this version.
-            const auto* api = OrtGetApiBase()->GetApi (ORT_API_VERSION);
-            if (api == nullptr)
-                return false;
-            Ort::InitApi (api);
-            return true;
-        }();
-        return ready;
-    }
-
     /** The encoder's session; null when it can't be loaded. Call with encoderLock held. */
     Ort::Session* session()
     {
@@ -97,20 +58,7 @@ namespace
             try
             {
                 auto e = std::make_unique<Encoder>();
-                Ort::SessionOptions options;
-                // One thread, the analysis thread (low priority): never compete with the
-                // audio while a set is playing.
-                options.SetIntraOpNumThreads (1);
-                options.SetInterOpNumThreads (1);
-                options.SetExecutionMode (ExecutionMode::ORT_SEQUENTIAL);
-                options.AddConfigEntry ("session.intra_op.allow_spinning", "0");
-                options.DisableCpuMemArena();
-                const auto path = encoderFile().getFullPathName();
-               #if JUCE_WINDOWS
-                e->session = std::make_unique<Ort::Session> (e->env, path.toWideCharPointer(), options);
-               #else
-                e->session = std::make_unique<Ort::Session> (e->env, path.toRawUTF8(), options);
-               #endif
+                e->session = onnx::openModel (e->env, encoderFile());
                 encoder = std::move (e);
             }
             catch (const std::exception& ex)
@@ -126,13 +74,13 @@ namespace
 
 const ModelData& classifierData() { return clapModelData(); }
 
-juce::File encoderFile() { return besideExecutable ("clap_audio.onnx"); }
+juce::File encoderFile() { return onnx::besideExecutable ("clap_audio.onnx"); }
 
 bool isAvailable()
 {
    #if FLUIDODJ_CLAP
     const auto& m = classifierData();
-    static const bool filesThere = encoderFile().existsAsFile() && runtimeReady();
+    static const bool filesThere = encoderFile().existsAsFile() && onnx::isReady();
     return filesThere && m.realMusic && m.featureVersion == embeddingVersion && ! m.classes.empty()
         && (int) m.mean.size() == embeddingSize;
    #else

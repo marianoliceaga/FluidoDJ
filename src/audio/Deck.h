@@ -188,6 +188,15 @@ public:
     void setFixedGrid();
     std::function<void()> onGridChanged;
 
+    /** Phrases and vocals of the track, as the waveforms draw them (message thread). */
+    PhraseMap getPhrases() const { return track != nullptr ? track->info.phrases : PhraseMap {}; }
+    VocalMap getVocals() const   { return track != nullptr ? track->info.vocals : VocalMap {}; }
+    /** Takes an analysis' result or what the library has (TrackInfo::takeMarks). */
+    void setMarks (const PhraseMap&, const VocalMap&);
+    /** Takes phrases corrected by hand and tells the app. */
+    void editPhrases (const PhraseMap&);
+    std::function<void()> onPhrasesEdited;
+
     /** Length of one beat in seconds where the track is (120 BPM if it has no BPM). */
     double beatSeconds() const { return bpm.load() > 0.0 ? 60.0 / getBpmAt (getPositionSeconds()) : 0.5; }
     /** The beat closest to a time (the time itself without a grid). */

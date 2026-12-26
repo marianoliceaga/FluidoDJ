@@ -141,6 +141,14 @@ enlace**).
   mouse hace zoom (también `Ctrl + =` / `Ctrl + -`).
 - La vista general (todo el tema, en la bandeja) muestra lo que ya sonó. Clic o arrastrar ahí
   salta a ese punto.
+- La franja de color de abajo muestra las **frases** del tema: **Intro**, **Groove** (con ritmo,
+  sin ser el pico), **Subida**, **Drop**, **Break** y **Outro**. La línea rosa de arriba muestra
+  dónde hay **voces**, cantadas o habladas.
+- **Clic derecho en una frase** para corregirla: cambiarle el nombre, hacer que empiece en el
+  cabezal (en el beat más cercano) o borrarla. Lo que corregís se guarda y ningún análisis lo
+  vuelve a cambiar.
+- Las dos se detectan solas y pueden equivocarse. Las frases salen mejor en la música electrónica,
+  y un sintetizador puede aparecer como voz. Se ocultan en *Preferencias > General*.
 
 ### Sync y Master
 
@@ -327,7 +335,7 @@ abrir o cerrar carpetas; la ventana recuerda cuáles quedaron abiertas.
   resultados), por ejemplo para analizarlos todos juntos. `Ctrl` + clic y `Shift` + clic
   seleccionan varios.
 - Clic derecho en un tema: **Analizar BPM/Key/Género**, **Analizar todos los temas sin
-  BPM/Key/Género/Grilla**, **Analizar las grillas de todos los temas**, **Buscar tempo variable**, **Analizar una carpeta y
+  BPM/Key/Género/Grilla/Frases/Voces**, **Analizar las grillas de todos los temas**, **Buscar tempo variable**, **Analizar una carpeta y
   sus subcarpetas...**, **Cancelar análisis**, **Poner género**, **Cargar en bandeja A / B**, **Agregar a playlist**,
   **Mostrar en el Explorador** y **Quitar de la Colección** (en una playlist: **Quitar de la
   playlist**).
@@ -338,7 +346,7 @@ abrir o cerrar carpetas; la ventana recuerda cuáles quedaron abiertas.
   (mientras buscás, solo los resultados) y no la tiene. Escribe solo la grilla: BPM, Key y género
   quedan como están, y un tema con BPM recibe la grilla a ese BPM. Los temas con grilla se saltean.
 - Clic derecho en una playlist, una carpeta de playlists (o **Playlists**) o una carpeta del
-  Explorador: **Analizar BPM/Key/Género/Grilla de los temas sin esos datos**. Cada tema de adentro
+  Explorador: **Analizar BPM/Key/Género/Grilla/Frases/Voces de los temas sin esos datos**. Cada tema de adentro
   (con sus subcarpetas, o las playlists de la carpeta) al que le falte alguno recibe solo lo que le
   falta. El número dice cuántos temas de la Colección tienen algo pendiente.
 
@@ -411,8 +419,8 @@ derecho. Mientras trabaja, la línea de estado debajo de la lista muestra el ava
 (*Analizando BPM/Key/Género... 12 / 300*). Si un archivo es de sólo lectura, la librería avisa
 cuántos no se pudieron etiquetar.
 
-- **Analizar todos los temas sin BPM/Key/Género/Grilla** también toma los temas que ya tienen
-  BPM y Key pero no género o grilla (se agrega solo lo que falta; el BPM de las etiquetas se
+- **Analizar todos los temas sin BPM/Key/Género/Grilla/Frases/Voces** también toma los temas que ya
+  tienen BPM y Key pero les falta otro de esos datos (se agrega solo lo que falta; el BPM de las etiquetas se
   respeta aunque sea la mitad o el doble, y la grilla se arma con ese BPM).
 - **Analizar BPM/Key/Género** sobre los temas que elegís vuelve a buscar su género y
   **reemplaza** el del archivo. Si no encuentra nada, queda el que tenía. Sirve para corregir
@@ -779,7 +787,7 @@ loop, FX y kills) se encienden en el controlador. Las asignaciones se guardan so
 | **Librería** | Carpetas de música, Re-escanear, Exportar e Importar una colección (Traktor, Rekordbox, iTunes), Restaurar temas quitados |
 | **Controladores** | Controladores MIDI conectados, mapeos incorporados activados o no, volver al mapeo incorporado |
 | **Sampler** | Los ocho sonidos del sampler y su nivel |
-| **General** | Idioma (español, inglés o el del sistema), notación de Key, tamaño de letra de la librería (Chico, Mediano o Grande, el que viene por defecto), formato y carpeta de grabación, buscar en internet los géneros que faltan (Discogs) |
+| **General** | Idioma (español, inglés o el del sistema), notación de Key, tamaño de letra de la librería (Chico, Mediano o Grande, el que viene por defecto), formato y carpeta de grabación, buscar en internet los géneros que faltan (Discogs), mostrar las frases y las voces en las formas de onda |
 
 **Consejos de audio.** Usá ASIO si tu placa de sonido tiene driver: da la menor latencia. Con un
 controlador de DJ que tiene placa propia, elegilo como dispositivo, con las salidas 1-2 como

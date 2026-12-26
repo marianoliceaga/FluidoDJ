@@ -99,6 +99,19 @@ namespace TrackAnalyzer
     MusicalKey detectKey (const float* mono, int numSamples, double sampleRate);
     KeyEstimate estimateKey (const float* mono, int numSamples, double sampleRate);
 
+    /** A file as the analyses take it: mono, at most its first 15 minutes. */
+    struct Audio
+    {
+        std::vector<float> samples; // empty when it can't be read, or cancelled
+        double sampleRate = 0.0;
+    };
+
+    Audio decodeMono (const juce::File&, juce::AudioFormatManager&, const std::atomic<bool>* cancel = nullptr);
+
+    /** Analyses audio already decoded; see analyseFile. */
+    Result analyseAudio (const Audio&, const std::atomic<bool>* cancel = nullptr,
+                         const std::vector<styles::BpmRange>& expected = {}, double gridBpm = 0.0);
+
     /** Decodes and analyses a file. Stops early (ok = false) if cancel becomes true.
         `gridBpm` (the tags' BPM, for example): when it differs from the detected tempo
         by more than 0.5, the grid at that tempo is found too (givenBpmFirstBeat). */

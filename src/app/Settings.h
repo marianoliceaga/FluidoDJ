@@ -8,7 +8,8 @@ namespace bati
 {
 
 /** User preferences, stored in %APPDATA%\FluidoDJ\FluidoDJ.settings.
-    Sends a change message when a display option (key notation) changes. */
+    Sends a change message when a display option (key notation, library
+    text size, phrases and vocals) changes. */
 class Settings : public juce::ChangeBroadcaster
 {
 public:
@@ -81,6 +82,12 @@ public:
 
     KeyNotation getKeyNotation() const;
     void setKeyNotation (KeyNotation);
+
+    /** What the waveforms show on top of the sound (both on by default). */
+    bool getShowPhrases() const;
+    void setShowPhrases (bool);
+    bool getShowVocals() const;
+    void setShowVocals (bool);
 
     /** Text size of the library tree and track lists (History and streaming included).
         Large is the default. */

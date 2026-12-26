@@ -2,7 +2,9 @@
 
 #include <optional>
 
+#include "analysis/PhraseAnalyzer.h"
 #include "analysis/TrackAnalyzer.h"
+#include "analysis/VocalDetector.h"
 #include "genre/ClapGenre.h"
 #include "library/TagReader.h"
 
@@ -28,8 +30,8 @@ AnalysisQueue::~AnalysisQueue()
 {
     library.removeChangeListener (this);
     stopTimer();
+    signalThreadShouldExit(); // first: findMarks() checks it after clearing its stop flag
     cancelAll();
-    signalThreadShouldExit();
     wakeUp.signal();
     stopThread (10000);
 }
@@ -319,12 +321,77 @@ void AnalysisQueue::analyseLoaded (LoadedTrack::Ptr track)
     if (track == nullptr)
         return;
 
+    queueLoaded ({ track, LoadedWork::everything, {}, ! track->info.phrases.isKnown(),
+                   VocalDetector::isAvailable() && ! track->info.vocals.isKnown() });
+}
+
+void AnalysisQueue::findMarksOfLoaded (LoadedTrack::Ptr track)
+{
+    if (track != nullptr && lacksMarks (track->info))
+        queueLoaded ({ track, LoadedWork::marks, track->info.getGrid(), ! track->info.phrases.isKnown(),
+                       VocalDetector::isAvailable() && ! track->info.vocals.isKnown() });
+}
+
+bool AnalysisQueue::lacksMarks (const TrackInfo& t)
+{
+    return ! t.phrases.isKnown() || (VocalDetector::isAvailable() && ! t.vocals.isKnown());
+}
+
+void AnalysisQueue::queueLoaded (LoadedJob job)
+{
     {
         const juce::ScopedLock sl (lock);
-        loadedPending.push_back ({ track, false });
+        if (job.work != LoadedWork::marks)
+            stopMarks = true; // what is under way starts again later
+        loadedPending.push_back (std::move (job));
     }
 
     wakeUp.signal();
+}
+
+void AnalysisQueue::savePhrases (const juce::File& file, const PhraseMap& phrases)
+{
+    {
+        const juce::ScopedLock sl (lock);
+        phrasesToSave.push_back ({ file, phrases });
+    }
+
+    wakeUp.signal();
+}
+
+bool AnalysisQueue::findMarks (Marks& marks, const float* mono, int numSamples, double sampleRate, const TempoMap& grid,
+                               bool phrases, bool vocals)
+{
+    if (! phrases && ! vocals)
+        return true;
+
+    {
+        // Tracks loaded meanwhile go first.
+        const juce::ScopedLock sl (lock);
+        if (std::any_of (loadedPending.begin(), loadedPending.end(), [] (const LoadedJob& j) { return j.work != LoadedWork::marks; }))
+            return false;
+        stopMarks = false;
+    }
+    if (threadShouldExit())
+        return false;
+
+    if (phrases)
+        marks.phrases = PhraseAnalyzer::analyse (mono, numSamples, sampleRate, grid, &stopMarks);
+    if (vocals && ! stopMarks)
+        marks.vocals = VocalDetector::analyse (mono, numSamples, sampleRate, &stopMarks);
+    return ! stopMarks;
+}
+
+void AnalysisQueue::publishMarks (const juce::File& file, const Marks& marks)
+{
+    juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, marks]
+    {
+        if (auto* queue = weak.get())
+        {
+            queue->library.applyMarks (file, marks.phrases, marks.vocals);
+            queue->engine.updateTrackMarks (file, marks.phrases, marks.vocals);
+        }
+    });
 }
 
 void AnalysisQueue::saveGrid (const juce::File& file, const TrackInfo& grid, bool bpmChanged)
@@ -345,12 +412,7 @@ void AnalysisQueue::findGenreOfLoaded (LoadedTrack::Ptr track)
     if (track == nullptr || track->info.genre.isNotEmpty())
         return;
 
-    {
-        const juce::ScopedLock sl (lock);
-        loadedPending.push_back ({ track, true });
-    }
-
-    wakeUp.signal();
+    queueLoaded ({ track, LoadedWork::genre });
 }
 
 void AnalysisQueue::cancelAll()
@@ -361,6 +423,7 @@ void AnalysisQueue::cancelAll()
     }
 
     cancelCurrent = true;
+    stopMarks = true;
     sendChangeMessage();
 }
 
@@ -402,18 +465,40 @@ void AnalysisQueue::run()
             continue;
         }
 
-        // Tracks just loaded on a deck come first: sync needs their beat grid now.
-        LoadedTrack::Ptr loaded;
-        bool genreOnly = false;
+        // So do phrases corrected on one.
+        std::optional<PhraseJob> phraseJob;
+        {
+            const juce::ScopedLock sl (lock);
+            if (! phrasesToSave.empty())
+            {
+                phraseJob = phrasesToSave.front();
+                phrasesToSave.pop_front();
+            }
+        }
+
+        if (phraseJob.has_value())
+        {
+            if (phraseJob->file.existsAsFile() && TagReader::writeMarks (phraseJob->file, phraseJob->phrases, {}))
+                publishMarks (phraseJob->file, {}); // only notes the file's new date
+            continue;
+        }
+
+        // Tracks just loaded on a deck come first: sync needs their beat grid now. Their
+        // phrases and vocals wait until every loaded track has its grid.
+        LoadedJob loadedJob;
         {
             const juce::ScopedLock sl (lock);
             if (! loadedPending.empty())
             {
-                loaded = loadedPending.front().track;
-                genreOnly = loadedPending.front().genreOnly;
-                loadedPending.pop_front();
+                auto next = std::find_if (loadedPending.begin(), loadedPending.end(),
+                                          [] (const LoadedJob& j) { return j.work != LoadedWork::marks; });
+                if (next == loadedPending.end())
+                    next = loadedPending.begin();
+                loadedJob = *next;
+                loadedPending.erase (next);
             }
         }
+        const auto loaded = loadedJob.track;
 
         if (loaded != nullptr)
         {
@@ -422,6 +507,28 @@ void AnalysisQueue::run()
             const auto* r = loaded->audio.getReadPointer (1);
             for (size_t i = 0; i < mono.size(); ++i)
                 mono[i] = 0.5f * (l[i] + r[i]);
+
+            if (loadedJob.work == LoadedWork::marks)
+            {
+                Marks marks;
+                if (findMarks (marks, mono.data(), (int) mono.size(), loaded->sampleRate, loadedJob.grid,
+                               loadedJob.phrases, loadedJob.vocals))
+                {
+                    if (! loaded->info.isStreamed() && loaded->file.existsAsFile())
+                    {
+                        // The file may have got phrases corrected by hand meanwhile.
+                        const auto phrases = TagReader::read (loaded->file).phrases.isEdited() ? PhraseMap {} : marks.phrases;
+                        TagReader::writeMarks (loaded->file, phrases, marks.vocals);
+                    }
+                    publishMarks (loaded->file, marks);
+                }
+                else if (! threadShouldExit())
+                {
+                    const juce::ScopedLock sl (lock);
+                    loadedPending.push_back (loadedJob);
+                }
+                continue;
+            }
 
             // The genre first: its tempo range settles half or double readings.
             const auto local = ! loaded->info.isStreamed() && loaded->file.existsAsFile();
@@ -434,7 +541,7 @@ void AnalysisQueue::run()
             const auto file = loaded->file;
             const auto weak = juce::WeakReference<AnalysisQueue> (this);
 
-            if (genreOnly)
+            if (loadedJob.work == LoadedWork::genre)
             {
                 if (local && genreToWrite.isNotEmpty() && TagReader::read (file).genre.isEmpty())
                     TagReader::writeTags (file, 0.0, {}, genreToWrite);
@@ -492,12 +599,21 @@ void AnalysisQueue::run()
                     queue->engine.updateTrackInfo (file, bpm, key, first, map);
                 }
             });
+
+            if (loadedJob.phrases || loadedJob.vocals)
+            {
+                loadedJob.work = LoadedWork::marks;
+                loadedJob.grid = merged.map.isVariable() ? merged.map : TempoMap::fixed (bpm, first);
+                const juce::ScopedLock sl (lock);
+                loadedPending.push_back (loadedJob);
+            }
             continue;
         }
 
         juce::File file;
         auto mode = Mode::fillMissing;
         TrackInfo known;
+        auto marksOnly = false;
         {
             const juce::ScopedLock sl (lock);
             if (! pending.empty())
@@ -505,6 +621,7 @@ void AnalysisQueue::run()
                 file = pending.front().file;
                 mode = pending.front().mode;
                 known = pending.front().known;
+                marksOnly = pending.front().marksOnly;
                 pending.pop_front();
                 working = true;
                 cancelCurrent = false;
@@ -529,7 +646,9 @@ void AnalysisQueue::run()
 
         // Grids only: no genre is looked for; the tags' own one still gives the tempo.
         GenreGuess guess;
-        if (gridOnly)
+        if (marksOnly)
+            {}
+        else if (gridOnly)
             guess.ranges = styles::tempoRanges (tags.genre);
         else
             guess = resolveGenre (tags, file, [&] { return genre::modelInputFromFile (file, formats); },
@@ -540,7 +659,7 @@ void AnalysisQueue::run()
         // the file's own: it only has to be written.
         const auto bpmInTags = tags.bpm > 0.0;
         auto gridFromLibrary = false;
-        if (mode != Mode::replace && ! hasGrid (tags) && known.hasGrid()
+        if (mode != Mode::replace && ! marksOnly && ! hasGrid (tags) && known.hasGrid()
              && (tags.bpm <= 0.0 || (known.tempoMap.isVariable() ? TempoMap::isNearTempo (tags.bpm, known.bpm)
                                                                  : std::abs (tags.bpm - known.bpm) < 0.0101)))
         {
@@ -550,17 +669,27 @@ void AnalysisQueue::run()
             gridFromLibrary = true;
         }
 
-        if (mode == Mode::replace)
+        // What the library has is as good as the file's own: it only has to be written.
+        const auto fileMarks = tags;
+        tags.takeMarks (known.phrases, known.vocals);
+        const auto findPhrases = ! gridOnly && ! tags.phrases.isEdited() && (mode == Mode::replace || ! tags.phrases.isKnown());
+        const auto findVocals = ! gridOnly && VocalDetector::isAvailable() && (mode == Mode::replace || ! tags.vocals.isKnown());
+        auto phraseGrid = tags.hasGrid() ? tags.getGrid() : known.getGrid();
+        auto writeFailed = false;
+
+        if (mode == Mode::replace && ! marksOnly)
         {
             tags.bpm = 0.0;
             tags.key = {};
             tags.firstBeat = -1.0;
         }
 
-        const auto skip = (mode == Mode::fillMissing && hasBpmAndKey (tags) && hasGrid (tags))
+        const auto skip = marksOnly || (mode == Mode::fillMissing && hasBpmAndKey (tags) && hasGrid (tags))
                            || (gridOnly && ! findVariable && hasGrid (tags));
+        const auto audio = skip && ! findPhrases && ! findVocals ? TrackAnalyzer::Audio {}
+                                                                 : TrackAnalyzer::decodeMono (file, formats, &cancelCurrent);
         const auto result = skip ? TrackAnalyzer::Result {}
-                                 : TrackAnalyzer::analyseFile (file, formats, &cancelCurrent, guess.ranges, tags.bpm);
+                                 : TrackAnalyzer::analyseAudio (audio, &cancelCurrent, guess.ranges, tags.bpm);
 
         if ((result.ok || gridFromLibrary || guess.source.isNotEmpty()) && ! cancelCurrent && ! threadShouldExit())
         {
@@ -589,12 +718,15 @@ void AnalysisQueue::run()
                 merged.key = {};
             }
 
+            if (merged.bpm > 0.0 && merged.firstBeat >= 0.0)
+                phraseGrid = merged.map.isVariable() ? merged.map : TempoMap::fixed (merged.bpm, merged.firstBeat);
+
             const auto writeGrid = gridFromLibrary || newVariable || (result.ok && ! hasGrid (tags) && merged.firstBeat >= 0.0);
 
             if ((merged.bpmToWrite > 0.0 || merged.keyToWrite.isValid() || genreToWrite.isNotEmpty() || writeGrid)
                  && ! TagReader::writeTags (file, merged.bpmToWrite, merged.keyToWrite, genreToWrite,
                                             writeGrid ? merged.bpm : 0.0, merged.firstBeat, merged.map))
-                ++writeFailures;
+                writeFailed = true;
 
             juce::MessageManager::callAsync ([weak = juce::WeakReference<AnalysisQueue> (this), file, merged,
                                               ok = result.ok || gridFromLibrary, guess]
@@ -613,6 +745,40 @@ void AnalysisQueue::run()
             });
         }
 
+        if (! gridOnly && ! cancelCurrent && ! threadShouldExit())
+        {
+            Marks marks;
+            const auto complete = audio.samples.empty()
+                || findMarks (marks, audio.samples.data(), (int) audio.samples.size(), audio.sampleRate, phraseGrid, findPhrases, findVocals);
+
+            if (! complete && ! cancelCurrent && ! threadShouldExit())
+            {
+                // A track was loaded: it goes first, and this file goes on from here later.
+                known.phrases = tags.phrases;
+                known.vocals = tags.vocals;
+                known.setGrid (phraseGrid, (double) audio.samples.size() / audio.sampleRate);
+                if (writeFailed)
+                    ++writeFailures;
+                const juce::ScopedLock sl (lock);
+                pending.push_front ({ file, mode, known, true });
+                continue;
+            }
+
+            if (complete)
+            {
+                auto toWrite = fileMarks;
+                toWrite.takeMarks (known.phrases, known.vocals);
+                toWrite.takeMarks (marks.phrases, marks.vocals);
+                if ((toWrite.phrases != fileMarks.phrases || toWrite.vocals != fileMarks.vocals)
+                     && ! TagReader::writeMarks (file, toWrite.phrases, toWrite.vocals))
+                    writeFailed = true;
+                if (toWrite.phrases.isKnown() || toWrite.vocals.isKnown())
+                    publishMarks (file, { toWrite.phrases, toWrite.vocals });
+            }
+        }
+
+        if (writeFailed)
+            ++writeFailures;
         ++done;
 
         {

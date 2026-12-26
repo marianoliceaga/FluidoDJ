@@ -32,6 +32,12 @@ namespace TagReader
     bool writeTags (const juce::File&, double bpm, const MusicalKey&, const juce::String& genre = {},
                     double gridBpm = 0.0, double gridFirstBeat = -1.0, const TempoMap& map = {});
 
+    /** Writes the phrases and vocals that are known into fields of FluidoDJ's own
+        (PhraseMap::toString(), VocalMap::toString()). Returns false like writeTags. */
+    bool writeMarks (const juce::File&, const PhraseMap&, const VocalMap&);
+    inline constexpr const char* phrasesField = "FLUIDODJ_PHRASES";
+    inline constexpr const char* vocalsField = "FLUIDODJ_VOCALS";
+
     /** The name of the beat grid field. */
     inline constexpr const char* gridField = "FLUIDODJ_BEATGRID";
     /** The name of the field with the markers of a variable tempo. */

@@ -651,6 +651,26 @@ void Deck::applyGrid (const TempoMap& edited)
         onGridChanged();
 }
 
+void Deck::setMarks (const PhraseMap& phrases, const VocalMap& vocals)
+{
+    if (track == nullptr)
+        return;
+
+    track->info.takeMarks (phrases, vocals);
+    sendChangeMessage();
+}
+
+void Deck::editPhrases (const PhraseMap& phrases)
+{
+    if (track == nullptr || ! phrases.isEdited() || phrases == track->info.phrases)
+        return;
+
+    track->info.phrases = phrases;
+    if (onPhrasesEdited != nullptr)
+        onPhrasesEdited();
+    sendChangeMessage();
+}
+
 void Deck::setGridAnchor (double downbeat)
 {
     // Kept as the first downbeat, within one bar of the start.

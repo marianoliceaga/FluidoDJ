@@ -31,6 +31,12 @@ namespace bati
     from the detected one (half, double, or set by hand), that BPM stays and the grid is
     built at it.
 
+    Phrases (PhraseAnalyzer) and vocals (VocalDetector, when its models are there) come
+    last, as they take the longest: the rest is stored and shown before. They go to the
+    library and to fields of FluidoDJ's own in the file. "Analyse BPM/Key/Genre" finds them
+    again; phrases corrected by hand are never replaced. A track loaded on a deck interrupts
+    them, so its beat grid never waits.
+
     Genre: the file's own, else the one its streaming service gives, else (when the
     online lookup is on) Discogs', else the offline model's (genre::predictWithBestModel).
     A genre found online is used only when it is sure enough. The model's guess is
@@ -77,6 +83,16 @@ public:
     /** For a loaded track that already has its beat grid but no genre: looks only the
         genre up (and writes it to a local file's tags). */
     void findGenreOfLoaded (LoadedTrack::Ptr);
+
+    /** For a loaded track that already has its beat grid: finds its phrases and vocals if
+        they are missing (after everything else asked for loaded tracks). */
+    void findMarksOfLoaded (LoadedTrack::Ptr);
+
+    /** Writes phrases corrected on a deck into the file's tags, in the background. */
+    void savePhrases (const juce::File&, const PhraseMap&);
+
+    /** Whether an analysis would find phrases or vocals the track does not have yet. */
+    static bool lacksMarks (const TrackInfo&);
     void cancelAll();
 
     bool isBusy() const;
@@ -123,6 +139,14 @@ private:
         Analysis thread only. */
     bool trainMemory();
 
+    /** Phrases and vocals of some audio, the ones asked for. False when interrupted
+        (`marks` is then not complete). Analysis thread only. */
+    struct Marks { PhraseMap phrases; VocalMap vocals; };
+    bool findMarks (Marks&, const float* mono, int numSamples, double sampleRate, const TempoMap& grid,
+                    bool phrases, bool vocals);
+    /** Stores marks in the library and shows them on the decks. */
+    void publishMarks (const juce::File&, const Marks&);
+
     /** A genre for a track whose tags have none, from Discogs: once per artist and
         title per session, and only with the lookup on. Analysis thread only. */
     discogs::GenreMatch findGenreOnline (const TrackInfo&, const juce::File&, bool redo = false);
@@ -146,14 +170,31 @@ private:
     juce::AudioFormatManager formats;
 
     mutable juce::CriticalSection lock;
-    struct Job { juce::File file; Mode mode; TrackInfo known {}; };
+    struct Job
+    {
+        juce::File file;
+        Mode mode;
+        TrackInfo known {};
+        bool marksOnly = false; // the rest was done before a loaded track interrupted it
+    };
+    struct PhraseJob { juce::File file; PhraseMap phrases; };
+    std::deque<PhraseJob> phrasesToSave;
     struct GridJob { juce::File file; TrackInfo grid; bool writeBpm = false; };
     std::deque<GridJob> gridsToSave;
     std::deque<Job> pending;
-    struct LoadedJob { LoadedTrack::Ptr track; bool genreOnly = false; };
+    enum class LoadedWork { everything, genre, marks };
+    struct LoadedJob
+    {
+        LoadedTrack::Ptr track;
+        LoadedWork work = LoadedWork::everything;
+        TempoMap grid {};       // marks: the grid the phrases sit on
+        bool phrases = false, vocals = false; // which marks are missing
+    };
     std::deque<LoadedJob> loadedPending;
+    void queueLoaded (LoadedJob);
     juce::WaitableEvent wakeUp;
     std::atomic<bool> cancelCurrent { false };
+    std::atomic<bool> stopMarks { false }; // interrupts the phrases and vocals only
     std::atomic<int> done { 0 }, total { 0 }, writeFailures { 0 };
     std::atomic<bool> working { false };
 

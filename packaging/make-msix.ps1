@@ -33,7 +33,7 @@ $work = Join-Path $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP 
 if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 New-Item "$work\Assets" -ItemType Directory | Out-Null
 New-Item $OutDir -ItemType Directory -Force | Out-Null
-Copy-Item (Join-Path $AppDir '*') $work  # exe, DLLs, CLAP encoder
+Copy-Item (Join-Path $AppDir '*') $work  # exe, DLLs, CLAP encoder, vocal models
 foreach ($file in "EULA.md", "THIRD-PARTY-NOTICES.md") { Copy-Item "$PSScriptRoot\..\$file" "$work\$file" }
 
 # Logos from the app icon: the simpler drawing for the small ones.

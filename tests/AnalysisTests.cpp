@@ -319,6 +319,34 @@ public:
             expect (untagged.getLastModificationTime() == filledDate);
         }
 
+        beginTest ("Phrases: found with the rest, filled in, and never over a correction");
+        {
+            const auto file = dir.getChildFile ("phrases.wav");
+            writeWav (file);
+            queue.add ({ file });
+            waitForQueue();
+            const auto found = TagReader::read (file);
+            expect (found.phrases.isKnown() && ! found.phrases.isEmpty() && ! found.phrases.isEdited(), found.phrases.toString());
+            expect (! AnalysisQueue::lacksMarks (found));
+
+            // Everything but the phrases there: only they are added.
+            const auto other = dir.getChildFile ("phrases2.wav");
+            writeWav (other);
+            expect (TagReader::writeTags (other, 124.0, am, "Techno", 124.0, found.firstBeat));
+            queue.add ({ other });
+            waitForQueue();
+            const auto filled = TagReader::read (other);
+            expect (filled.phrases == found.phrases, filled.phrases.toString());
+            expect (filled.key == am && filled.genre == "Techno");
+            expectWithinAbsoluteError (filled.firstBeat, found.firstBeat, 1.0e-6);
+
+            const auto corrected = found.phrases.withKind (0, PhraseKind::drop);
+            expect (TagReader::writeMarks (file, corrected, {}));
+            queue.add ({ file }, AnalysisQueue::Mode::replace);
+            waitForQueue();
+            expect (TagReader::read (file).phrases == corrected);
+        }
+
         beginTest ("Analyse the grids: only the grid, only where there is none");
         {
             const auto folder = dir.getChildFile ("grids");

@@ -28,6 +28,8 @@ private:
     juce::ComboBox languageBox, notationBox, textSizeBox, recordFormatBox;
     juce::TextButton recordFolderButton;
     juce::ToggleButton onlineGenresToggle;
+    juce::Label waveformLabel, secondWaveformLabel; // the second one stays empty
+    juce::ToggleButton phrasesToggle, vocalsToggle;
     std::unique_ptr<juce::FileChooser> folderChooser;
 };
 

@@ -67,6 +67,21 @@ void Settings::setKeyNotation (KeyNotation notation)
     sendChangeMessage();
 }
 
+bool Settings::getShowPhrases() const { return file().getBoolValue ("showPhrases", true); }
+bool Settings::getShowVocals() const  { return file().getBoolValue ("showVocals", true); }
+
+void Settings::setShowPhrases (bool show)
+{
+    file().setValue ("showPhrases", show);
+    sendChangeMessage();
+}
+
+void Settings::setShowVocals (bool show)
+{
+    file().setValue ("showVocals", show);
+    sendChangeMessage();
+}
+
 Settings::LibraryTextSize Settings::getLibraryTextSize() const
 {
     const auto value = file().getIntValue ("libraryTextSize", (int) LibraryTextSize::large);

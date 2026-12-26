@@ -2101,7 +2101,7 @@ void LibraryPanel::showTrackMenu (int row)
 
     juce::PopupMenu menu;
     menu.addItem (analyseSelected, TRANS ("Analyse BPM/Key/Genre") + countText, ! selected.isEmpty());
-    menu.addItem (analyseMissing, TRANS ("Analyse all tracks without BPM/Key/Genre/Grid") + " (" + juce::String (missing.size()) + ")",
+    menu.addItem (analyseMissing, TRANS ("Analyse all tracks without BPM/Key/Genre/Grid/Phrases/Vocals") + " (" + juce::String (missing.size()) + ")",
                   ! missing.isEmpty());
     menu.addItem (analyseGrids, TRANS ("Analyse the grids of all tracks") + " (" + juce::String (withoutGrid.size()) + ")",
                   ! withoutGrid.isEmpty());
@@ -2284,7 +2284,7 @@ void LibraryPanel::showPlaylistMenu (juce::int64 id, bool folder)
         menu.addSeparator();
     }
 
-    menu.addItem (analyseIt, TRANS ("Analyse BPM/Key/Genre/Grid of the tracks missing them")
+    menu.addItem (analyseIt, TRANS ("Analyse BPM/Key/Genre/Grid/Phrases/Vocals of the tracks missing them")
                                  + " (" + juce::String (toAnalyse.size()) + ")", ! toAnalyse.isEmpty());
     menu.addSeparator();
 
@@ -2430,7 +2430,7 @@ void LibraryPanel::showExplorerMenu (const juce::File& folder)
 
     juce::PopupMenu menu;
     menu.addItem (addFolder, TRANS ("Add to the Collection as a music folder"), ! isMusicFolder);
-    menu.addItem (analyseIt, TRANS ("Analyse BPM/Key/Genre/Grid of the tracks missing them")
+    menu.addItem (analyseIt, TRANS ("Analyse BPM/Key/Genre/Grid/Phrases/Vocals of the tracks missing them")
                                  + (inCollection ? " (" + juce::String (missing) + ")" : juce::String()),
                   ! inCollection || missing > 0);
 
@@ -2468,7 +2468,8 @@ void LibraryPanel::showExplorerMenu (const juce::File& folder)
 
 bool LibraryPanel::lacksAnalysis (const TrackInfo& t)
 {
-    return t.bpm <= 0.0 || ! t.key.isValid() || t.genre.isEmpty() || t.firstBeat < 0.0;
+    return t.bpm <= 0.0 || ! t.key.isValid() || t.genre.isEmpty() || t.firstBeat < 0.0
+        || AnalysisQueue::lacksMarks (t);
 }
 
 juce::Array<juce::File> LibraryPanel::getPlaylistTracks (juce::int64 id) const

@@ -4,6 +4,7 @@
 
 #include "library/MusicalKey.h"
 #include "library/TempoMap.h"
+#include "library/TrackMarks.h"
 
 namespace bati
 {
@@ -25,6 +26,20 @@ struct TrackInfo
     // link: "Discogs", "FluidoDJ" (the offline model, sure) or "FluidoDJ?" (the model's
     // guess, not sure enough to write to the file). Empty for the file's own genre.
     juce::String genreSource, genreUrl;
+
+    // Phrases (intro, drop...) and where the vocals are; not known until analysed.
+    PhraseMap phrases;
+    VocalMap vocals;
+
+    /** Takes what is known of new phrases and vocals. Phrases corrected by hand only give
+        way to others corrected by hand. */
+    void takeMarks (const PhraseMap& newPhrases, const VocalMap& newVocals)
+    {
+        if (newPhrases.isKnown() && (newPhrases.isEdited() || ! phrases.isEdited()))
+            phrases = newPhrases;
+        if (newVocals.isKnown())
+            vocals = newVocals;
+    }
 
     bool hasGrid() const { return bpm > 0.0 && firstBeat >= 0.0; }
 

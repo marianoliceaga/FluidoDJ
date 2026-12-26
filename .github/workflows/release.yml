@@ -92,6 +92,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'CLAP fp16 failed' }
           Remove-Item clap/clap_audio-fp32.onnx
 
+      # The vocal detector (Spleeter by Deezer, MIT, 2 x 20 MB): pinned revision and checksums.
+      - name: Restore the vocal models
+        uses: actions/cache@v4
+        with:
+          path: vocals
+          key: vocals-${{ hashFiles('tools/vocals/fetch_models.py') }}
+
+      - name: Fetch the vocal models
+        shell: pwsh
+        run: |
+          python tools/vocals/fetch_models.py vocals
+          if ($LASTEXITCODE -ne 0) { throw 'The vocal models could not be downloaded' }
+
       # Static C runtime: the portable exe runs without the Visual C++ redistributable.
       # The Discogs key and secret (repository secrets DISCOGS_KEY and DISCOGS_SECRET)
       # turn on the online genre lookup; without them the build works, with it off.
@@ -118,13 +131,14 @@ jobs:
           "-DFLUIDODJ_POLAR_ORG=$env:POLAR_ORG_ID"
           "-DFLUIDODJ_BUY_URL=$env:BUY_URL"
           "-DFLUIDODJ_CLAP_MODEL=$PWD/clap/clap_audio.onnx"
+          "-DFLUIDODJ_VOCAL_MODELS=$PWD/vocals"
 
       - name: Build
         shell: pwsh
         run: cmake --build build --target FluidoDJ
 
       # app\ holds what is installed: the exe, the LAME DLL (LGPL, kept replaceable), and
-      # ONNX Runtime with the CLAP encoder for the genre detection.
+      # ONNX Runtime with the CLAP encoder for the genre detection and Spleeter for the vocals.
       - name: Collect the program
         shell: pwsh
         env:
@@ -134,7 +148,8 @@ jobs:
           if (-not $exe) { throw 'FluidoDJ.exe was not built' }
           New-Item app, dist -ItemType Directory | Out-Null
           Copy-Item $exe.FullName app
-          foreach ($name in 'libmp3lame.dll', 'onnxruntime.dll', 'onnxruntime-ThirdPartyNotices.txt', 'clap_audio.onnx') {
+          foreach ($name in 'libmp3lame.dll', 'onnxruntime.dll', 'onnxruntime-ThirdPartyNotices.txt', 'clap_audio.onnx',
+                            'spleeter_vocals.onnx', 'spleeter_accompaniment.onnx') {
             $file = Join-Path $exe.DirectoryName $name
             if (-not (Test-Path $file)) { throw "$name is not next to the exe" }
             Copy-Item $file app

@@ -30,6 +30,8 @@ namespace
         t.album    = row.getString (12);
         if (t.hasGrid())
             t.tempoMap = TempoMap::fromString (row.getString (14));
+        t.phrases = PhraseMap::fromString (row.getString (15));
+        t.vocals = VocalMap::fromString (row.getString (16));
         return t;
     }
 }
@@ -219,6 +221,9 @@ Library::Library (Database& database)
     // Added with variable tempos (TempoMap::toString(), empty for a steady one). Grids
     // already stored are fixed ones and stay as they are.
     db.execute ("ALTER TABLE tracks ADD COLUMN tempo_map TEXT DEFAULT '';");
+    // Added with the phrases and vocals on the waveform (empty: not analysed yet).
+    db.execute ("ALTER TABLE tracks ADD COLUMN phrases TEXT DEFAULT '';");
+    db.execute ("ALTER TABLE tracks ADD COLUMN vocals TEXT DEFAULT '';");
 
     // Beat grids stored before the kick-based detection (schema version < 2) could sit
     // on the bass line instead of the kick: forget them once, they are recomputed when
@@ -272,6 +277,13 @@ Library::Library (Database& database)
         if (version.step() && version.getInt (0) < 6)
             db.execute ("PRAGMA user_version = 6;");
     }
+
+    // Version 7 added the phrases and vocals columns; nothing to convert.
+    {
+        Database::Statement version (db, "PRAGMA user_version;");
+        if (version.step() && version.getInt (0) < 7)
+            db.execute ("PRAGMA user_version = 7;");
+    }
     loadFromDatabase();
 }
 
@@ -288,7 +300,7 @@ void Library::loadFromDatabase()
     removedPaths.clear();
 
     Database::Statement query (db, "SELECT path, modified, size, artist, title, bpm, musical_key, duration, first_beat,"
-                                   " genre, genre_source, genre_url, album, removed, tempo_map FROM tracks;");
+                                   " genre, genre_source, genre_url, album, removed, tempo_map, phrases, vocals FROM tracks;");
 
     while (query.step())
     {
@@ -415,8 +427,8 @@ void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders,
 
     // A rescan reads tags, which never contain the beat grid: keep the stored one
     // unless the BPM changed.
-    Database::Statement (db, "INSERT INTO tracks (path, folder, modified, size, artist, title, bpm, musical_key, duration, first_beat, genre, genre_source, genre_url, album, tempo_map)"
-                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    Database::Statement (db, "INSERT INTO tracks (path, folder, modified, size, artist, title, bpm, musical_key, duration, first_beat, genre, genre_source, genre_url, album, tempo_map, phrases, vocals)"
+                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                              " ON CONFLICT (path) DO UPDATE SET folder = excluded.folder, modified = excluded.modified,"
                              " size = excluded.size, artist = excluded.artist, title = excluded.title,"
                              " first_beat = CASE WHEN excluded.first_beat >= 0 THEN excluded.first_beat"
@@ -427,7 +439,9 @@ void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders,
                              "                  ELSE '' END,"
                              " bpm = excluded.bpm, musical_key = excluded.musical_key, duration = excluded.duration,"
                              " genre = excluded.genre, genre_source = excluded.genre_source, genre_url = excluded.genre_url,"
-                             " album = excluded.album;")
+                             " album = excluded.album,"
+                             " phrases = CASE WHEN excluded.phrases <> '' THEN excluded.phrases ELSE tracks.phrases END,"
+                             " vocals = CASE WHEN excluded.vocals <> '' THEN excluded.vocals ELSE tracks.vocals END;")
         .bind (1, t.file.getFullPathName())
         .bind (2, folder)
         .bind (3, t.modified)
@@ -443,6 +457,8 @@ void Library::store (const TrackInfo& t, const juce::Array<juce::File>& folders,
         .bind (13, t.genreUrl)
         .bind (14, t.album)
         .bind (15, t.tempoMap.toString())
+        .bind (16, t.phrases.toString())
+        .bind (17, t.vocals.toString())
         .run();
 }
 
@@ -502,6 +518,21 @@ void Library::applyAnalysis (const juce::File& file, double bpm, const MusicalKe
     sendChangeMessage();
 }
 
+void Library::applyMarks (const juce::File& file, const PhraseMap& phrases, const VocalMap& vocals)
+{
+    const auto it = indexByPath.find (file.getFullPathName());
+    if (it == indexByPath.end())
+        return;
+
+    auto& track = tracks[it->second];
+    track.takeMarks (phrases, vocals);
+    track.modified = file.getLastModificationTime().toMilliseconds();
+    track.size = file.getSize();
+
+    store (track, getFolders());
+    sendChangeMessage();
+}
+
 void Library::applyGenre (const juce::File& file, const juce::String& genre, const juce::String& source,
                           const juce::String& url)
 {
@@ -547,6 +578,10 @@ void Library::applyBatch (std::vector<TrackInfo> changed, std::unordered_map<juc
                     t.genreSource = existing.genreSource; // written by the app: keep its origin
                     t.genreUrl = existing.genreUrl;
                 }
+                auto marks = existing;
+                marks.takeMarks (t.phrases, t.vocals);
+                t.phrases = marks.phrases;
+                t.vocals = marks.vocals;
                 if (t.firstBeat < 0.0 && std::abs (t.bpm - existing.bpm) < 0.005)
                 {
                     t.firstBeat = existing.firstBeat;
